@@ -6,7 +6,7 @@ const { aufbau, MAMA, PAPA, OPA, LENA, BEN } = require('./hilfe.js');
 
 function infos(t) {
   const a = aufbau(t); // heute ist der 4. Januar 2027
-  const r = infoRouten({ db: a.db, live: { melde() {} } });
+  const r = infoRouten({ db: a.db, live: { melde() {} }, anhaenge: a.anhaenge });
   const ruf = (name, wer, daten = {}, id = null) => r[name].lauf({ daten, id, sitzung: { member: a.person(wer) } });
   const neu = (pfad, tabelle) => (wer, d) => { ruf(`POST /api/${pfad}`, wer, { adultsOnly: false, ...d }); return a.db.prepare(`SELECT max(id) AS id FROM ${tabelle}`).get().id; };
   return { ...a, ruf, kontakt: neu('contacts', 'contacts'), groesse: neu('sizes', 'clothing_sizes'), wartung: neu('upkeep', 'upkeep'), alle: (wer) => ruf('GET /api/infos', wer).infos };
@@ -84,14 +84,14 @@ test('Wartung erinnert eine Woche vorher und am Tag, nur die zustaendige Person'
 
 // ---------- Telefonbuch ----------
 // Der Leser laeuft im Browser, die Datei beruehrt beim Laden nichts davon.
-const leseVcards = require('node:vm').runInNewContext(`${require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/telefonbuch.js'), 'utf8')}\nleseVcards`, { TextDecoder, TextEncoder, Uint8Array });
+const leseVcards = require('node:vm').runInNewContext(`${require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/telefonbuch.js'), 'utf8')}\nleseVcards`, { TextDecoder, TextEncoder, Uint8Array, URL });
 const karten = (...z) => JSON.parse(JSON.stringify(leseVcards(z.join('\r\n'))));
 
 test('Kontaktdatei vom iPhone: Gruppen, Reihenfolge, Umbruch, ohne Foto und Fax', () => {
   assert.deepEqual(karten('BEGIN:VCARD', 'VERSION:3.0', 'N:Müller;Anna;;Dr.;', 'FN:Dr. Anna Müller', 'ORG:Praxis\\, Nord;', 'item1.EMAIL;type=INTERNET;type=pref:anna@example.de', 'item1.X-ABLabel:_$!<Other>!$_',
     'TEL;type=HOME;type=FAX:0123 99', 'TEL;type=HOME;type=VOICE:0123 1', 'TEL;type=CELL;type=VOICE;type=pref:+49 171 23', ' 45', 'TEL;type=WORK:+491712345', 'TEL;type=WORK:0123 3', 'NOTE:geheim', 'BDAY:1980-01-01',
     'item2.ADR;type=HOME;type=pref:;;Marktstraße 5\\nHinterhaus;Musterstadt;;12345;Deutschland', 'PHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ', ' TEL:123', 'END:VCARD'),
-  [{ name: 'Dr. Anna Müller', phone: '+49 171 2345', phone2: '0123 1', mehr: 1, email: 'anna@example.de', address: 'Marktstraße 5, Hinterhaus, 12345 Musterstadt' }]);
+  [{ name: 'Dr. Anna Müller', phone: '+49 171 2345', phone2: '0123 1', mehr: 1, email: 'anna@example.de', address: 'Marktstraße 5, Hinterhaus, 12345 Musterstadt', website: '' }]);
 });
 
 test('Kontaktdatei: mehrere, alte und neue Fassung, Luecken, Unbrauchbares', () => {
@@ -110,4 +110,53 @@ test('Mehrere Kontakte uebernehmen: alle oder keiner, nur Erwachsene', (t) => {
   assert.equal(a.alle(MAMA).contacts.length, 0);
   assert.deepEqual(rein(OPA, { contacts: [{ name: 'Zoe', phone: '1' }, { name: 'Bank' }], adultsOnly: true }), { contacts: 2 });
   assert.deepEqual([a.alle(MAMA).contacts.map((k) => [k.name, k.phone, k.adultsOnly]), a.alle(LENA).contacts], [[['Bank', '', true], ['Zoe', '1', true]], []]);
+});
+
+test('Kontakt mit Website: ergaenzt https, lehnt anderes ab, alte App leert nichts', (t) => {
+  const a = infos(t);
+  const web = (website) => { const id = a.kontakt(MAMA, { name: 'Pizza', website }); return a.db.prepare('SELECT website FROM contacts WHERE id = ?').get(id).website; };
+  assert.deepEqual([web('www.pizza.example'), web(' http://pizza.example/karte?x=1 '), web('pizza.example:8443/a'), web(''), web(undefined), web('HTTPS://Käse.example')],
+    ['https://www.pizza.example', 'http://pizza.example/karte?x=1', 'https://pizza.example:8443/a', '', '', 'HTTPS://Käse.example']);
+  for (const w of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'pizza', 'https://', 'zwei worte.de', 'https://a.example@b.example', 'https://ich:geheim@b.example', 'java\nscript:alert(1)//x.de', `${'a'.repeat(600)}.de`]) {
+    assert.throws(() => web(w), status(400), w.slice(0, 40));
+  }
+  const id = a.kontakt(MAMA, { name: 'Pizza', website: 'pizza.example' });
+  const lies = () => a.alle(MAMA).contacts.find((k) => k.id === id);
+  a.ruf('PUT /api/contacts/:id', MAMA, { name: 'Pizza 2', adultsOnly: false }, id);
+  assert.deepEqual([lies().name, lies().website, lies().files], ['Pizza 2', 'https://pizza.example', []]);
+  a.ruf('PUT /api/contacts/:id', MAMA, { name: 'Pizza 2', website: '', adultsOnly: false }, id);
+  assert.equal(lies().website, '');
+});
+
+test('Dokumente am Kontakt: ansehen nach Recht, nichts bleibt liegen', async (t) => {
+  const a = infos(t);
+  const { Readable } = require('node:stream');
+  const lade = async (wer) => a.anhaenge.routen['POST /api/files'].lauf({ req: Object.assign(Readable.from([Buffer.from('%PDF-1.4 Karte')]), { headers: { 'content-type': 'application/pdf', 'x-dateiname': 'Speisekarte.pdf' } }), sitzung: { member: a.person(wer) } }).then((r) => r.id);
+  const hole = (wer, id) => a.anhaenge.routen['GET /api/files/:id'].lauf({ id, sitzung: { member: a.person(wer) } });
+  const eins = await lade(MAMA); const zwei = await lade(MAMA); const fremd = await lade(OPA);
+  await assert.rejects(hole(MAMA, eins), status(404)); // noch nirgends gespeichert
+  assert.throws(() => a.kontakt(MAMA, { name: 'Pizza', files: [fremd] }), status(409));
+  assert.equal(a.alle(MAMA).contacts.length, 0);
+  const id = a.kontakt(MAMA, { name: 'Pizza', files: [eins, zwei] });
+  assert.deepEqual(a.alle(LENA).contacts[0].files.map((f) => [f.id, f.name, f.type]), [[eins, 'Speisekarte.pdf', 'application/pdf'], [zwei, 'Speisekarte.pdf', 'application/pdf']]);
+  assert.equal((await hole(LENA, eins)).datei.inhalt.toString(), '%PDF-1.4 Karte');
+  assert.throws(() => a.kontakt(OPA, { name: 'Zweiter', files: [eins] }), status(409)); // haengt schon woanders
+  await assert.rejects((async () => a.anhaenge.routen['GET /api/board/files/:id'].lauf({ id: eins }))(), status(404));
+
+  // Nur fuer Erwachsene gilt auch fuer die Datei. Ohne "files" bleibt alles haengen, ein anderer Erwachsener darf weglassen.
+  a.ruf('PUT /api/contacts/:id', OPA, { name: 'Pizza', adultsOnly: true }, id);
+  await assert.rejects(hole(LENA, eins), status(404));
+  assert.ok(await hole(PAPA, eins));
+  a.ruf('PUT /api/contacts/:id', OPA, { name: 'Pizza', adultsOnly: true, files: [zwei] }, id);
+  await assert.rejects(hole(PAPA, eins), status(404));
+  a.anhaenge.raeumeAuf(Date.now() + 2 * 24 * 3600 * 1000);
+  assert.ok(await hole(PAPA, zwei), 'Aufraeumen laesst Verwendetes stehen');
+  a.ruf('DELETE /api/contacts/:id', MAMA, {}, id);
+  assert.equal(a.db.prepare('SELECT count(*) AS n FROM files').get().n, 0);
+  assert.deepEqual(require('node:fs').readdirSync(a.ordner), []);
+});
+
+test('Kontaktdatei: Website wird uebernommen, Unbrauchbares nicht', () => {
+  const v = karten('BEGIN:VCARD', 'VERSION:3.0', 'FN:A', 'item1.URL;type=pref:www.a.example', 'END:VCARD', 'BEGIN:VCARD', 'FN:B', 'URL:javascript:alert(1)', 'URL:https\\://b.example/x', 'END:VCARD', 'BEGIN:VCARD', 'FN:C', 'END:VCARD');
+  assert.deepEqual(v.map((k) => k.website), ['https://www.a.example', 'https://b.example/x', '']);
 });

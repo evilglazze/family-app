@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { ApiFehler, pflichttext } = require('./pruefe.js');
+const { ApiFehler, pflichttext, jaNein } = require('./pruefe.js');
 const { plusTage, ortszeit } = require('./zeit.js');
 const { gemeinsameFarbe, familienname } = require('./termine.js');
 const { setzeCookie, leseCookie, altGrenze } = require('./auth.js');
@@ -22,7 +22,7 @@ const hash = (text) => crypto.createHash('sha256').update(text).digest('hex');
 function leseTafel(db, req) {
   const c = leseCookie(req, COOKIE);
   if (!c) return null;
-  const z = db.prepare('SELECT id, name, last_seen FROM boards WHERE token_hash = ?').get(hash(c.token));
+  const z = db.prepare('SELECT id, name, last_seen, show_contacts FROM boards WHERE token_hash = ?').get(hash(c.token));
   return z && !(c.alt && z.id > altGrenze(db).boards) ? { ...z, token: c.token } : null;
 }
 const tafelCookie = (token, sicher) => setzeCookie(COOKIE, token, COOKIE_TAGE * 24 * 3600, sicher);
@@ -74,20 +74,22 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
     'GET /api/boards': { admin: true, lauf() {
       const online = live.tafelnOnline();
       return { boards: db.prepare('SELECT * FROM boards ORDER BY id').all().map((b) => ({
-        id: b.id, name: b.name, connected: b.token_hash !== null, online: online.has(b.id), lastSeen: b.last_seen, codeUntil: b.code_until > Date.now() ? b.code_until : null,
+        id: b.id, name: b.name, contacts: b.show_contacts === 1, connected: b.token_hash !== null, online: online.has(b.id), lastSeen: b.last_seen, codeUntil: b.code_until > Date.now() ? b.code_until : null,
       })) };
     } },
     // Der Code steht nur in dieser Antwort, gespeichert wird seine Pruefsumme.
     'POST /api/boards': { admin: true, lauf(ctx) {
       const name = pflichttext(ctx.daten.name, 40, 'einen Namen');
       if (db.prepare('SELECT count(*) AS n FROM boards').get().n >= HOECHSTENS) throw new ApiFehler(409, `Möglich sind höchstens ${HOECHSTENS} Tafeln.`);
-      const code = neuerCode(db.prepare('INSERT INTO boards (name, created_at) VALUES (?, ?)').run(name, Date.now()).lastInsertRowid);
+      const code = neuerCode(db.prepare('INSERT INTO boards (name, show_contacts, created_at) VALUES (?, ?, ?)').run(name, ctx.daten.contacts !== undefined && jaNein(ctx.daten.contacts) ? 1 : 0, Date.now()).lastInsertRowid);
       geaendert();
       return code;
     } },
     'PUT /api/boards/:id': { admin: true, lauf(ctx) {
-      hole(ctx.id);
-      db.prepare('UPDATE boards SET name = ? WHERE id = ?').run(pflichttext(ctx.daten.name, 40, 'einen Namen'), ctx.id);
+      const alt = hole(ctx.id);
+      // Aeltere, noch geoeffnete Apps schicken contacts nicht mit, dann bleibt der Wert.
+      const kontakte = ctx.daten.contacts === undefined ? alt.show_contacts : jaNein(ctx.daten.contacts) ? 1 : 0;
+      db.prepare('UPDATE boards SET name = ?, show_contacts = ? WHERE id = ?').run(pflichttext(ctx.daten.name, 40, 'einen Namen'), kontakte, ctx.id);
       geaendert();
       return {};
     } },
@@ -144,6 +146,8 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
         todos: rufe('GET /api/todos').todos.filter((t) => !t.done && t.due && t.due <= tag).map((t) => ({ id: t.id, title: t.title, due: t.due, dueTime: t.dueTime, assignees: t.assignees, note: t.note, repeat: t.repeat, rotate: Boolean(t.rotate) })),
         notes: rufe('GET /api/notes').notes.slice(0, 50).map((n) => ({ id: n.id, text: n.text, author: n.author, createdAt: n.createdAt, changedAt: n.changedAt, expires: n.expires, pinned: n.pinned, poll: n.poll, files: n.files })),
         lists: rufe('GET /api/shopping').lists.filter((l) => l.onBoard).map((l) => ({ id: l.id, name: l.name, items: l.items })),
+        // Nur, wenn es fuer diese Tafel eingeschaltet ist, sonst null. "Nur fuer Erwachsene" nie.
+        contacts: ctx.tafel.show_contacts ? rufe('GET /api/infos').infos.contacts.filter((k) => !k.adultsOnly).map((k) => ({ id: k.id, name: k.name, phone: k.phone, phone2: k.phone2, email: k.email, address: k.address, website: k.website, note: k.note, files: k.files })) : null,
       };
     } },
     // Ein Monat samt den Tagen davor und danach, die seine Wochen auffuellen.

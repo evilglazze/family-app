@@ -434,6 +434,46 @@ test('Familientafel: nur freigegebene Listen aendern, nur Dateien der Pinnwand',
   assert.equal((await mama('DELETE', `/api/boards/${id}`, {})).status, 200);
 });
 
+test('Familientafel: Kontakte nur auf der Tafel, die sie zeigen soll, nie die fuer Erwachsene', async () => {
+  const mit = client('9.9.9.31'); const ohne = client('9.9.9.32');
+  const flur = await mama('POST', '/api/boards', { name: 'Flur', contacts: true });
+  const bad = await mama('POST', '/api/boards', { name: 'Bad' });
+  assert.equal((await mit('POST', '/api/board/connect', { code: flur.code })).status, 200);
+  assert.equal((await ohne('POST', '/api/board/connect', { code: bad.code })).status, 200);
+  const ladeHoch = async (name) => (await (await fetch(`${URL_}/api/files`, { method: 'POST', headers: { cookie: mama.cookie(), origin: URL_, 'Content-Type': 'application/pdf', 'X-Dateiname': name }, body: '%PDF-1.4 Test' })).json()).id;
+  const [karte, vertrag] = [await ladeHoch('Karte.pdf'), await ladeHoch('VERTRAG.pdf')];
+  await mama('POST', '/api/contacts', { name: 'Pizza', phone: '1', website: 'pizza.example', files: [karte], adultsOnly: false });
+  await mama('POST', '/api/contacts', { name: 'ANWALT', phone: '2', files: [vertrag], adultsOnly: true });
+  const ids = async () => (await mama('GET', '/api/infos')).infos.contacts.filter((k) => ['Pizza', 'ANWALT'].includes(k.name)).map((k) => k.id);
+  const datei = async (wer, id) => (await wer('GET', `/api/board/files/${id}`)).status;
+  const b = await mit('GET', '/api/board');
+  const pizza = b.contacts.find((k) => k.name === 'Pizza');
+  assert.deepEqual([pizza.website, pizza.files.map((f) => f.name), 'adultsOnly' in pizza], ['https://pizza.example', ['Karte.pdf'], false]);
+  assert.doesNotMatch(JSON.stringify(b), /ANWALT|VERTRAG/);
+  const gelesen = await fetch(`${URL_}/api/board/files/${karte}`, { headers: { cookie: mit.cookie() } });
+  assert.deepEqual([gelesen.status, await gelesen.text()], [200, '%PDF-1.4 Test']);
+  assert.equal(await datei(mit, vertrag), 404);
+  // Die andere Tafel hat den Schalter nicht.
+  const c = await ohne('GET', '/api/board');
+  assert.equal(c.contacts, null);
+  assert.doesNotMatch(JSON.stringify(c), /Pizza|pizza/);
+  assert.equal(await datei(ohne, karte), 404);
+  assert.equal(await datei(client('9.9.9.33'), karte), 401);
+  // Aendern kann die Tafel nichts.
+  assert.equal((await mit('POST', '/api/contacts', { name: 'X', adultsOnly: false })).status, 401);
+
+  const stand = async () => Object.fromEntries((await mama('GET', '/api/boards')).boards.map((x) => [x.name, x.contacts]));
+  assert.deepEqual(await stand(), { Flur: true, Bad: false });
+  await mama('PUT', `/api/boards/${flur.id}`, { name: 'Flur' }); // aeltere App
+  assert.equal((await stand()).Flur, true);
+  assert.equal((await mama('PUT', `/api/boards/${flur.id}`, { name: 'Flur', contacts: 'ja' })).status, 400);
+  await mama('PUT', `/api/boards/${flur.id}`, { name: 'Flur', contacts: false });
+  assert.equal((await mit('GET', '/api/board')).contacts, null);
+  assert.equal(await datei(mit, karte), 404);
+  for (const id of await ids()) await mama('DELETE', `/api/contacts/${id}`, {});
+  for (const x of [flur, bad]) assert.equal((await mama('DELETE', `/api/boards/${x.id}`, {})).status, 200);
+});
+
 test('Familientafel: Code, nur die Uebersicht, nichts Privates, trennen', async () => {
   const WebSocket = require('ws');
   const { plusTage, ortszeit } = require('../server/zeit.js');

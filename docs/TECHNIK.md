@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.58.1
+**Stand:** Version 0.59.0
 
 ## 1. Überblick
 
@@ -534,7 +534,7 @@ Ablauf:
 
 Bedingungen:
 
-- Eine Datei sieht nur, wer mindestens einen Termin sehen darf, an dem sie hängt. Sonst antwortet der Server mit 404.
+- Eine Datei sieht nur, wer mindestens einen Termin sehen darf, an dem sie hängt. Für Zettel und Kontakte gelten deren Regeln. Sonst antwortet der Server mit 404.
 - Anhängen lassen sich nur eigene, noch nicht verwendete Uploads oder was schon am Termin hängt.
 - Jede Datei gibt es nur einmal. Eine Serie hat einen Eintrag für alle Termine. Wird ein Termin aus der Serie gelöst, verweist er auf dieselbe Datei.
 - Hängt eine Datei an keinem Termin mehr, wird sie sofort gelöscht. Uploads, zu denen nie ein Termin gespeichert wurde, verschwinden nach einem Tag.
@@ -622,7 +622,8 @@ Bedingungen:
 - Inhalt: Termine von heute bis in sieben Tagen (alles ab übermorgen unter „Demnächst“), Schule (nach Schulschluss die des nächsten Tages), offene Aufgaben bis heute, Pinnwand, Geburtstage der nächsten 14 Tage, Feiertage und Ferien der nächsten 30 Tage, Wetter am Heimatort und an den gezeigten Terminen.
 - Antippen öffnet die Einzelheiten zum Ansehen, „und 3 weitere“ die ganze Liste. Offene Dialoge folgen dem neuesten Stand und schließen, wenn der Eintrag wegfällt oder zwei Minuten lang niemand das Gerät berührt.
 - Kalender: `GET /api/board/calendar?month=JJJJ-MM` liefert einen Monat samt aufgefüllten Wochen, mit denselben Feldern und Ausschlüssen wie die Übersicht. Der Server erlaubt 12 Monate zurück und 24 voraus. Nur zum Ansehen. Wie viele Termine je Tag erscheinen, richtet sich nach der Höhe des Bildschirms, mindestens zwei Zeilen. Der gezeigte Monat wird bei jeder Änderung neu geladen, aber nicht auf dem Gerät gespeichert. Nach zwei Minuten ohne Berührung erscheint wieder die Übersicht.
-- `GET /api/board/files/:id` gibt nur Dateien heraus, die an einem gültigen Zettel der Pinnwand hängen.
+- `GET /api/board/files/:id` gibt nur Dateien heraus, die an einem gültigen Zettel der Pinnwand hängen, bei eingeschalteten Kontakten auch deren Dokumente.
+- **Kontakte (seit 0.59.0):** `boards.show_contacts` gilt je Tafel und ist voreingestellt aus. Der Schalter „Kontakte zeigen“ steht unter „Verwaltung“, „Familientafeln“ an der Tafel. Eingeschaltet liefert `GET /api/board` die Kontakte ohne `adults_only`, sonst `contacts: null`, und im Kopf erscheint „Kontakte“. Nur zum Ansehen, Nummern ohne Anrufknopf. Nach zwei Minuten ohne Berührung erscheint wieder die Übersicht. Schaltet man sie aus, verschwinden sie sofort, auch aus dem gemerkten Stand auf dem Gerät, sobald es Verbindung hat.
 - Einkauf: `shopping_lists.on_board` ist voreingestellt aus. Der Schalter „Auf der Familientafel zeigen“ steht unter „Liste bearbeiten“, sobald es eine Tafel gibt, und darf wie der Name von allen geändert werden. Die Tafel kann dort Artikel eintragen, ändern, abhaken, löschen und Abgehakte entfernen. Bei nicht freigegebenen Listen antwortet der Server mit 404. Umbenennen, Löschen und Freigeben von Listen geht von der Tafel aus nicht. Anders als am Handy werden Haken ohne Verbindung nicht nachgereicht.
 - Der Schalter „Nicht auf der Familientafel zeigen“ erscheint am Termin, sobald es eine Tafel gibt. Bei privaten Terminen entfällt er. Ältere, noch geöffnete Apps ändern den Wert nicht.
 - Live-Abgleich: Die Tafel bekommt nur `board` als Meldung, nie einen Inhalt. Zusätzlich fragt sie alle fünf Minuten nach. Nach zwei Minuten ohne Verbindung erscheint ein Hinweis mit der Zeit des letzten Stands. Dieser liegt auf dem Gerät (`localStorage`, `tafel`) und verschwindet beim Trennen.
@@ -748,13 +749,16 @@ Bedingungen:
 - Nach der ersten Stimme lassen sich Antworten nur noch ergänzen, damit keine Stimme ihre Bedeutung wechselt.
 - `expires` ist der letzte sichtbare Tag. Ab Mitternacht gibt der Server Zettel und Dateien nicht mehr aus, gelöscht werden sie stündlich und beim Start. In den Backups stehen sie, bis diese ablaufen.
 - Mit „Alle benachrichtigen“ geht beim Anlegen eine Nachricht mit den ersten 150 Zeichen an alle mit Konto, außer an den Autor. Änderungen lösen keine aus.
-- Dateien nutzen dieselbe Technik wie Anhänge an Terminen. Eine Datei hängt entweder an Terminen oder an einem Zettel, nie an beidem.
+- Dateien nutzen dieselbe Technik wie Anhänge an Terminen. Eine Datei hängt an Terminen, an einem Zettel oder an einem Kontakt, nie an mehrerem davon.
 - Die Aufräumfunktion betrifft nur Termine, nicht die Pinnwand.
 
 ### Familien-Infos
 
 - Kontakte, Kleidergrößen und Wartung. Eintragen, ändern und löschen dürfen alle außer Kindern (`child`), Kinder lesen.
 - Einträge mit `adults_only` gibt der Server an Kinder nicht heraus.
+- **Website am Kontakt** (seit 0.59.0): `webseite()` in `server/infos.js` ergänzt fehlendes `https://` und lässt nur `http` und `https` mit vollständigem Namen zu, ohne Zugangsdaten, höchstens 500 Zeichen. Der Link öffnet einen neuen Tab ohne Herkunftsangabe (`noopener noreferrer`). Die App selbst ruft die Seite nie auf.
+- **Dokumente am Kontakt** (seit 0.59.0): Bilder und PDF mit der Technik der Anhänge, höchstens 10 je Kontakt, verknüpft über `contact_files`. Sehen darf sie, wer den Kontakt sieht, bei `adults_only` also kein Kind. Die Familientafel bekommt sie nur mit eingeschalteten Kontakten. Weggelassene und die eines gelöschten Kontakts löscht der Server sofort.
+- Fehlen `website` oder `files` in einer Änderung, bleibt das Bisherige. So leert eine ältere App-Fassung im Speicher des Handys nichts.
 - Das Datum einer Größe ändert sich nur, wenn sich der Wert ändert.
 - Eine Wartung hat einen Abstand in Wochen, Monaten oder Jahren und höchstens eine zuständige Person. Sie wird eine Woche vorher und am Tag selbst um 8 Uhr erinnert. Ohne Person mit eingeschalteten Benachrichtigungen kommt keine Erinnerung, die App weist darauf hin.
 - „Erledigt“ dürfen Erwachsene und die zuständige Person eintragen, auch ein Kind. Der nächste Termin zählt ab dem eingetragenen Tag, nicht ab der alten Fälligkeit. Das Gerät schickt die gesehene Fälligkeit mit, so wird nichts doppelt erledigt.
@@ -764,7 +768,7 @@ Bedingungen:
 
 - Kann der Browser die Contact Picker API (`navigator.contacts.select`, Chrome auf Android, nur über HTTPS), öffnet „Aus Telefonbuch wählen“ die Kontaktliste des Geräts. Die App bekommt nur Ausgewähltes. Safari bietet das nur hinter einem Testschalter. Die App prüft bei jedem Öffnen, ob es die Funktion gibt.
 - Sonst liest `leseVcards()` in `public/telefonbuch.js` eine Kontaktdatei (.vcf, Versionen 2.1, 3.0 und 4.0, höchstens 20 MB). Das geschieht nur auf dem Gerät, der Server bekommt erst, was gespeichert wird.
-- Übernommen werden Name (ersatzweise Firma), zwei Nummern, E-Mail und Adresse, Bevorzugtes zuerst. Fax, Fotos, Geburtstage und Notizen bleiben draußen. Fehlt ein Feld für weitere Nummern, sagt das Formular es.
+- Übernommen werden Name (ersatzweise Firma), zwei Nummern, E-Mail, Adresse und aus Kontaktdateien die Website, Bevorzugtes zuerst. Fax, Fotos, Geburtstage und Notizen bleiben draußen. Fehlt ein Feld für weitere Nummern, sagt das Formular es.
 - Ein Kontakt füllt das Formular, mehrere öffnen eine Auswahl. Bis 20 Kontakte sind neue vorausgewählt, darüber keiner. Gleicher Name wie ein vorhandener Kontakt: Hinweis, in der Auswahl zuerst abgewählt.
 - `POST /api/contacts/import` speichert höchstens 100 auf einmal, alle oder keinen.
 
@@ -804,6 +808,7 @@ Datei `data/family.db`. Im Betrieb kommen `family.db-wal` und `family.db-shm` da
 | `files`, `event_files` | Anhänge und ihre Zuordnung zu Terminen, die Dateien selbst liegen in `data/anhaenge` |
 | `notes`, `note_options`, `note_votes` | Zettel der Pinnwand, Antworten und Stimmen |
 | `note_files` | Zuordnung der Dateien zu Zetteln |
+| `contact_files` | Zuordnung der Dateien zu Kontakten |
 | `contacts`, `clothing_sizes`, `upkeep` | Kontakte, Kleidergrößen, Wartung |
 | `passkeys` | Je Passkey Person, Kennung, öffentlicher Schlüssel, Verfahren, Zählerstand, Name, zuletzt benutzt |
 | `safe_passkeys` | Safe-Schlüssel, verpackt für einen Passkey. Verschwindet mit dem Passkey |
@@ -989,7 +994,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `POST /api/packs/items/:id/template` | Erwachsene | Eintrag in die Vorlage übernehmen |
 | `PUT` und `DELETE /api/events/:id` | laut Abschnitt 8 | Ändern, löschen. Bei Serien mit `scope` (`one`, `all`) und `occurrence` (Tag). `PUT` liefert die `id`, bei `one` die des gelösten Termins |
 | `POST /api/files` | angemeldet | Anhang hochladen, Name im Kopf `X-Dateiname`. Antwort ist die Nummer für `files` am Termin |
-| `GET /api/files/:id` | wer den Termin sieht, bei Zetteln alle | Anhang abrufen |
+| `GET /api/files/:id` | wer den Termin oder Kontakt sieht, bei Zetteln alle | Anhang abrufen |
 | `GET /api/timetable?from=…&to=…` | angemeldet | Stunden je Person und Tag, fertig berechnet, höchstens 32 Tage |
 | `PUT /api/timetable/change` | `admin` oder die Person selbst | Ausfall oder Vertretung an einem Tag, `kind: null` nimmt sie zurück |
 | `GET` und `POST /api/timetables`, `PUT` und `DELETE /api/timetables/:id` | `admin` | Stundenpläne verwalten |
@@ -1004,7 +1009,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `PUT /api/family-name` | `admin` | Familienname, höchstens 40 Zeichen, „Familie“ davor wird entfernt, leer löscht ihn |
 | `GET /api/board`, `GET /api/board/weather` | nur Familientafel | Übersicht, Wetter |
 | `GET /api/board/calendar` | nur Familientafel | Termine eines Monats |
-| `GET /api/board/files/:id` | nur Familientafel | Datei von der Pinnwand |
+| `GET /api/board/files/:id` | nur Familientafel | Datei von der Pinnwand, mit `show_contacts` auch von Kontakten |
 | `POST /api/board/lists/:id/items`, `/clear`, `PUT` und `DELETE /api/board/items/:id`, `PUT .../done` | nur Familientafel | Artikel freigegebener Listen anlegen, ändern, löschen, abhaken |
 | `GET /api/weather`, `POST /api/weather` | angemeldet | Wetter am Heimatort, an `lat` und `lon`. Ohne Ergebnis `weather: null` |
 | `GET /api/weather/events` | angemeldet | Vorhersage für sichtbare Termine mit Ort in den nächsten sieben Tagen, je Tag |
@@ -1016,7 +1021,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `PUT /api/notes/:id/vote` | angemeldet | Eigene Stimme setzen, `options` ist die Liste der gewählten Antworten |
 | `GET /api/infos` | angemeldet | Kontakte, Größen und Wartung, für Kinder ohne `adults_only` |
 | `POST /api/contacts/import` | alle außer Kindern | Bis zu 100 Kontakte auf einmal (`contacts`, `adultsOnly`) |
-| `POST`, `PUT` und `DELETE` für `/api/contacts`, `/api/sizes`, `/api/upkeep` | alle außer `child` | Einträge pflegen, `PUT` und `DELETE` mit `/:id` |
+| `POST`, `PUT` und `DELETE` für `/api/contacts`, `/api/sizes`, `/api/upkeep` | alle außer `child` | Einträge pflegen, `PUT` und `DELETE` mit `/:id`. Kontakte auch mit `website` und `files` |
 | `POST /api/upkeep/:id/done` | alle außer `child`, zuständige Person | Wartung erledigt, mit `date` und gesehener Fälligkeit `due` |
 | `GET` und `POST /api/backup` | `admin` | Vorhandene Backups anzeigen, jetzt sichern |
 | `POST /api/backup/check` | `admin` | Backup prüfen und vergleichen, mit `name` (Server) oder `token` (hochgeladen) |
@@ -1041,6 +1046,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.59.0 | Kontakte mit Website und Dokumenten, zum Beispiel der Speisekarte vom Pizzadienst. Neue Spalte `contacts.website`, neue Tabelle `contact_files`. Familientafel zeigt auf Wunsch Kontakte, je Tafel einschaltbar, neue Spalte `boards.show_contacts` (Datenbankstand 28) |
 | 0.58.1 | Handy: Die Knöpfe über dem Kalender bleiben beim Blättern stehen. Dialoge rücken über die Tastatur statt dahinter zu liegen. Beim Blättern scheint nichts mehr hinter Uhrzeit und Kamera durch. Datenbank unverändert |
 | 0.58.0 | Verwaltung: Suche nach Updates auf GitHub, täglich oder auf Knopfdruck, Laden mit Vergleich der Prüfsumme. Datenbank unverändert |
 | 0.57.0 | Heimatort und Bundesland sind nicht mehr voreingestellt, die App bittet darum. Beispiele in Tests und Doku neutral. Datenbank unverändert |

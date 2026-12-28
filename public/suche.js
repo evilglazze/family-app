@@ -82,7 +82,7 @@ function ansichtSuche() {
     const { contacts, sizes, upkeep } = zustand.infos;
     const zuInfos = (art) => () => { zustand.infoArt = art; wechsleZu('infos'); };
     const infos = [
-      ...contacts.filter((k) => passt(k.name, k.phone, nummer(k.phone), k.phone2, nummer(k.phone2), k.email, k.address, k.note)).map((k) => zeile(`kontakt-${k.id}`, k.name, satz([k.phone || k.phone2 || k.address || k.email, nurErwachseneText(k)]), () => kontaktAnsicht(k), stelle([k.name, k.phone].join(' '), [k.address, k.email, k.note].join(' ')))),
+      ...contacts.filter((k) => passt(k.name, k.phone, nummer(k.phone), k.phone2, nummer(k.phone2), k.email, k.address, k.website, k.note, ...(k.files || []).map((f) => f.name))).map((k) => zeile(`kontakt-${k.id}`, k.name, satz([k.phone || k.phone2 || k.address || k.email || (k.website && webName(k.website)), nurErwachseneText(k)]), () => kontaktAnsicht(k), stelle([k.name, k.phone].join(' '), [k.address, k.email, k.website && webName(k.website), k.note, ...(k.files || []).map((f) => f.name)].filter(Boolean).join(' ')))),
       ...sizes.filter((g) => passt(g.label, g.value, ...namen([g.memberId]))).map((g) => zeile(`groesse-${g.id}`, `${namen([g.memberId])[0] || ''}: ${g.label} ${g.value}`, 'Größe', istErwachsen() ? () => groesseDialog(g) : zuInfos('sizes'))),
       ...upkeep.filter((w) => passt(w.title, w.note, ...namen([w.memberId]))).map((w) => zeile(`wartung-${w.id}`, w.title, satz(['Wartung', faelligText(w)]), istErwachsen() ? () => wartungDialog(w) : zuInfos('upkeep'), stelle(w.title, w.note))),
     ];

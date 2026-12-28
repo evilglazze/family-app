@@ -35,7 +35,8 @@ test('Export: Person bekommt nur, was sie betrifft, die Verwaltung alles, Geheim
   x("INSERT INTO todos (title, note, done_by, done_at) VALUES ('Muell', '', 4, 5), ('Steuer', '', NULL, NULL)");
   x('INSERT INTO todo_assignees (todo_id, member_id, position) VALUES (1, 4, 0), (2, 2, 0)');
   x("INSERT INTO shopping_lists (name) VALUES ('Wocheneinkauf')"); x("INSERT INTO shopping_items (list_id, text, amount) VALUES (1, 'Quark', '')");
-  x("INSERT INTO contacts (name, phone, phone2, email, address, note, adults_only) VALUES ('Dr. Zahn; Praxis', '123', '', '', '', '', 1)");
+  x("INSERT INTO contacts (name, phone, phone2, email, address, website, note, adults_only) VALUES ('Dr. Zahn; Praxis', '123', '', '', '', 'https://zahn.example', '', 1)");
+  x('INSERT INTO contact_files (contact_id, file_id) VALUES (1, 2)');
   x("INSERT INTO clothing_sizes (member_id, label, value, changed_at, adults_only) VALUES (4, 'Schuhe', '36', 1, 0), (4, 'Geschenk', 'M', 1, 1), (2, 'Hemd', 'L', 1, 0)");
   x("INSERT INTO notes (text, author, created_at, pinned, is_poll, multiple) VALUES ('Zettel von Lena', 4, 1, 0, 0, 0), ('Zettel von Papa', 2, 1, 0, 0, 0)");
   x("INSERT INTO pack_lists (name, is_template, event_id, remind, created_by, created_at) VALUES ('Urlaub', 0, ?, 0, 2, 1)", geheim);
@@ -48,6 +49,8 @@ test('Export: Person bekommt nur, was sie betrifft, die Verwaltung alles, Geheim
   assert.deepEqual(alle.namen.filter((n) => n.startsWith('anhaenge/')), ['anhaenge/1 Brief   Schule  ä.pdf', 'anhaenge/2 Rechnung.pdf']);
   assert.match(alle.text('LIESMICH.txt'), /Ein Anhang war nicht mehr vorhanden/);
   assert.match(alle.text('kontakte.vcf'), /FN:Dr\. Zahn\\; Praxis\r\n/);
+  assert.match(alle.text('kontakte.vcf'), /\r\nURL:https:\/\/zahn\.example\r\n/);
+  assert.ok(alle.text('uebersicht.html').includes('https://zahn.example') && alle.text('uebersicht.html').split('2%20Rechnung.pdf').length === 3, 'Rechnung am Termin und am Kontakt');
   // Eingaben werden nie zu HTML
   assert.ok(!alle.text('uebersicht.html').includes('<b>eins') && alle.text('uebersicht.html').includes('&#60;b&#62;eins'));
 
@@ -55,7 +58,7 @@ test('Export: Person bekommt nur, was sie betrifft, die Verwaltung alles, Geheim
   for (const w of ['Elternabend', 'Schwimmen', 'Muell', '36', 'Zettel von Lena', 'Badehose', 'Urlaub']) assert.ok(lena.text('uebersicht.html').includes(w), w);
   for (const w of ['Ueberraschung', 'Rechnung', 'Steuer', 'Quark', 'Zahn', 'Geschenk', 'Hemd', 'Zettel von Papa', 'Pass"', '2000-05-06']) assert.ok(!lena.alles.includes(w), w);
   assert.deepEqual([lena.json.pack_lists[0].event_id, lena.json.devices.length, lena.json.members.find((m) => m.id === MAMA)], [null, 1, { id: MAMA, name: 'Mama' }]);
-  assert.ok(!lena.namen.includes('kontakte.vcf'));
+  assert.ok(!lena.namen.includes('kontakte.vcf') && !lena.json.contacts && !lena.json.contact_files);
   // Papa ist Verwalter und sieht den Termin der anderen, er betrifft ihn aber nicht
   assert.deepEqual((await exportiere(a, PAPA)).json.events.map((e) => e.title), ['Ueberraschung']);
   // Mama hat fuer Papa etwas Privates angelegt und ist selbst nicht dabei

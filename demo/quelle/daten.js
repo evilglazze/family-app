@@ -2,6 +2,7 @@
 // Die erfundene Familie Sommer. Alle Tage zaehlen ab heute, damit die Demo nie veraltet.
 const { ortszeit, plusTage } = require('FAMILIE/zeit.js');
 const brief = require('./elternbrief.pdf');
+const karte = require('./speisekarte.pdf');
 const bild = require('./bild.jpg');
 
 const [JULIA, MARKUS, LENA, BEN] = [1, 2, 3, 4];
@@ -105,12 +106,14 @@ async function legeAn({ db, hash, als, tafel }) {
   await als(MARKUS, 'PUT', `notes/${wahl.id}/vote`, { options: [wahl.poll.options[1].id] });
 
   // Familien-Infos. Rufnummern aus dem Bereich, der fuer Filme reserviert ist.
-  const kontakt = (name, phone, note = '', address = '') => als(JULIA, 'POST', 'contacts', { name, phone, note, address, adultsOnly: false });
+  const kontakt = (name, phone, note = '', address = '', mehr = {}) => als(JULIA, 'POST', 'contacts', { name, phone, note, address, adultsOnly: false, ...mehr });
+  const karteId = await fuer({ inhalt: karte, typ: 'application/pdf', name: 'Speisekarte.pdf' });
+  await kontakt('Pizzeria Bella Lindenau', '030 23125 048', 'Lieferung ab 17 Uhr, montags Ruhetag', 'Lindenallee 12, 12345 Lindenau', { website: 'https://example.org/speisekarte', files: [karteId] });
   await kontakt('Oma Renate', '030 23125 011'); await kontakt('Kinderärztin Dr. Wolf', '030 23125 024', 'Mittwochs nachmittags geschlossen', 'Marktstraße 4, 12345 Lindenau'); await kontakt('Schule, Sekretariat', '030 23125 037', 'Krankmeldung bis 7:45 Uhr');
   for (const [memberId, label, value] of [[LENA, 'Schuhe', '39'], [LENA, 'Hose', '164'], [BEN, 'Schuhe', '35'], [BEN, 'Jacke', '140']]) await als(JULIA, 'POST', 'sizes', { memberId, label, value, adultsOnly: false });
   for (const [title, unit, every, due] of [['Heizung warten', 'year', 1, t(41)], ['Wasserfilter tauschen', 'month', 3, t(11)], ['Auto zum TÜV', 'year', 2, t(130)]]) await als(MARKUS, 'POST', 'upkeep', { title, unit, every, due, memberId: MARKUS, adultsOnly: false });
 
-  const { code } = await als(JULIA, 'POST', 'boards', { name: 'Küche' });
+  const { code } = await als(JULIA, 'POST', 'boards', { name: 'Küche', contacts: true });
   await tafel(code);
 }
 module.exports = { ferienListe, legeAn };

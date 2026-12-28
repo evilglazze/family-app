@@ -90,6 +90,10 @@ async function speichereInfo(pfad, x, daten, d) {
 
 // ---------- Kontakte ----------
 const nummer = (text) => text.replace(/[^\d+*#]/g, '');
+// Kurzform zum Lesen: ohne "https://www." und Schraegstrich am Ende.
+const webName = (url) => url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+const webKnopf = (k) => k.website && /^https?:\/\//i.test(k.website) && h('a', { class: 'knopf breit', id: 'kontakt-website', href: k.website, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Website ${webName(k.website)} öffnen` }, symbol('welt'), h('span', { class: 'webname' }, webName(k.website)));
+const dokumenteText = (k) => k.files?.length > 0 && (k.files.length === 1 ? '1 Dokument' : `${k.files.length} Dokumente`);
 const istNummer = (text) => nummer(text).length > 2;
 
 function kontaktListe() {
@@ -97,7 +101,7 @@ function kontaktListe() {
   if (!alle.length) return leer('Kontakte');
   return h('ul', { class: 'zeilen' }, alle.map((k) => h('li', { class: 'anhang' },
     h('button', { class: 'liste', type: 'button', id: `kontakt-${k.id}`, onclick: () => kontaktAnsicht(k) },
-      h('span', { class: 'eintrag' }, h('b', {}, k.name), h('small', {}, satz([k.phone || k.phone2 || k.address || k.email, nurErwachseneText(k)])))),
+      h('span', { class: 'eintrag' }, h('b', {}, k.name), h('small', {}, satz([k.phone || k.phone2 || k.address || k.email || (k.website && webName(k.website)), dokumenteText(k), nurErwachseneText(k)])))),
     istNummer(k.phone) && h('a', { class: 'mehr', href: `tel:${nummer(k.phone)}`, 'aria-label': `${k.name} anrufen` }, symbol('telefon')))));
 }
 
@@ -107,13 +111,17 @@ function kontaktAnsicht(k) {
     k.adultsOnly && h('p', { class: 'meldung' }, 'Diesen Kontakt sehen nur Erwachsene.'),
     anruf(k.phone), anruf(k.phone2),
     k.email && h('a', { class: 'knopf breit', href: `mailto:${encodeURIComponent(k.email).replace('%40', '@')}` }, symbol('brief'), k.email),
+    webKnopf(k),
     angabe('Adresse', k.address), k.address && routeKnopf(k.address), angabe('Notiz', k.note),
+    k.files?.length > 0 && h('div', { class: 'anhaenge' }, h('p', { class: 'name' }, 'Dokumente'), h('ul', { class: 'zeilen' }, k.files.map((f) => anhangZeile(f)))),
     istErwachsen() && h('button', { class: 'knopf text breit', type: 'button', onclick: () => { d.close(); kontaktDialog(k); } }, 'Bearbeiten'),
   ].filter(Boolean), 'Schließen');
 }
 
 function kontaktDialog(k) {
-  const fuelle = (neu) => { for (const f of ['name', 'phone', 'phone2', 'email', 'address']) d.querySelector(`[name=${f}]`).value = neu[f]; };
+  const dokumente = anhangFeld(k?.files || [], { titel: 'Dokumente' });
+  dokumente.hinweis('Zum Beispiel Speisekarte, Vertrag oder Anfahrt');
+  const fuelle = (neu) => { for (const f of ['name', 'phone', 'phone2', 'email', 'address', 'website']) d.querySelector(`[name=${f}]`).value = neu[f]; };
   const d = dialog(k ? 'Kontakt bearbeiten' : 'Neuer Kontakt', [
     !k && telefonbuchFeld(fuelle, (viele) => { d.close(); kontakteAuswahl(viele); }),
     formular([
@@ -122,11 +130,14 @@ function kontaktDialog(k) {
       feld('Weitere Nummer', { name: 'phone2', type: 'tel', maxlength: 40, autocomplete: 'off', value: k?.phone2 || '' }),
       feld('E-Mail', { name: 'email', type: 'email', maxlength: 120, autocomplete: 'off', value: k?.email || '' }),
       feld('Adresse', { name: 'address', maxlength: 200, autocomplete: 'off', value: k?.address || '', placeholder: 'Straße 1, 12345 Ort' }),
+      feld('Website', { name: 'website', inputmode: 'url', maxlength: 500, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', value: k?.website || '', placeholder: 'z. B. www.pizzeria.de' }),
       h('label', { class: 'feld' }, feldName('Notiz'), h('textarea', { name: 'note', rows: 3, maxlength: 1000 }, k?.note || '')),
+      dokumente.feld,
       nurErwachseneFeld(k),
-    ], senden('Speichern'), (f) => speichereInfo('contacts', k, { ...f, adultsOnly: Boolean(f.adultsOnly) }, d)),
-    k && loeschKnopf('Kontakt löschen', `„${k.name}“ löschen?`, `contacts/${k.id}`, 'infos', () => d),
+    ], senden('Speichern'), async (f) => speichereInfo('contacts', k, { ...f, files: await dokumente.werte(), adultsOnly: Boolean(f.adultsOnly) }, d)),
+    k && loeschKnopf('Kontakt löschen', k.files?.length ? `„${k.name}“ mit allen Dokumenten löschen?` : `„${k.name}“ löschen?`, `contacts/${k.id}`, 'infos', () => d),
   ].filter(Boolean));
+  d.addEventListener('close', dokumente.raeumeAuf);
 }
 
 // ---------- Kleidergroessen ----------

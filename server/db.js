@@ -395,6 +395,16 @@ const MIGRATIONEN = [
   `ALTER TABLE members ADD COLUMN key_wrap TEXT;
    ALTER TABLE sessions ADD COLUMN key_wrap TEXT;
    ALTER TABLE boards ADD COLUMN key_wrap TEXT;`,
+  // Paket 42: Kontakte mit Website und Dokumenten, zum Beispiel einer Speisekarte.
+  `ALTER TABLE contacts ADD COLUMN website TEXT NOT NULL DEFAULT '';
+   CREATE TABLE contact_files (
+     contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+     file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+     PRIMARY KEY (contact_id, file_id)
+   );
+   CREATE INDEX contact_files_file ON contact_files(file_id);`,
+  // Kontakte auf der Familientafel, je Tafel und voreingestellt aus.
+  'ALTER TABLE boards ADD COLUMN show_contacts INTEGER NOT NULL DEFAULT 0;',
 ];
 
 function oeffneDb(home) {

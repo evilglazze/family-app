@@ -368,6 +368,11 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .t-liste > li > * { display: flex; align-items: center; gap: calc(var(--t) * .75); padding: calc(var(--t) * .5625) calc(var(--t) * .875); }
 .t-liste > li + li { border-top: 1px solid var(--line); }
 .t-liste.bunt { overflow: hidden; }
+.mitkontakten .t-inhalt { display: block; }
+.t-kontakte { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--t) * 18)), 1fr)); gap: calc(var(--t) * .75); }
+.t-kontakte button { display: flex; width: 100%; height: 100%; min-height: calc(var(--t) * 5); padding: calc(var(--t) * .75) var(--t); border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.t-kontakte .eintrag > * { display: block; overflow-wrap: anywhere; }
+.t-nummer { font-size: 1.5rem; line-height: 1.3; font-weight: 600; }
 .t-liste > li[data-farbe] > * { background: var(--person); color: var(--person-text); border-radius: 0; }
 .t-liste > li[data-farbe] b { color: var(--person-titel, var(--text)); }
 .t-liste > li[data-farbe] :is(small, .t-klein) { color: inherit; }
@@ -388,6 +393,11 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 @media (max-width: 1099px) { .t-datum { white-space: normal; } }
 .t-wahl .chip .symbol { margin-right: .375rem; }
 .t-kopf .t-wetter { flex: 0 1 auto; min-width: 0; }
+/* Mit "Kontakte" sind es drei Knoepfe: Sie stehen dann neben der Begruessung, sonst verdraengen sie das Wetter. */
+.t-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--t) * .75) var(--t); }
+.t-zeile .t-gruss { flex: 1 1 calc(var(--t) * 20); min-width: 0; }
+.t-zeile .t-wahl { flex-wrap: wrap; }
+.mitkalender .t-zeile:not(.drei), .t-zeile:not(.drei):has(.t-gruss:empty) { display: none; }
 .tafel.mitkalender { height: 100dvh; min-height: 34rem; gap: calc(var(--t) * .75); }
 .mitkalender .t-inhalt { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--t) * .5); min-height: 0; }
 .mitkalender .t-inhalt > .leise { margin: auto; }
@@ -429,8 +439,9 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
   .t-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--t) calc(var(--t) * 1.5); }
   .t-kopf .t-wetter { justify-self: end; }
   .t-wahl { order: 1; grid-column: 1 / -1; margin: 0; }
+  .t-zeile .t-wahl { margin-right: auto; }
 }
-@media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } }
+@media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } .t-zeile .chip { padding-inline: .625rem; } .t-zeile .chip .symbol { display: none; } }
 
 /* ---------- Hilfe ---------- */
 .titelzeile { display: flex; align-items: center; min-width: 0; }
@@ -529,6 +540,7 @@ button.wochenkopf { min-height: 2.75rem; border: 1px solid var(--line-strong); b
 .schulzeit input { flex: 1; }
 
 /* ---------- Anhaenge ---------- */
+.webname { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .anhaenge { display: flex; flex-direction: column; gap: .5rem; }
 .anhang { display: flex; align-items: center; }
 .anhang + .anhang { border-top: 1px solid var(--line); }

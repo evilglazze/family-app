@@ -8,12 +8,13 @@ const kannTelefonbuch = () => 'contacts' in navigator && typeof navigator.contac
 // ---------- Lesen ----------
 const einzeilig = (t, trenner = ', ') => String(t || '').split(/\s*[\r\n]+\s*/).map((x) => x.trim()).filter(Boolean).join(trenner);
 // Ein Kontakt, wie ihn das Formular braucht. "mehr" zaehlt Nummern, fuer die kein Feld mehr da ist.
-function alsKontakt({ name, tel, email, address }) {
+function alsKontakt({ name, tel, email, address, url = [] }) {
   const nummern = [];
   for (const t of tel.map((x) => einzeilig(x, ' ')).filter(Boolean)) if (!nummern.some((x) => x.replace(/[^\d+]/g, '') === t.replace(/[^\d+]/g, ''))) nummern.push(t);
   return {
     name: einzeilig(name, ' ').slice(0, 80), phone: (nummern[0] || '').slice(0, 40), phone2: (nummern[1] || '').slice(0, 40), mehr: Math.max(0, nummern.length - 2),
     email: email.map((x) => einzeilig(x, '')).find((x) => x.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) || '', address: (address || '').slice(0, 200),
+    website: url.map((x) => einzeilig(x, '')).map((x) => (/^https?:\/\//i.test(x) ? x : `https://${x}`)).find((x) => { try { const u = new URL(x); return x.length <= 500 && !/\s/.test(x) && /[^.]\.[^.]/.test(u.hostname) && !u.username; } catch { return false; } }) || '',
   };
 }
 const adresseText = (strasse, plz, ort, land) => [einzeilig(strasse), [plz, ort].map((x) => einzeilig(x, ' ')).filter(Boolean).join(' '), /^(de|deutschland|germany)?$/i.test(einzeilig(land)) ? '' : einzeilig(land)].filter(Boolean).join(', ');
@@ -46,12 +47,12 @@ function leseVcards(text) {
     if (!m) continue;
     const feld = m[1].toUpperCase();
     const zusatz = m[2].toUpperCase();
-    if (feld === 'BEGIN' && /^vcard/i.test(m[3])) { k = { fn: '', n: '', org: '', tel: [], email: [], adr: [] }; continue; }
+    if (feld === 'BEGIN' && /^vcard/i.test(m[3])) { k = { fn: '', n: '', org: '', tel: [], email: [], adr: [], url: [] }; continue; }
     if (!k) continue;
     if (feld === 'END') {
       const name = k.fn || k.n || k.org || k.tel[0]?.wert || k.email[0]?.wert;
       const erste = (liste) => [...liste.filter((x) => x.bevorzugt), ...liste.filter((x) => !x.bevorzugt)].map((x) => x.wert);
-      if (name) ergebnis.push(alsKontakt({ name, tel: erste(k.tel), email: erste(k.email), address: erste(k.adr)[0] }));
+      if (name) ergebnis.push(alsKontakt({ name, tel: erste(k.tel), email: erste(k.email), address: erste(k.adr)[0], url: erste(k.url) }));
       k = null;
       continue;
     }
@@ -62,6 +63,7 @@ function leseVcards(text) {
     else if (feld === 'ORG') k.org ||= teile(wert).filter(Boolean).join(', ');
     else if (feld === 'TEL' && !/\b(FAX|PAGER)\b/.test(zusatz)) k.tel.push({ wert: klar(wert).replace(/^tel:/i, '').replace(/;.*$/, '').trim(), bevorzugt });
     else if (feld === 'EMAIL') k.email.push({ wert: klar(wert).trim(), bevorzugt });
+    else if (feld === 'URL') k.url.push({ wert: klar(wert).trim(), bevorzugt });
     else if (feld === 'ADR') {
       const [fach, extra, strasse, ort, , plz, land] = teile(wert);
       const adresse = adresseText([strasse, extra, fach].filter(Boolean).join('\n'), plz, ort, land);
@@ -146,7 +148,7 @@ function kontakteAuswahl(kontakte) {
       h('span', {}, k.name, h('small', {}, satz([k.phone || k.email || k.address, k.da && 'gibt es schon']))), k.el)))),
     nurErwachseneFeld(),
   ], knopf, async (f) => {
-    const { contacts } = await api('POST', 'contacts/import', { adultsOnly: Boolean(f.adultsOnly), contacts: gewaehlt().map(({ name, phone, phone2, email, address }) => ({ name, phone, phone2, email, address })) });
+    const { contacts } = await api('POST', 'contacts/import', { adultsOnly: Boolean(f.adultsOnly), contacts: gewaehlt().map(({ name, phone, phone2, email, address, website }) => ({ name, phone, phone2, email, address, website })) });
     d.close();
     melde(`${contacts} ${contacts === 1 ? 'Kontakt' : 'Kontakte'} gespeichert.`);
     await lade('infos');

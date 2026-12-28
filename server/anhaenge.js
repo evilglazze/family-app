@@ -46,20 +46,23 @@ async function leseDatei(req, chiffrat = false) {
 }
 
 // Dateien liegen unter data/anhaenge mit zufaelligem Namen. Jede gibt es nur einmal,
-// event_files (Termine) und note_files (Pinnwand) verweisen darauf. Ohne Verweis wird sie geloescht.
+// event_files (Termine), note_files (Pinnwand) und contact_files (Kontakte) verweisen darauf. Ohne Verweis wird sie geloescht.
 function neueAnhaenge({ db, home }) {
   const ordner = path.join(home, 'data', 'anhaenge');
   fs.mkdirSync(ordner, { recursive: true, mode: 0o700 });
   const ort = (f) => path.join(ordner, f.stored);
   const { sicht } = termine({ db });
-  const verwendet = db.prepare('SELECT 1 FROM (SELECT file_id FROM event_files UNION ALL SELECT file_id FROM note_files UNION ALL SELECT file_id FROM safe_files) WHERE file_id = ?');
-  const OFFEN = 'id NOT IN (SELECT file_id FROM event_files) AND id NOT IN (SELECT file_id FROM note_files) AND id NOT IN (SELECT file_id FROM safe_files)';
+  const verwendet = db.prepare('SELECT 1 FROM (SELECT file_id FROM event_files UNION ALL SELECT file_id FROM note_files UNION ALL SELECT file_id FROM contact_files UNION ALL SELECT file_id FROM safe_files) WHERE file_id = ?');
+  const OFFEN = 'id NOT IN (SELECT file_id FROM event_files) AND id NOT IN (SELECT file_id FROM note_files) AND id NOT IN (SELECT file_id FROM contact_files) AND id NOT IN (SELECT file_id FROM safe_files)';
   const vonZettel = db.prepare('SELECT f.id, f.name, f.type, f.size FROM note_files n JOIN files f ON f.id = n.file_id WHERE n.note_id = ? ORDER BY f.id');
+  const vonKontakt = db.prepare('SELECT f.id, f.name, f.type, f.size FROM contact_files k JOIN files f ON f.id = k.file_id WHERE k.contact_id = ? ORDER BY f.id');
   const vonTermin = db.prepare('SELECT f.id, f.name, f.type, f.size FROM event_files e JOIN files f ON f.id = e.file_id WHERE e.event_id = ? ORDER BY f.id');
   let uhr;
 
   const weg = () => new ApiFehler(404, 'Diesen Anhang gibt es nicht mehr.');
   const amZettel = (id) => Boolean(db.prepare('SELECT 1 FROM note_files v JOIN notes n ON n.id = v.note_id WHERE v.file_id = ? AND (n.expires IS NULL OR n.expires >= ?)').get(id, ortszeit(Date.now()).tag));
+  // Kontakte sehen alle Angemeldeten, "nur fuer Erwachsene" aber keine Kinder.
+  const amKontakt = (id, ich) => db.prepare('SELECT k.adults_only FROM contact_files v JOIN contacts k ON k.id = v.contact_id WHERE v.file_id = ?').all(id).some((k) => !(k.adults_only && ich.is_child));
   async function liefere(f) {
     let inhalt = await fs.promises.readFile(ort(f)).catch(() => { console.error(`[Anhang] Datei fehlt: ${f.stored}`); throw weg(); });
     if (db.tresor) try { inhalt = db.tresor.entschluessle(inhalt, `anhang:${f.stored}`); } catch { console.error(`[Anhang] Datei beschaedigt: ${f.stored}`); throw weg(); }
@@ -86,7 +89,7 @@ function neueAnhaenge({ db, home }) {
       throw fehler;
     }
   }
-  // Hochgeladen, aber nie mit einem Termin oder Zettel gespeichert.
+  // Hochgeladen, aber nie mit einem Termin, Zettel oder Kontakt gespeichert.
   function raeumeAuf(jetzt = Date.now()) {
     for (const { id } of db.prepare(`SELECT id FROM files WHERE created_at < ? AND ${OFFEN}`).all(jetzt - TAG_MS)) loesche(id);
   }
@@ -94,10 +97,11 @@ function neueAnhaenge({ db, home }) {
   return {
     vonTermin: (id) => vonTermin.all(id).map((f) => ({ ...f })),
     vonZettel: (id) => vonZettel.all(id).map((f) => ({ ...f })),
+    vonKontakt: (id) => vonKontakt.all(id).map((f) => ({ ...f })),
     raeumeAuf,
     speichereChiffrat: (req, ich) => nimmAn(req, ich, true),
     liefere: (id) => liefere(db.prepare('SELECT * FROM files WHERE id = ?').get(id)),
-    // Prueft die gewuenschte Liste. Erlaubt ist, was schon am Termin oder Zettel haengt oder selbst hochgeladen wurde.
+    // Prueft die gewuenschte Liste. Erlaubt ist, was schon am Termin, Zettel oder Kontakt haengt oder selbst hochgeladen wurde.
     pruefe(ids, person, altId = null, bisher = altId === null ? [] : vonTermin.all(altId)) {
       if (!Array.isArray(ids) || !ids.every(Number.isInteger)) throw new ApiFehler(400, 'Ungültige Daten.');
       const liste = [...new Set(ids)];
@@ -122,26 +126,32 @@ function neueAnhaenge({ db, home }) {
       for (const id of ids) db.prepare('INSERT INTO note_files (note_id, file_id) VALUES (?, ?)').run(noteId, id);
       return bisher.filter((id) => !ids.includes(id));
     },
+    setzeKontakt(contactId, ids) {
+      const bisher = vonKontakt.all(contactId).map((f) => f.id);
+      db.prepare('DELETE FROM contact_files WHERE contact_id = ?').run(contactId);
+      for (const id of ids) db.prepare('INSERT INTO contact_files (contact_id, file_id) VALUES (?, ?)').run(contactId, id);
+      return bisher.filter((id) => !ids.includes(id));
+    },
     loescheUnbenutzte(ids) { for (const id of ids) loesche(id); },
     starten() { raeumeAuf(); uhr = setInterval(raeumeAuf, 3600 * 1000); },
     beenden() { clearInterval(uhr); },
 
     routen: {
-      // Familientafel: nur, was an der Pinnwand haengt. Anhaenge an Terminen bekommt sie nie.
+      // Familientafel: was an der Pinnwand haengt und, wenn sie Kontakte zeigt, was an diesen haengt. Anhaenge an Terminen bekommt sie nie.
       'GET /api/board/files/:id': { tafel: true, async lauf(ctx) {
         const f = db.prepare('SELECT * FROM files WHERE id = ?').get(ctx.id);
-        if (!f || !amZettel(ctx.id)) throw weg();
+        if (!f || (!amZettel(ctx.id) && !(ctx.tafel?.show_contacts && amKontakt(ctx.id, { is_child: 1 })))) throw weg();
         return liefere(f);
       } },
 
       'POST /api/files': { datei: true, lauf: async (ctx) => ({ id: await nimmAn(ctx.req, ctx.sitzung.member.id, false) }) },
 
-      // Sichtbar ist eine Datei nur ueber einen Termin, den die Person sehen darf, oder ueber einen Zettel.
+      // Sichtbar ist eine Datei nur ueber einen Termin, den die Person sehen darf, ueber einen Zettel oder einen Kontakt.
       // Zettel sehen alle Angemeldeten, bis sie ablaufen.
       'GET /api/files/:id': { async lauf(ctx) {
         const f = db.prepare('SELECT * FROM files WHERE id = ?').get(ctx.id);
         const events = db.prepare('SELECT e.* FROM event_files v JOIN events e ON e.id = v.event_id WHERE v.file_id = ?').all(ctx.id);
-        if (!f || (!amZettel(ctx.id) && !events.some((e) => sicht(e, ctx.sitzung.member).sehen))) throw weg();
+        if (!f || (!amZettel(ctx.id) && !amKontakt(ctx.id, ctx.sitzung.member) && !events.some((e) => sicht(e, ctx.sitzung.member).sehen))) throw weg();
         return liefere(f);
       } },
     },

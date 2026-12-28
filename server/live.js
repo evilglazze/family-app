@@ -7,7 +7,7 @@ const { herkunftOk, pruefeProtokoll } = require('./herkunft.js');
 const PFAD = '/api/live';
 const PRUEFUNG_MS = 30000;
 // Was auf der Familientafel steht. Sie erfaehrt nur, dass sich etwas geaendert hat.
-const TAFEL_BEREICHE = new Set(['events', 'todos', 'notes', 'timetable', 'members', 'settings', 'shopping']);
+const TAFEL_BEREICHE = new Set(['events', 'todos', 'notes', 'timetable', 'members', 'settings', 'shopping', 'infos', 'boards']);
 
 // Verschickt nur, WELCHER Bereich sich geaendert hat, nie Inhalte. Die Geraete laden
 // danach ueber die normale API nach, dort gelten die Rechte der jeweiligen Person.

@@ -3,7 +3,7 @@
 // aendern lassen sich nur Artikel auf freigegebenen Einkaufslisten.
 // Dazu das Verbinden per Code und die Pflege in der Verwaltung.
 
-const tafel = { daten: null, wetter: null, stand: 0, ws: null, pause: 1000, uhren: [], laedt: null, sperre: null, offen: new Set(), ruhe: null, monat: null, kalender: null };
+const tafel = { daten: null, wetter: null, stand: 0, ws: null, pause: 1000, uhren: [], laedt: null, sperre: null, offen: new Set(), ruhe: null, monat: null, kontakte: false, kalender: null };
 const TAFEL_ALLE_MS = 5 * 60 * 1000;
 const STAND_ALT_MS = 2 * 60 * 1000;
 const RUHE_MS = 2 * 60 * 1000;
@@ -39,9 +39,11 @@ function zeigeTafel(gemerkt) {
   const gruss = h('div', { class: 't-gruss' });
   const hinweis = h('p', { class: 'meldung warnung t-hinweis', role: 'status' });
   const inhalt = h('div', { class: 't-inhalt' });
-  // tafel.monat ist nur im Kalender gesetzt.
+  // tafel.monat ist nur im Kalender gesetzt, tafel.kontakte nur bei den Kontakten.
   const wahl = h('div', { class: 't-wahl', role: 'group', 'aria-label': 'Ansicht' });
-  const rahmen = h('div', { class: 'tafel' }, h('header', { class: 't-kopf' }, h('div', { class: 't-zeit' }, uhr, datum), wahl, wetterEl), gruss, hinweis, inhalt);
+  const kopfzeile = h('header', { class: 't-kopf' }, h('div', { class: 't-zeit' }, uhr, datum), wahl, wetterEl);
+  const grusszeile = h('div', { class: 't-zeile' }, gruss);
+  const rahmen = h('div', { class: 'tafel' }, kopfzeile, grusszeile, hinweis, inhalt);
   app.replaceChildren(rahmen);
 
   tafel.zeichne = () => {
@@ -57,14 +59,23 @@ function zeigeTafel(gemerkt) {
     const w = tafel.wetter;
     terminWetter.daten = new Map((w?.events || []).map((x) => [`${x.id} ${x.start}`, x]));
     ersetze(wetterEl, w?.weather && Date.now() - w.weather.at < 3 * 3600 * 1000 && tafelWetter(w));
-    ersetze(wahl, [['Übersicht', 'aufgaben', null], ['Kalender', 'kalender', tafel.monat || monatVon(heute)]].map(([text, bild, monat]) => h('button', { class: 'chip', type: 'button', id: `t-${bild}`, 'aria-pressed': String(Boolean(monat) === Boolean(tafel.monat)), onclick: () => zeigeTafelMonat(monat) }, symbol(bild), text)));
+    if (!d.contacts) tafel.kontakte = false; // in der Verwaltung ausgeschaltet
+    const ansichten = [['Übersicht', 'aufgaben', !tafel.monat && !tafel.kontakte, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat), () => zeigeTafelMonat(tafel.monat || monatVon(heute))],
+      ...(d.contacts ? [['Kontakte', 'telefon', tafel.kontakte, zeigeTafelKontakte]] : [])];
+    ersetze(wahl, ansichten.map(([text, bild, an, onclick]) => h('button', { class: 'chip', type: 'button', id: `t-${bild}`, 'aria-pressed': String(an), onclick }, symbol(bild), text)));
+    // Drei Knoepfe haben neben Uhr und Wetter keinen Platz.
+    const drei = ansichten.length > 2;
+    grusszeile.classList.toggle('drei', drei);
+    if (drei && wahl.parentNode !== grusszeile) grusszeile.append(wahl);
+    if (!drei && wahl.parentNode !== kopfzeile) kopfzeile.insertBefore(wahl, wetterEl);
+    rahmen.classList.toggle('mitkontakten', tafel.kontakte);
     rahmen.classList.toggle('mitkalender', Boolean(tafel.monat));
     const kinder = d.events.filter((e) => e.birthday?.member && e.start === heute).map((e) => personen([e.birthday.member])[0]?.name).filter(Boolean);
     const [anrede, satzDazu] = familienGruss(d.familyName, jetzt, kinder);
     ersetze(gruss, h('h1', {}, anrede), h('p', { class: 'leise' }, satzDazu));
     // Auch im Kalender noetig, dort greifen die Dialoge der Uebersicht auf ihre Zeilen zu.
     const spalten = tafelSpalten(d, heute, `${uhr.textContent}`);
-    if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, spalten);
+    if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : spalten);
     for (const pruefe of [...tafel.offen]) pruefe();
   };
   tafel.zeichne();
@@ -87,7 +98,7 @@ function beendeTafel() {
   tafel.ws = null;
   ws?.close();
   tafel.sperre?.release().catch(() => {});
-  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, kalender: null });
+  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, kontakte: false, kalender: null });
 }
 async function trenneTafel() {
   beendeTafel();
@@ -147,7 +158,7 @@ function regung() {
   tafel.ruhe = setTimeout(() => {
     if (!tafel.zeichne) return;
     schliesseTafelDialoge();
-    if (tafel.monat) zeigeTafelMonat(null);
+    if (tafel.monat || tafel.kontakte) zeigeTafelMonat(null);
   }, RUHE_MS);
 }
 for (const art of ['pointerdown', 'keydown', 'input', 'scroll']) document.addEventListener(art, regung, { capture: true, passive: true });
@@ -259,6 +270,7 @@ function wetterSymbol(e, tag) {
 const monatPlus = (monat, n) => { const [j, m] = monat.split('-').map(Number); return monatVon(alsTag(new Date(j, m - 1 + n, 1))); };
 function zeigeTafelMonat(monat) {
   tafel.monat = monat;
+  tafel.kontakte = false;
   merkeWechsel();
   tafel.zeichne();
   if (monat && tafel.kalender?.month !== monat) ladeTafelMonat();
@@ -376,6 +388,26 @@ function tafelZettelDetail({ id }) {
   });
 }
 
+// ---------- Kontakte ----------
+// Nur, wenn es fuer diese Tafel eingeschaltet ist. Ohne Anrufknopf, eine Tafel an der Wand telefoniert nicht.
+function zeigeTafelKontakte() {
+  tafel.monat = null;
+  tafel.kontakte = true;
+  merkeWechsel();
+  tafel.zeichne();
+  scrollTo(0, 0);
+}
+function tafelKontakte(alle) {
+  if (!alle.length) return h('p', { class: 'leise' }, 'Noch keine Kontakte. Eintragen kannst du sie in der App unter „Familien-Infos“.');
+  return h('ul', { class: 't-kontakte' }, alle.map((k) => h('li', {}, h('button', { type: 'button', id: `t-kontakt-${k.id}`, onclick: () => tafelKontaktDetail(k) },
+    h('span', { class: 'eintrag' }, h('b', {}, k.name), h('span', {}, k.phone || k.phone2 || k.email || (k.website && webName(k.website)) || k.address), h('small', {}, dokumenteText(k)))))));
+}
+function tafelKontaktDetail({ id }) {
+  tafelDetail(() => tafel.daten.contacts?.find((k) => k.id === id), (k) => k.name, (k) => [
+    [k.phone, k.phone2].filter(Boolean).map((n) => h('p', { class: 't-nummer' }, n)), angabe('E-Mail', k.email), angabe('Adresse', k.address), angabe('Notiz', k.note), webKnopf(k),
+    k.files.length > 0 && h('div', { class: 'anhaenge' }, h('p', { class: 'name' }, 'Dokumente'), h('ul', { class: 'zeilen' }, k.files.map((f) => anhangZeile({ ...f, url: `/api/board/files/${f.id}` }))))]);
+}
+
 // ---------- Einkauf ----------
 // Meldungen stehen im Dialog, die Leiste am unteren Rand laege dahinter.
 function tafelEinkauf(id) {
@@ -429,11 +461,12 @@ function ansichtTafeln() {
     const l = zustand.boards;
     if (!l) return ersetze(inhalt, h('p', { class: 'leise' }, 'Wird geladen …'));
     ersetze(inhalt, l.length
-      ? h('ul', { class: 'zeilen' }, l.map((b) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `tafel-${b.id}`, onclick: () => tafelBearbeiten(b) }, h('span', { class: 'eintrag' }, h('b', {}, b.name), h('small', {}, tafelStand(b))), symbol('rechts')))))
+      ? h('ul', { class: 'zeilen' }, l.map((b) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `tafel-${b.id}`, onclick: () => tafelBearbeiten(b) }, h('span', { class: 'eintrag' }, h('b', {}, b.name), h('small', {}, satz([tafelStand(b), b.contacts && 'Mit Kontakten']))), symbol('rechts')))))
       : h('p', { class: 'leise' }, 'Noch keine Tafel. Tippe auf „Neu“, um ein Tablet zu verbinden.'),
     h('p', { class: 'leise' }, 'Eine Familientafel zeigt auf einem Tablet im Haus Termine, Schule, Aufgaben, Pinnwand und Wetter, ohne Anmeldung. Antippen zeigt die Einzelheiten samt Notizen.'),
     h('p', { class: 'leise' }, 'Private Termine erscheinen dort nie. Andere kannst du am Termin mit „Nicht auf der Familientafel zeigen“ ausblenden.'),
-    h('p', { class: 'leise' }, 'Einkaufslisten erscheinen nur, wenn du sie unter „Listen“ beim Bearbeiten der Liste freigibst. Ihre Artikel kann dann jeder am Tablet ändern.'));
+    h('p', { class: 'leise' }, 'Einkaufslisten erscheinen nur, wenn du sie unter „Listen“ beim Bearbeiten der Liste freigibst. Ihre Artikel kann dann jeder am Tablet ändern.'),
+    h('p', { class: 'leise' }, 'Kontakte erscheinen nur, wenn du sie für eine Tafel einschaltest. Tippe dazu auf die Tafel.'));
   };
   zustand.neuZeichnen();
   lade('boards');
@@ -450,9 +483,10 @@ function zeigeCode({ code, until }) {
 function tafelBearbeiten(b) {
   const d = dialog(b ? 'Tafel bearbeiten' : 'Neue Tafel', [
     b && h('p', { class: 'leise' }, tafelStand(b)),
-    formular([feld('Name', { name: 'name', required: true, maxlength: 40, autocomplete: 'off', autofocus: !b, placeholder: 'z. B. Flur', value: b?.name || '' })],
+    formular([feld('Name', { name: 'name', required: true, maxlength: 40, autocomplete: 'off', autofocus: !b, placeholder: 'z. B. Flur', value: b?.name || '' }),
+      h('div', { class: 'karte zugang' }, schalterzeile({ name: 'contacts', checked: Boolean(b?.contacts) }, 'Kontakte zeigen', 'Mit Nummern, Notizen und Dokumenten, sichtbar auch für Besuch. Kontakte nur für Erwachsene erscheinen nie.'))],
       senden(b ? 'Speichern' : 'Code erzeugen'), async (f) => {
-        const antwort = await api(b ? 'PUT' : 'POST', b ? `boards/${b.id}` : 'boards', f);
+        const antwort = await api(b ? 'PUT' : 'POST', b ? `boards/${b.id}` : 'boards', { name: f.name, contacts: Boolean(f.contacts) });
         d.close();
         await lade('boards');
         if (!b) zeigeCode(antwort);

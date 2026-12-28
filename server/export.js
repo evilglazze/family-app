@@ -10,7 +10,7 @@ const { ZONE, icalText, utc, falte, wann, regelText } = require('./termindatei.j
 
 // Was nie hinausgeht: Passwoerter, Schluessel, Anmeldungen, Geraete, Safe und reine Technik.
 const TABELLEN = ['members', 'event_categories', 'events', 'event_members', 'event_exceptions', 'event_files', 'todos', 'todo_assignees', 'todo_completions', 'shopping_lists', 'shopping_items', 'pack_lists', 'pack_items',
-  'notes', 'note_options', 'note_votes', 'note_files', 'contacts', 'clothing_sizes', 'upkeep', 'timetables', 'timetable_periods', 'timetable_lessons', 'lesson_changes', 'files'];
+  'notes', 'note_options', 'note_votes', 'note_files', 'contacts', 'contact_files', 'clothing_sizes', 'upkeep', 'timetables', 'timetable_periods', 'timetable_lessons', 'lesson_changes', 'files'];
 const GEHEIM = ['password', 'key_wrap', 'stored', 'import_uid'];
 
 // ---------- Sammeln ----------
@@ -56,7 +56,7 @@ function nurFuer(db, a, ich) {
   const dateien = new Set([...a.event_files, ...a.note_files].map((z) => z.file_id));
   behalte('files', (f) => dateien.has(f.id));
   a.members = a.members.map((m) => (m.id === ich.id ? m : { id: m.id, name: m.name }));
-  delete a.shopping_lists; delete a.shopping_items; delete a.contacts; // gemeinsam, nicht persoenlich
+  delete a.shopping_lists; delete a.shopping_items; delete a.contacts; delete a.contact_files; // gemeinsam, nicht persoenlich
   a.passkeys = db.prepare('SELECT name, created_at, last_used FROM passkeys WHERE member_id = ? ORDER BY id').all(ich.id).map((z) => ({ ...z }));
   a.devices = db.prepare('SELECT s.expires_at, EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_id = s.id) AS notifications FROM sessions s WHERE s.member_id = ? AND s.expires_at > ? ORDER BY s.id').all(ich.id, Date.now()).map((z) => ({ ...z }));
 }
@@ -92,7 +92,7 @@ function kalender(d, name) {
   return `${z.map(falte).join('\r\n')}\r\n`;
 }
 const visitenkarten = (kontakte) => kontakte.map((k) => ['BEGIN:VCARD', 'VERSION:3.0', `FN:${icalText(k.name)}`, `N:${icalText(k.name)};;;;`, ...[k.phone, k.phone2].filter(Boolean).map((t) => `TEL:${icalText(t)}`),
-  k.email && `EMAIL:${icalText(k.email)}`, k.address && `ADR:;;${icalText(k.address)};;;;`, k.note && `NOTE:${icalText(k.note)}`, 'END:VCARD'].filter(Boolean).map(falte).join('\r\n')).join('\r\n') + '\r\n';
+  k.email && `EMAIL:${icalText(k.email)}`, k.address && `ADR:;;${icalText(k.address)};;;;`, k.website && `URL:${k.website}`, k.note && `NOTE:${icalText(k.note)}`, 'END:VCARD'].filter(Boolean).map(falte).join('\r\n')).join('\r\n') + '\r\n';
 
 // ---------- Uebersicht zum Lesen ----------
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)};`);
@@ -129,7 +129,7 @@ function uebersicht(d, titel, einleitung, pfade) {
     ...d.pack_lists.map((l) => tabelle(`${l.is_template ? 'Packvorlage' : 'Packliste'} ${l.name}`, ['Eintrag', 'Für', 'Eingepackt'], von('pack_items', 'list_id', l.id).map((i) => [i.text, person.get(i.member_id), i.done_at ? 'ja' : '']))),
     tabelle('Pinnwand', ['Von', 'Geschrieben', 'Text', 'Antworten', 'Anhänge'], [...d.notes].sort(nach('created_at')).map((n) => [person.get(n.author), zeitText(n.created_at), n.text,
       von('note_options', 'note_id', n.id).map((o) => { const s = von('note_votes', 'option_id', o.id); return `${o.text}${s.length ? `: ${namen(s)}` : ''}`; }).join('\n'), links(von('note_files', 'note_id', n.id))])),
-    tabelle('Kontakte', ['Name', 'Telefon', 'E-Mail', 'Adresse', 'Notiz', 'Nur Erwachsene'], [...(d.contacts || [])].sort(nach('name')).map((k) => [k.name, [k.phone, k.phone2].filter(Boolean).join('\n'), k.email, k.address, k.note, k.adults_only ? 'ja' : ''])),
+    tabelle('Kontakte', ['Name', 'Telefon', 'E-Mail', 'Adresse', 'Website', 'Notiz', 'Dokumente', 'Nur Erwachsene'], [...(d.contacts || [])].sort(nach('name')).map((k) => [k.name, [k.phone, k.phone2].filter(Boolean).join('\n'), k.email, k.address, k.website, k.note, links(von('contact_files', 'contact_id', k.id)), k.adults_only ? 'ja' : ''])),
     tabelle('Kleidergrößen', ['Person', 'Was', 'Größe', 'Stand'], [...d.clothing_sizes].sort(nach('member_id', 'label')).map((g) => [person.get(g.member_id), g.label, g.value, zeitText(g.changed_at)])),
     tabelle('Wartung', ['Was', 'Nächstes Mal', 'Zuletzt', 'Zuständig', 'Notiz'], [...d.upkeep].sort(nach('due_date')).map((w) => [w.title, tagText(w.due_date), tagText(w.last_done), person.get(w.member_id), w.note])),
     ...[...d.timetables].sort(nach('member_id', 'valid_from')).map((p) => tabelle(`Stundenplan ${person.get(p.member_id)} ab ${tagText(p.valid_from)}`, ['Tag', 'Stunde', 'Zeit', 'Fach', 'Raum', 'Lehrkraft', 'Mitbringen'],
