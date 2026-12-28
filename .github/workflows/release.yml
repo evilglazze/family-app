@@ -1,12 +1,13 @@
-# Ein Tag wie v0.57.0 baut das Paket und legt einen Entwurf an. Veroeffentlicht wird er von Hand.
+# Start von Hand: Actions, Paket, "Run workflow". Baut das Paket zur Version aus package.json und legt einen Entwurf an.
+# Erst beim Veroeffentlichen des Entwurfs entsteht die Versionsmarke.
 name: Paket
 on:
-  push:
-    tags: ['v*.*.*']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   paket:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -20,8 +21,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm ci --omit=dev
-      - run: node .github/paket.mjs "${GITHUB_REF_NAME#v}"
-      - run: gh release create "$GITHUB_REF_NAME" paket/* --draft --verify-tag --title "Family App ${GITHUB_REF_NAME#v}" --notes "Änderungen stehen in docs/TECHNIK.md, Abschnitt 12."
+      - run: node .github/paket.mjs
+      - name: Entwurf anlegen
+        run: |
+          V="$(node -p "require('./package.json').version")"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "Zu v$V gibt es schon ein Release oder einen Entwurf."; exit 1; fi
+          gh release create "v$V" paket/* --draft --target "$GITHUB_SHA" --title "Family App $V" --notes "Änderungen stehen in docs/TECHNIK.md, Abschnitt 12."
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
