@@ -8,7 +8,7 @@ npm ci
 node bau.mjs ..
 ```
 
-Danach liegt die fertige Website in `demo/bau/website` und braucht nur einen einfachen Webserver. Für IIS mit Nginx Proxy Manager siehe `ANLEITUNG.txt`.
+Danach liegt die fertige Website in `demo/bau` und braucht nur einen einfachen Webserver. Für IIS mit Nginx Proxy Manager siehe `ANLEITUNG.txt`.
 
 - `quelle/`: Start der App im Browser und die erfundene Familie (`familie.js`)
 - `ersatz/`: Ersatz für die Teile von Node.js, die es im Browser nicht gibt
