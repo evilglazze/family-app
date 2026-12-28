@@ -36,17 +36,29 @@ function wetterlage(code, tags) {
 }
 const grad = (t) => `${String(Math.round(t) || 0).replace('-', '−')}°`;
 
+const wetterGilt = (d) => (d?.weather && Date.now() - d.weather.at < 3 * 3600 * 1000 && alsTag(new Date(d.weather.at)) === alsTag(new Date()) ? d.weather : null);
+const wetterHeute = () => wetterGilt(wetter.daten);
+function oeffneWetter() {
+  if (offline.an) return melde('Die Vorhersage lässt sich nur mit Verbindung öffnen.');
+  const d = wetter.daten;
+  const punkt = standortAn && !d.place ? wetter.punkt : null;
+  wetterFenster(d.place ? `Wetter in ${d.place}` : 'Wetter an deinem Standort', wetterHeute(), () => (punkt ? api('POST', 'weather/forecast', punkt) : api('GET', 'weather/forecast')));
+}
+
 function wetterKarte() {
   const el = h('section', { class: 'wetter', 'aria-label': 'Wetter' });
+  // Die ganze Karte oeffnet die Vorhersage, nur der Link zur Quelle nicht.
+  el.addEventListener('click', (e) => { if (wetterHeute() && !e.target.closest('a')) oeffneWetter(); });
   let zuletzt;
   function zeichne() {
     const d = wetter.daten;
-    const w = d?.weather && Date.now() - d.weather.at < 3 * 3600 * 1000 && alsTag(new Date(d.weather.at)) === alsTag(new Date()) ? d.weather : null;
+    const w = wetterHeute();
     // Nur bei Aenderung austauschen, sonst liest ein Vorleseprogramm es immer wieder vor.
     const fehlt = Boolean(d?.unset);
     const stand = JSON.stringify([w, fehlt, d?.place, wetter.ohneStandort, wetter.laeuft && !w]);
     if (stand === zuletzt) return;
     zuletzt = stand;
+    el.classList.toggle('offen', Boolean(w));
     // Noch kein Heimatort: Nur wer ihn waehlen darf, bekommt den Hinweis.
     const darf = fehlt && !w && zustand.me.role === 'admin' && !offline.an;
     el.hidden = fehlt && !w && !darf;
@@ -58,7 +70,7 @@ function wetterKarte() {
     ersetze(el, symbol(bild), h('b', { class: 'grad' }, grad(w.temp)), h('span', { class: 'eintrag' },
       h('b', {}, d.place ? `${text} in ${d.place}` : `${text} an deinem Standort`),
       h('small', { class: 'werte' }, satz([`${grad(w.min)} bis ${grad(w.max)}`, w.rain !== null && `${desktop.matches ? 'Niederschlag' : bild === 'schnee' ? 'Schnee' : 'Regen'} ${Math.round(w.rain)} %`])),
-      h('small', { class: 'quelle' }, wetter.ohneStandort && 'Standort nicht verfügbar. ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo'))));
+      h('small', { class: 'quelle' }, wetter.ohneStandort && 'Standort nicht verfügbar. ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo'))), h('button', { class: 'mehr', type: 'button', id: 'wetter-mehr', 'aria-label': 'Vorhersage ansehen' }, symbol('rechts')));
   }
   // Die Antwort zeichnet die Karte, die dann gerade zu sehen ist.
   wetter.zeichne = zeichne;
@@ -82,6 +94,8 @@ function wetterKarte() {
       wetter.naechster = Date.now() + (antwort.weather ? WETTER_FRISCH_MS : NOCHMAL_MS);
     } catch { wetter.naechster = Date.now() + NOCHMAL_MS; } finally { wetter.laeuft = false; }
     wetter.zeichne();
+    // Der Begruessungsspruch kann vom Wetter abhaengen.
+    if (zustand.ansicht === 'heute' && zustand.me) zustand.neuZeichnen();
   }
   return { el, lade: ladeWetter };
 }

@@ -309,6 +309,51 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .wetter .grad { flex: none; font-size: 1.75rem; line-height: 2.125rem; }
 .wetter small { display: block; color: var(--text-muted); font-size: .875rem; }
 .wetter a { color: inherit; }
+.wetter.offen { cursor: pointer; }
+.wetter > .eintrag { flex: 1; min-width: 0; }
+.wetter > .mehr { flex: none; margin: -.5rem -.5rem -.5rem 0; }
+.wetter > .mehr .symbol { width: 1.25rem; height: 1.25rem; color: var(--text-muted); }
+
+/* ---------- Vorhersage ---------- */
+dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
+.wf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.wf h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.wf-tag { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.wf-kopf { display: flex; align-items: center; gap: .875rem; }
+.wf-kopf > .symbol { flex: none; width: 3.5rem; height: 3.5rem; color: var(--primary); stroke-width: 1.6; }
+.wf-kopf > b { font-size: 3rem; line-height: 1; font-weight: 700; }
+.wf-kopf .eintrag b { display: block; font-size: 1.125rem; }
+.wf-werte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+.wf-werte div { padding: .625rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+.wf-werte dt { color: var(--text-muted); font-size: .875rem; }
+.wf-werte dd { margin: 0; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.wf-stunden { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); scrollbar-width: none; overscroll-behavior-x: contain; }
+.wf-stunden > div { position: relative; width: max-content; }
+.wf-stunden ul { display: flex; margin: 0; padding: .625rem 0; list-style: none; }
+.wf-stunden li { display: flex; flex-direction: column; align-items: center; gap: .375rem; width: 3.5rem; font-size: .875rem; line-height: 1.25rem; }
+.wf-stunden li .symbol { width: 1.5rem; height: 1.5rem; color: var(--primary); }
+.wf-platz { height: 4.25rem; }
+.kurve { position: absolute; left: 0; top: 4.125rem; height: 4.25rem; }
+.kurve path { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.kurve circle { fill: var(--primary); }
+.kurve text { fill: var(--text); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.wf-zeit, .wf-regen { color: var(--text-muted); }
+.wf-jetzt { color: var(--primary); font-weight: 700; }
+.wf-regen.nass { color: var(--primary); font-weight: 600; }
+.wf-tage { margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+.wf-tage li + li { border-top: 1px solid var(--line); }
+.wf-tage button { display: grid; grid-template-columns: 3.25rem 1.75rem 2.75rem 2.25rem minmax(1.5rem, 1fr) 2.25rem; align-items: center; gap: .375rem; width: 100%; min-height: 3rem; padding: .25rem .75rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.wf-tage button[aria-pressed=true] { background: var(--primary-soft); }
+.wf-tage button:focus-visible { outline-offset: -3px; }
+.wf-tage .symbol { width: 1.5rem; height: 1.5rem; color: var(--primary); }
+.wf-tage small, .wf-tage .min { color: var(--text-muted); }
+.wf-tage .min { text-align: right; }
+.wf-tage .max { font-weight: 600; }
+.spanne { width: 100%; height: 6px; border-radius: 3px; }
+.spanne .bahn { fill: var(--line); }
+.spanne .wert { fill: var(--primary); }
+@media (min-width: 900px) { .wf-werte { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 700px) { .wf { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; } }
 
 .wetterzeile { display: flex; align-items: center; gap: .375rem; }
 .wetterzeile .symbol { flex: none; width: 1.125rem; height: 1.125rem; }
@@ -334,8 +379,8 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .t-gruss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--t); margin: calc(var(--t) * -.5) 0; }
 .t-gruss h1 { font-size: calc(var(--t) * 2); line-height: 1.25; overflow-wrap: anywhere; }
 .t-gruss p { font-size: calc(var(--t) * 1.125); }
-.mitkalender .t-gruss, .t-gruss:empty { display: none; }
-.t-wetter { display: flex; align-items: center; gap: calc(var(--t) * .875); }
+.mitkalender .t-zeile:not(.drei) .t-gruss, .t-gruss:empty { display: none; }
+.t-wetter { display: flex; align-items: center; gap: calc(var(--t) * .875); padding: 0; border: 0; border-radius: .75rem; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .t-wetter:empty, .t-hinweis:empty { display: none; }
 .t-wetter .symbol { width: calc(var(--t) * 3.25); height: calc(var(--t) * 3.25); color: var(--primary); stroke-width: 1.7; }
 .t-wetter > b { font-size: calc(var(--t) * 2.75); line-height: 1; font-weight: 700; }
@@ -388,7 +433,7 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .t-code { padding: .75rem 0; font-size: 2.5rem; line-height: 3rem; font-weight: 700; text-align: center; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 /* Umschalter und Kalender der Tafel. Der Monat fuellt den Bildschirm, die Zeilen teilen sich die Hoehe. */
 .t-wahl { display: flex; gap: .5rem; margin-left: auto; }
-.t-wahl .chip { flex: none; font-size: calc(var(--t) * 1.0625); white-space: nowrap; }
+.t-wahl .chip { flex: none; font-weight: 600; font-size: calc(var(--t) * 1.0625); white-space: nowrap; }
 .t-datum { white-space: nowrap; }
 @media (max-width: 1099px) { .t-datum { white-space: normal; } }
 .t-wahl .chip .symbol { margin-right: .375rem; }
@@ -397,6 +442,9 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .t-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--t) * .75) var(--t); }
 .t-zeile .t-gruss { flex: 1 1 calc(var(--t) * 20); min-width: 0; }
 .t-zeile .t-wahl { flex-wrap: wrap; }
+/* Ueberall derselbe Abstand nach oben, sonst springen die Knoepfe beim Wechseln. */
+.mitkalender .t-zeile.drei { margin-top: calc(var(--t) * .5); }
+.t-monat { touch-action: pan-y pinch-zoom; }
 .mitkalender .t-zeile:not(.drei), .t-zeile:not(.drei):has(.t-gruss:empty) { display: none; }
 .tafel.mitkalender { height: 100dvh; min-height: 34rem; gap: calc(var(--t) * .75); }
 .mitkalender .t-inhalt { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--t) * .5); min-height: 0; }
@@ -439,7 +487,8 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
   .t-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--t) calc(var(--t) * 1.5); }
   .t-kopf .t-wetter { justify-self: end; }
   .t-wahl { order: 1; grid-column: 1 / -1; margin: 0; }
-  .t-zeile .t-wahl { margin-right: auto; }
+  .t-zeile .t-wahl { order: -1; flex: 1 0 100%; }
+  .mitkalender .t-zeile.drei .t-gruss { display: none; }
 }
 @media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } .t-zeile .chip { padding-inline: .625rem; } .t-zeile .chip .symbol { display: none; } }
 

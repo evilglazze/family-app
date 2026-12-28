@@ -171,6 +171,7 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
       const { events, holidays, vacations } = rufe('GET /api/events', { from: plusTage(erster, -6), to: plusTage(erster, 36) });
       return { month: monat, events: events.filter(sichtbar).map(terminAusgabe()), holidays, vacations };
     } },
+    'GET /api/board/weather/forecast': { tafel: true, lauf: () => wetter.routen['GET /api/weather/forecast'].lauf() },
     // Getrennt, damit die Tafel nie auf das Wetter wartet.
     'GET /api/board/weather': { tafel: true, async lauf() {
       const tag = heute();

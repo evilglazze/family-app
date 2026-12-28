@@ -57,7 +57,7 @@ function ansichtBereiche() {
 // ---------- Familienname ----------
 function ansichtFamilienname() {
   const probe = h('b', {});
-  const zeigeProbe = (name) => { probe.textContent = familienGruss(name.trim().replace(/\s+/g, ' ').replace(/^familie(\s+|$)/i, ''), new Date(), [])[0]; };
+  const zeigeProbe = (name) => { probe.textContent = begruesse(familienName(name.trim().replace(/\s+/g, ' ').replace(/^familie(\s+|$)/i, '')), lageVon({ jetzt: new Date(), wir: true }))[0]; };
   const el = feld('Familienname', { name: 'name', maxlength: 40, autocomplete: 'off', placeholder: 'z. B. Sommer', value: zustand.familyName || '', oninput: (e) => zeigeProbe(e.target.value) }, 'Ohne „Familie“ davor. Leer erscheint die Begrüßung ohne Namen.');
   zustand.neuZeichnen = () => {};
   zeigeProbe(zustand.familyName || '');

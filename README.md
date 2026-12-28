@@ -20,7 +20,7 @@ Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
 - **Listen:** Einkauf (abhaken geht auch ohne Empfang) und Packlisten mit Vorlagen
 - **Aufgaben**, die sich wiederholen und reihum wechseln
 - **Stundenpläne** mit Vertretung, Ausfall und „Mitbringen“
-- **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter, Suche
+- **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter mit Vorhersage, Suche
 - **Familientafel:** Tagesübersicht für ein Tablet an der Wand, ohne Anmeldung, auf Wunsch mit Kontakten
 - **Safe** für Ausweise und Verträge, auf dem Gerät verschlüsselt
 - **Anmelden mit Passkey**, eigene Daten herunterladen, nächtliche Backups, auf Wunsch auch auf ein NAS

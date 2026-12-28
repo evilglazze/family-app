@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.61.0
+**Stand:** Version 0.62.0
 
 ## 1. Überblick
 
@@ -95,6 +95,8 @@ iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (
 | `public/pinnwand.js` | Oberfläche: Pinnwand |
 | `public/infos.js` | Oberfläche: Familien-Infos, Knopf für die Route |
 | `public/karte.html`, `karte.js`, `karte.css` | Hülle um die Google-Karte der Familientafel, einzige Seite mit fremdem Inhalt |
+| `public/gruss.js` | Begrüßung und Sprüche |
+| `public/wetterfenster.js` | Oberfläche: ausführliche Vorhersage |
 | `public/telefonbuch.js` | Oberfläche: Kontakte aus Telefonbuch oder Kontaktdatei lesen und auswählen |
 | `public/teilen.js` | Oberfläche: Termin an Außenstehende teilen |
 | `public/suche.js` | Oberfläche: Suche |
@@ -634,7 +636,8 @@ Bedingungen:
 - Der Schalter „Nicht auf der Familientafel zeigen“ erscheint am Termin, sobald es eine Tafel gibt. Bei privaten Terminen entfällt er. Ältere, noch geöffnete Apps ändern den Wert nicht.
 - Live-Abgleich: Die Tafel bekommt nur `board` als Meldung, nie einen Inhalt. Zusätzlich fragt sie alle fünf Minuten nach. Nach zwei Minuten ohne Verbindung erscheint ein Hinweis mit der Zeit des letzten Stands. Dieser liegt auf dem Gerät (`localStorage`, `tafel`) und verschwindet beim Trennen.
 - Die Tafel hält den Bildschirm an, soweit der Browser es erlaubt (Wake Lock, nur über HTTPS). Verlässlicher ist die Einstellung am Gerät. Neue Versionen der App lädt sie nach einem Neustart des Servers von selbst.
-- **Begrüßung (seit 0.52.0):** Über der Übersicht steht `familienGruss()` aus `public/heute.js`, mit denselben Tageszeiten und Anlässen wie „Heute“. Hat ein Mitglied Geburtstag, gratuliert sie. Der Familienname steht in `meta` unter `familienname`, `GET /api/state` und `GET /api/board` liefern ihn als `familyName`. Im Kalender der Tafel entfällt sie, damit der Monat Platz hat.
+- **Begrüßung (seit 0.52.0, neue Sprüche seit 0.62.0):** Über der Übersicht steht `begruesse()` aus `public/gruss.js`, siehe „Begrüßung“. Der Familienname steht in `meta` unter `familienname`, `GET /api/state` und `GET /api/board` liefern ihn als `familyName`.
+- **Umschalter:** Mit „Kontakte“ sind es drei Knöpfe. Sie stehen quer rechts neben der Begrüßung, hoch darüber, und behalten beim Wechseln ihren Platz. Im Kalender blättert auch Wischen, in denselben Grenzen wie die Pfeile.
 - **Kalenderwochen (seit 0.52.0):** Der Schalter im Kalender der Tafel gilt je Gerät (`localStorage`, `tafel-kw`), voreingestellt aus.
 
 ### Darstellung hell und dunkel
@@ -644,7 +647,16 @@ Bedingungen:
 - `modus.js` setzt `data-modus` am `html`-Element und die Farbe der Statusleiste. Die dunklen Farben stehen in `app.css` unter `:root[data-modus=dunkel]`, nicht mehr in einer Medienabfrage.
 - Startbild und Tastatur bestimmt weiter das Gerät.
 
+### Begrüßung
+
+- `public/gruss.js` macht aus der Lage (`lageVon()`) Anrede und Satz (`begruesse()`), für eine Person auf „Heute“ und für die Familie auf der Tafel. Fast jeder Satz steht in beiden Formen da.
+- Zuerst besondere Tage, der erste passende gewinnt: Geburtstag, Ostern, Weihnachten, Silvester, Neujahr, Nikolaus, Advent und weitere Anlässe, Zeitumstellung, letzter Schultag, Ende und Beginn der Ferien, Feiertage. Sonst wählt der Tag eines der passenden Themen: Woche, Schule, Wetter, Termine und Aufgaben, Jahreszeit, Allgemeines. Nachts nur Ruhiges.
+- Kein Zufall und kein Merken: Gleicher Tag, gleiche Tageszeit und gleiche Lage ergeben denselben Satz, auch wenn die Tafel jede Minute neu zeichnet. Kommt etwas dazu, etwa das Wetter, kann er sich einmal ändern.
+- Auf der Tafel zählt nur, was der Server ihr ohnehin gibt. Auf „Heute“ zählen eigene Termine, eigene Aufgaben und der eigene Stundenplan. Schule und Ferien erwähnt der Spruch nur, wenn es einen Stundenplan gibt.
+
 ### Wetter
+
+- **Vorhersage im Fenster (seit 0.62.0):** Ein Tipp auf das Wetter öffnet `public/wetterfenster.js`, auf „Heute“ und auf der Tafel. `GET /api/weather/forecast` gilt für den Heimatort, `POST` für den gerundeten Standort, `GET /api/board/weather/forecast` für die Tafel. Geliefert werden acht Tage mit allen Stunden, erst auf Antippen geladen, je Ort 30 Minuten gemerkt und bei einer Störung bis zu 12 Stunden weiter gezeigt. `pruefeAussicht()` übernimmt nur Werte in erwarteter Form.
 
 - Quelle ist Open-Meteo (`api.open-meteo.com`, Ortssuche über `geocoding-api.open-meteo.com`), kostenlos für nicht kommerzielle Nutzung und ohne Schlüssel. Daten unter CC BY 4.0, die App nennt die Quelle an der Anzeige und in der Verwaltung.
 - Nur der Server fragt ab. Nach draußen gehen auf zwei Nachkommastellen (rund ein Kilometer) gerundete Koordinaten oder der gesuchte Ortsname. Ob Open-Meteo Koordinaten protokolliert, liegt dort, laut Bedingungen bis zu 90 Tage.
@@ -1019,6 +1031,8 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `GET /api/board/files/:id` | nur Familientafel | Datei von der Pinnwand, mit `show_contacts` auch von Kontakten |
 | `POST /api/board/lists/:id/items`, `/clear`, `PUT` und `DELETE /api/board/items/:id`, `PUT .../done` | nur Familientafel | Artikel freigegebener Listen anlegen, ändern, löschen, abhaken |
 | `GET /api/weather`, `POST /api/weather` | angemeldet | Wetter am Heimatort, an `lat` und `lon`. Ohne Ergebnis `weather: null` |
+| `GET /api/weather/forecast`, `POST /api/weather/forecast` | angemeldet | Ausführliche Vorhersage für Heimatort oder Standort: `forecast` mit `days`, `hours`, `at`, sonst `null` |
+| `GET /api/board/weather/forecast` | nur Familientafel | dasselbe für den Heimatort |
 | `GET /api/weather/events` | angemeldet | Vorhersage für sichtbare Termine mit Ort in den nächsten sieben Tagen, je Tag |
 | `POST /api/weather/search`, `PUT /api/weather/place` | `admin` | Ort suchen, Heimatort setzen |
 | `PUT /api/timetable/day` | `admin` oder die Person selbst | Ganzen Tag streichen oder zurücknehmen |
@@ -1053,6 +1067,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.62.0 | Ausführliche Vorhersage beim Antippen des Wetters. Rund 150 Sprüche passend zu Tag, Wetter, Schule und Terminen. Familientafel: Monate wischen, Umschalter bleiben an ihrem Platz. Datenbank unverändert |
 | 0.61.0 | Familientafel: „Route anzeigen“ öffnet ein Fenster mit der Google-Karte, wenn eine Startadresse eingetragen ist. Neue Seite `karte.html` mit eigener Content-Security-Policy. Datenbank unverändert |
 | 0.60.0 | Familientafel: „Route anzeigen“ an Terminen mit Ort, Startadresse in der Verwaltung. Datenbank unverändert |
 | 0.59.0 | Kontakte mit Website und Dokumenten, zum Beispiel der Speisekarte vom Pizzadienst. Neue Spalte `contacts.website`, neue Tabelle `contact_files`. Familientafel zeigt auf Wunsch Kontakte, je Tafel einschaltbar, neue Spalte `boards.show_contacts` (Datenbankstand 28) |

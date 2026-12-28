@@ -155,7 +155,7 @@ function blaettere(n) {
   zeigeMonat(monatVon(alsTag(new Date(j, m - 1 + n, 1))));
 }
 // Wischen im Monat. Am Rand gehoert die Bewegung dem Geraet (Zurueck-Geste), schraeg oder langsam ist sie kein Blaettern.
-function mitWischen(karte) {
+function mitWischen(karte, weiter = blaettere, bild = () => app.querySelector('.karte.kalender .monat')) {
   let von = null;
   karte.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
@@ -167,8 +167,8 @@ function mitWischen(karte) {
     const [dx, dy, dauer] = [e.changedTouches[0].clientX - von.x, e.changedTouches[0].clientY - von.y, Date.now() - von.um];
     von = null;
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || dauer > 800) return;
-    blaettere(dx < 0 ? 1 : -1);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) app.querySelector('.karte.kalender .monat')?.animate([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    if (weiter(dx < 0 ? 1 : -1) === false) return;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) bild()?.animate([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
   }, { passive: true });
   return karte;
 }

@@ -38,7 +38,7 @@ function zeigeTafel(gemerkt) {
   document.documentElement.classList.add('tafelmodus');
   const uhr = h('p', { class: 't-uhr' });
   const datum = h('p', { class: 't-datum' });
-  const wetterEl = h('div', { class: 't-wetter' });
+  const wetterEl = h('button', { class: 't-wetter', type: 'button', id: 't-wetter', onclick: () => { const w = tafel.wetter; if (w?.weather) wetterFenster(`Wetter in ${w.place}`, w.weather, () => api('GET', 'board/weather/forecast')); } });
   const gruss = h('div', { class: 't-gruss' });
   const hinweis = h('p', { class: 'meldung warnung t-hinweis', role: 'status' });
   const inhalt = h('div', { class: 't-inhalt' });
@@ -74,7 +74,10 @@ function zeigeTafel(gemerkt) {
     rahmen.classList.toggle('mitkontakten', tafel.kontakte);
     rahmen.classList.toggle('mitkalender', Boolean(tafel.monat));
     const kinder = d.events.filter((e) => e.birthday?.member && e.start === heute).map((e) => personen([e.birthday.member])[0]?.name).filter(Boolean);
-    const [anrede, satzDazu] = familienGruss(d.familyName, jetzt, kinder);
+    // Nur, was auf der Tafel steht. Private Termine verraten sich auch nicht ueber den Spruch.
+    const [anrede, satzDazu] = begruesse(familienName(d.familyName), lageVon({ jetzt, wir: true, geburtstag: kinder, feiertag: feiertagAm(heute)?.name, ferien: ferienAm,
+      schule: (tag) => d.school.members.some((id) => schultag(id, tag)?.lessons.some((s) => s.change?.kind !== 'cancelled')), schueler: d.school.members.length > 0,
+      termine: d.events.filter((e) => !e.birthday && e.start <= heute && e.end >= heute).length, aufgaben: d.todos.length, wetter: wetterGilt(w) }));
     ersetze(gruss, h('h1', {}, anrede), h('p', { class: 'leise' }, satzDazu));
     // Auch im Kalender noetig, dort greifen die Dialoge der Uebersicht auf ihre Zeilen zu.
     const spalten = tafelSpalten(d, heute, `${uhr.textContent}`);
@@ -317,6 +320,7 @@ function tafelMonat(inhalt, heute) {
   const wochenzahlen = wochen ? monatsRaster(monat).filter((_, i) => i % 7 === 0).map((tag, w) => setze(wochenZahl(tag), w, 0)) : [];
   const raster = h('div', { class: `t-monat${wochen ? ' mitkw' : ''}`, 'aria-busy': String(!k) }, wochen && h('span', { class: 'wochentag', 'aria-hidden': 'true' }, 'KW'), TAGE.map((t) => h('span', { class: 'wochentag', 'aria-hidden': 'true' }, t.slice(0, 2))), wochenzahlen, zellen);
   ersetze(inhalt, leiste, raster);
+  mitWischen(raster, (n) => { const ziel = monatPlus(tafel.monat, n); if (ziel < monatPlus(dieser, -MONATE_ZURUECK) || ziel > monatPlus(dieser, MONATE_VOR)) return false; zeigeTafelMonat(ziel); return true; }, () => inhalt.querySelector('.t-monat'));
   // Erst jetzt steht fest, wie hoch ein Tag ist: oben die Zahl, darunter Zeilen von 22 Pixeln.
   if (k) raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, spuren: Math.max(Math.floor((zellen[0].clientHeight - 31) / 22), 2), mitUhr: true }));
 }

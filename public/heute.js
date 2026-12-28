@@ -1,53 +1,6 @@
 'use strict';
 // Startseite "Heute": Begruessung, eigene Termine und Aufgaben, Vorschau auf morgen.
 
-// Ostersonntag, dieselbe Formel wie in server/feiertage.js. Der Ostergruss soll auch erscheinen,
-// wenn jemand Feiertage ausgeblendet hat.
-function ostersonntag(j) {
-  const a = j % 19; const b = Math.floor(j / 100); const c = j % 100;
-  const d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-  const e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - (c % 4)) % 7;
-  const f = d + e - 7 * Math.floor((a + 11 * d + 22 * e) / 451) + 114;
-  return `${j}-${String(Math.floor(f / 31)).padStart(2, '0')}-${String((f % 31) + 1).padStart(2, '0')}`;
-}
-
-const tageszeit = (jetzt) => { const s = jetzt.getHours(); return s < 5 || s >= 23 ? 'nacht' : s < 11 ? 'morgen' : s < 18 ? 'tag' : 'abend'; };
-const GRUESSE = {
-  morgen: ['Guten Morgen', ['Hab einen guten Start in den Tag.', 'Schön, dass du da bist.', 'Auf einen schönen Tag!']],
-  tag: ['Guten Tag', ['Hier ist dein Überblick für heute.', 'Schön, dass du vorbeischaust.', 'Weiterhin einen guten Tag!']],
-  abend: ['Guten Abend', ['Lass den Tag gemütlich ausklingen.', 'Schön, dass du noch vorbeischaust.', 'Einen schönen Abend dir!']],
-  nacht: ['Hallo', ['Morgen ist auch noch ein Tag.', 'Schlaf nachher gut.']],
-};
-// Dieselben Anlaesse fuer alle zusammen, auf der Familientafel.
-const FAMILIENSAETZE = {
-  morgen: ['Habt einen guten Start in den Tag.', 'Schön, dass ihr da seid.', 'Auf einen schönen Tag!'],
-  tag: ['Das steht heute bei euch an.', 'Schön, dass ihr vorbeischaut.', 'Habt noch einen guten Tag!'],
-  abend: ['Lasst den Tag gemütlich ausklingen.', 'Schön, dass ihr zu Hause seid.', 'Einen schönen Abend euch allen!'],
-  nacht: ['Morgen ist auch noch ein Tag.', 'Schlaft nachher gut.'],
-};
-const aufzaehlung = (namen) => (namen.length < 2 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)}`);
-function familienGruss(familie, jetzt, geburtstagskinder) {
-  const tag = alsTag(jetzt);
-  const ostern = ostersonntag(jetzt.getFullYear());
-  const wer = familie ? `, Familie ${familie}` : '';
-  if (geburtstagskinder.length) return [`Alles Gute zum Geburtstag, ${aufzaehlung(geburtstagskinder)}!`, 'Heute wird gefeiert.'];
-  if (tag === ostern || tag === plusTage(ostern, 1)) return [`Frohe Ostern${wer}!`, 'Viel Spaß beim Eiersuchen.'];
-  if (/-12-2[456]$/.test(tag)) return [`Frohe Weihnachten${wer}!`, 'Genießt die Zeit miteinander.'];
-  const zeit = tageszeit(jetzt);
-  return [`${GRUESSE[zeit][0]}${wer}`, FAMILIENSAETZE[zeit][jetzt.getDate() % FAMILIENSAETZE[zeit].length]];
-}
-
-// Eigener Geburtstag geht vor, dann Ostern und Weihnachten. Der Satz bleibt den Tag ueber gleich.
-function begruessung(name, jetzt, hatGeburtstag) {
-  const tag = alsTag(jetzt);
-  const ostern = ostersonntag(jetzt.getFullYear());
-  if (hatGeburtstag) return [`Alles Gute zum Geburtstag, ${name}!`, 'Lass dich heute feiern.'];
-  if (tag === ostern || tag === plusTage(ostern, 1)) return [`Frohe Ostern, ${name}!`, 'Viel Spaß beim Eiersuchen.'];
-  if (/-12-2[456]$/.test(tag)) return [`Frohe Weihnachten, ${name}!`, 'Genieß die Zeit mit deinen Lieben.'];
-  const [gruss, saetze] = GRUESSE[tageszeit(jetzt)];
-  return [`${gruss}, ${name}`, saetze[jetzt.getDate() % saetze.length]];
-}
-
 function wechsleZu(ansicht, tag) {
   zustand.ueberMehr = zustand.ansicht === 'mehr';
   zustand.ansicht = ansicht;
@@ -82,9 +35,15 @@ function ansichtHeute() {
     const morgen = plusTage(heute, 1);
     const bereit = zustand.eventsVon === kalenderZeitraum().join(' ');
     const am = bereit ? termine(heute) : [];
-    const [gruss, text] = begruessung(zustand.me.name, jetzt, am.some((e) => e.birthday?.member === zustand.me.id));
+    const kinder = am.filter((e) => e.birthday?.member && e.start === heute).map((e) => e.birthday.member);
+    const eigene = (tag) => Boolean(zustand.school && schultag(zustand.me.id, tag)?.lessons.some((s) => s.change?.kind !== 'cancelled'));
+    const offen = zustand.todos.filter((t) => fuerMich(t) && !t.done && t.due && t.due <= heute);
+    const [gruss, text] = begruesse(zustand.me.name, lageVon({ jetzt, geburtstag: kinder.includes(zustand.me.id) ? [zustand.me.name] : [], andere: personen(kinder.filter((id) => id !== zustand.me.id)).map((m) => m.name),
+      feiertag: bereit ? feiertagAm(heute)?.name : null, ferien: (tag) => (bereit ? ferienAm(tag) : null), schule: eigene, schueler: Boolean(zustand.school?.members.includes(zustand.me.id)),
+      termine: bereit ? am.filter((e) => !e.birthday).length : null, aufgaben: offen.length, wetter: wetterHeute() }));
     titel.textContent = gruss;
-    spruch.textContent = `${langerTag(heute)}. ${text}`;
+    // Der Spruch richtet sich nach dem Tag. Solange die Termine noch laden, steht nur das Datum da.
+    spruch.textContent = bereit || offline.an ? `${langerTag(heute)}. ${text}` : `${langerTag(heute)}.`;
 
     const aufgaben = zustand.todos.filter(fuerMich);
     const faellig = aufgaben.filter((t) => !t.done && istUeberfaellig(t));

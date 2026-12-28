@@ -51,6 +51,7 @@ aendere('pinnwand.js', [['`/api/files/${f.id}`', 'demoDatei(f.id)']]);
 for (const n of ['karte.html', 'karte.js', 'karte.css']) fs.rmSync(path.join(D, n));
 aendere('tafel.js', [['const KARTE_IM_FENSTER = true', 'const KARTE_IM_FENSTER = false'], ['`/api/board/files/${f.id}`', 'demoDatei(f.id)'], ['Auf dem Tablet ${location.host} öffnen.', 'Auf dem Tablet die Adresse eurer Family App öffnen.']]);
 aendere('wetter.js', [["h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Daten: Open-Meteo')", "'In der Demo ist das Wetter erfunden'"], ["h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo')", "'(erfunden)'"]]);
+aendere('wetterfenster.js', [["h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Daten: Open-Meteo')", "'In der Demo ist das Wetter erfunden'"]]);
 fs.copyFileSync(path.join(HIER, 'node_modules/sql.js/dist/sql-wasm-inline.js'), path.join(ZIEL, 'demo/sql.js'));
 // Eigene Namen, Orte und Adressen, je Zeile ein Suchmuster. Die Datei bleibt auf dem eigenen Rechner.
 const LISTE = path.join(HIER, 'privat.txt');

@@ -12,6 +12,7 @@ const PAUSE_MS = 2 * 60 * 1000;
 const HOECHSTENS_ORTE = 50;
 const VORSCHAU_TAGE = 8;
 const VORSCHAU_FRISCH_MS = 60 * 60 * 1000;
+const AUSSICHT_FRISCH_MS = 30 * 60 * 1000;
 const VORSCHAU_NOTFALLS_MS = 12 * 3600 * 1000;
 const ABRUFE_JE_TAG = 2000; // Open-Meteo erlaubt 10000
 
@@ -68,6 +69,23 @@ function pruefeVorhersage(a) {
   const stunden = [s.temperature_2m, s.weather_code, s.precipitation_probability, s.is_day].map((l, i) => liste(l, s.time.length, ...[[-90, 70], [0, 99], [0, 100], [0, 1]][i], true));
   const tage = [d.temperature_2m_min, d.temperature_2m_max, d.weather_code, d.precipitation_probability_max].map((l, i) => liste(l, d.time.length, ...[[-90, 70], [-90, 70], [0, 99], [0, 100]][i], true));
   return { stelle: new Map(s.time.map((t, i) => [t, i])), stunden, tage: new Map(d.time.map((t, i) => [t, tage.map((l) => l[i])])) };
+}
+// Fuer das Fenster mit der ausfuehrlichen Vorhersage: jede Stunde und jeder Tag einzeln.
+function pruefeAussicht(a) {
+  const { hourly: s, daily: d } = a || {};
+  const zeiten = (l, muster) => { if (!Array.isArray(l) || !l.length || l.length > 400 || !l.every((t) => typeof t === 'string' && muster.test(t))) throw new Error('unerwartete Antwort'); return l; };
+  const liste = (l, n, von, bis) => { if (!Array.isArray(l) || l.length < n) throw new Error('unerwartete Antwort'); return l.map((w) => (w === null ? null : zahl(w, von, bis))); };
+  const stunden = zeiten(s?.time, /^\d{4}-\d\d-\d\dT\d\d:00$/);
+  const tage = zeiten(d?.time, /^\d{4}-\d\d-\d\d$/);
+  const [temp, feels, code, rain, wind, hell] = [['temperature_2m', -90, 70], ['apparent_temperature', -120, 90], ['weather_code', 0, 99], ['precipitation_probability', 0, 100], ['wind_speed_10m', 0, 500], ['is_day', 0, 1]].map(([k, von, bis]) => liste(s[k], stunden.length, von, bis));
+  const [min, max, tcode, train, sum, twind] = [['temperature_2m_min', -90, 70], ['temperature_2m_max', -90, 70], ['weather_code', 0, 99], ['precipitation_probability_max', 0, 100], ['precipitation_sum', 0, 2000], ['wind_speed_10m_max', 0, 500]].map(([k, von, bis]) => liste(d[k], tage.length, von, bis));
+  // Im hohen Norden geht die Sonne an manchen Tagen nicht auf, dann fehlt die Zeit.
+  const uhrzeit = (l, i) => /T(\d\d:\d\d)$/.exec(typeof l?.[i] === 'string' ? l[i] : '')?.[1] ?? null;
+  return {
+    // Am Ende der Vorhersage koennen Werte fehlen. Ohne Temperatur oder Wetterlage ist die Stunde oder der Tag nichts wert.
+    hours: stunden.map((time, i) => ({ time, temp: temp[i], feels: feels[i], code: code[i], rain: rain[i], wind: wind[i], day: hell[i] !== 0 })).filter((h) => h.temp !== null && h.code !== null),
+    days: tage.map((date, i) => ({ date, min: min[i], max: max[i], code: tcode[i], rain: train[i], sum: sum[i], wind: twind[i], sunrise: uhrzeit(d.sunrise, i), sunset: uhrzeit(d.sunset, i) })).filter((t) => t.min !== null && t.max !== null && t.code !== null),
+  };
 }
 function zusammen(v, tag, von, bis) {
   if (von === null) {
@@ -175,6 +193,16 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
     });
     return e.wert && uhr() - e.geholt < VORSCHAU_NOTFALLS_MS ? { name: punkt.name, v: e.wert } : null;
   }
+  const aussichten = new Map(); // "lat,lon" -> dasselbe
+  async function aussicht({ lat, lon }) {
+    if (process.env.WETTER_URL === '') return null;
+    const e = await gehalten(aussichten, `${lat},${lon}`, AUSSICHT_FRISCH_MS, async () => {
+      verbrauche();
+      return pruefeAussicht(await hole(`${process.env.WETTER_URL ?? VORHERSAGE}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,wind_speed_10m,is_day`
+        + `&daily=temperature_2m_min,temperature_2m_max,weather_code,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=${VORSCHAU_TAGE}`));
+    });
+    return e.wert && uhr() - e.geholt < VORSCHAU_NOTFALLS_MS ? { ...e.wert, at: e.geholt } : null;
+  }
   // "liste" sind Termine, die die Person sehen darf. Je Termin und Tag kommt eine kurze Zusammenfassung.
   async function anTerminen(liste) {
     if (process.env.WETTER_URL === '') return [];
@@ -215,6 +243,9 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
       'GET /api/weather': { async lauf() { const o = ort(); return o ? { place: o.name, weather: await wetterFuer(o) } : { place: null, weather: null, unset: true }; } },
       // POST, damit der Standort nicht in Adressen und damit in Protokollen landet. Gespeichert wird er nicht.
       'POST /api/weather': { async lauf(ctx) { return { place: null, weather: await wetterFuer(lesePunkt(ctx.daten)) }; } },
+      // Ausfuehrlich, wenn jemand das Wetter antippt: Stunden und die naechsten Tage.
+      'GET /api/weather/forecast': { async lauf() { const o = ort(); return { place: o?.name ?? null, forecast: o && await aussicht(o) }; } },
+      'POST /api/weather/forecast': { async lauf(ctx) { return { place: null, forecast: await aussicht(lesePunkt(ctx.daten)) }; } },
       'POST /api/weather/search': { admin: true, async lauf(ctx) {
         const name = typeof ctx.daten.name === 'string' ? ctx.daten.name.trim() : '';
         if (name.length < 2 || name.length > 80) throw new ApiFehler(400, 'Bitte einen Ortsnamen eingeben.');
@@ -242,4 +273,4 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
   };
 }
 
-module.exports = { neuesWetter, ortsname, waehleOrt };
+module.exports = { neuesWetter, ortsname, waehleOrt, pruefeAussicht };
