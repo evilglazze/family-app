@@ -362,12 +362,20 @@ function tafelAlle(titel) {
   d.addEventListener('close', () => tafel.offen.delete(pruefe));
   regung();
 }
+// Immer die Webseite, auch auf Android und iPad: Sie nimmt den Start mit und zeigt die Fahrzeit nach Verkehrslage.
+// Erst der Tipp schickt Start und Ziel an Google. Links zu Videotreffen im Feld "Ort" sind kein Ziel.
+function tafelRoute(ort) {
+  if (!ort?.trim() || ort.includes('://')) return null;
+  const start = tafel.daten.routeStart;
+  return h('a', { class: 'knopf breit', id: 't-route', target: '_blank', rel: 'noopener noreferrer',
+    href: `${googleRoute(encodeURIComponent(ort.trim()))}${start ? `&origin=${encodeURIComponent(start)}` : ''}&travelmode=driving` }, symbol('route'), 'Route anzeigen');
+}
 function tafelTerminDetail({ id, start }) {
   const zeit = (tag, uhr) => [langerTag(tag), uhr].filter(Boolean).join(', ');
-  tafelDetail(() => { const e = [...tafel.daten.events, ...(tafel.monat && tafel.kalender?.events || [])].find((x) => x.id === id && x.start === start); return e && { e, wetter: wetterZu(e), leute: zustand.members }; }, ({ e }) => e.title, ({ e }) => (e.birthday
+  tafelDetail(() => { const e = [...tafel.daten.events, ...(tafel.monat && tafel.kalender?.events || [])].find((x) => x.id === id && x.start === start); return e && { e, wetter: wetterZu(e), leute: zustand.members, start: tafel.daten.routeStart }; }, ({ e }) => e.title, ({ e }) => (e.birthday
     ? [angabe('Geburtstag', langerTag(e.start)), angabe('Notiz', e.note)]
     : [angabe('Beginn', zeit(e.start, e.startTime)), (e.end !== e.start || e.endTime) && angabe('Ende', zeit(e.end, e.endTime)),
-      e.repeat && angabe('Wiederholung', satz([wiederholungText(e.repeat)])), angabe('Ort', e.place), wetterAngabe(e), angabe('Für', namen(e.members)), angabe('Abholen', abholText(e)),
+      e.repeat && angabe('Wiederholung', satz([wiederholungText(e.repeat)])), angabe('Ort', e.place), tafelRoute(e.place), wetterAngabe(e), angabe('Für', namen(e.members)), angabe('Abholen', abholText(e)),
       angabe('Kategorie', e.category), angabe('Notiz', e.note), e.files > 0 && h('p', { class: 'leise' }, e.files === 1 ? 'Dazu gibt es einen Anhang. Du findest ihn in der App.' : `Dazu gibt es ${e.files} Anhänge. Du findest sie in der App.`)]));
 }
 function tafelAufgabeDetail({ id }) {
@@ -463,6 +471,8 @@ function ansichtTafeln() {
     ersetze(inhalt, l.length
       ? h('ul', { class: 'zeilen' }, l.map((b) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `tafel-${b.id}`, onclick: () => tafelBearbeiten(b) }, h('span', { class: 'eintrag' }, h('b', {}, b.name), h('small', {}, satz([tafelStand(b), b.contacts && 'Mit Kontakten']))), symbol('rechts')))))
       : h('p', { class: 'leise' }, 'Noch keine Tafel. Tippe auf „Neu“, um ein Tablet zu verbinden.'),
+    l.length > 0 && h('section', { class: 'gruppe' }, h('h2', {}, 'Für alle Tafeln'), h('ul', { class: 'zeilen' }, h('li', {}, h('button', { class: 'liste', type: 'button', id: 'startadresse', onclick: startadresseDialog },
+      h('span', { class: 'eintrag' }, h('b', {}, 'Startadresse für Routen'), h('small', {}, zustand.routeStart || 'Nicht eingetragen')), symbol('rechts'))))),
     h('p', { class: 'leise' }, 'Eine Familientafel zeigt auf einem Tablet im Haus Termine, Schule, Aufgaben, Pinnwand und Wetter, ohne Anmeldung. Antippen zeigt die Einzelheiten samt Notizen.'),
     h('p', { class: 'leise' }, 'Private Termine erscheinen dort nie. Andere kannst du am Termin mit „Nicht auf der Familientafel zeigen“ ausblenden.'),
     h('p', { class: 'leise' }, 'Einkaufslisten erscheinen nur, wenn du sie unter „Listen“ beim Bearbeiten der Liste freigibst. Ihre Artikel kann dann jeder am Tablet ändern.'),
@@ -471,6 +481,12 @@ function ansichtTafeln() {
   zustand.neuZeichnen();
   lade('boards');
   return [zurVerwaltung(), kopf('Familientafeln', kopfKnopf('Neu', 'haupt', () => tafelBearbeiten()), 'h-tafel'), inhalt];
+}
+function startadresseDialog() {
+  const d = dialog('Startadresse für Routen', formular([
+    h('p', { class: 'leise' }, 'Von hier aus rechnet „Route anzeigen“ an Terminen auf der Tafel. Ohne Adresse fragt Google Maps nach dem Standort.'),
+    feld('Adresse', { name: 'address', maxlength: 200, autocomplete: 'off', autofocus: desktop.matches, placeholder: 'Straße 1, 12345 Ort', value: zustand.routeStart || '' }, 'Wer auf der Tafel „Route anzeigen“ antippt, schickt diese Adresse und den Ort des Termins an Google.'),
+  ], senden('Speichern'), async (f) => { await api('PUT', 'route-start', { address: f.address }); d.close(); melde('Gespeichert.'); await lade('boards'); }), undefined, 'h-tafel');
 }
 const tafelStand = (b) => satz([b.online ? 'Online' : b.connected ? (b.lastSeen ? `Zuletzt online: ${zeitpunktText(b.lastSeen)}` : 'Verbunden') : !b.codeUntil && 'Noch nicht verbunden', b.codeUntil && `Code gilt bis ${zeitpunktText(b.codeUntil).split(', ').at(-1)}`]);
 function zeigeCode({ code, until }) {

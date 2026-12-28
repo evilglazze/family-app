@@ -70,7 +70,7 @@ async function starte(sqlBereit) {
   anhaenge = neueAnhaenge({ db, home: config.home });
   const pinnwand = neuePinnwand({ db, live, push, anhaenge });
   behandle = neueApp({ db, push, live, config, setupCode: '', ferien, wetter, anhaenge, pinnwand, backup: demoBackup() });
-  db.prepare("INSERT INTO meta (schluessel, wert) VALUES ('land', 'DE-HE'), ('familienname', 'Sommer')").run();
+  db.prepare("INSERT INTO meta (schluessel, wert) VALUES ('land', 'DE-HE'), ('familienname', 'Sommer'), ('startadresse', 'Gartenweg 7, 12345 Lindenau')").run();
   db.prepare("INSERT INTO meta (schluessel, wert) VALUES ('wetter_ort', ?)").run(JSON.stringify({ name: 'Lindenau', lat: 50, lon: 10 }));
   await ferien.laden();
   const personen = {};

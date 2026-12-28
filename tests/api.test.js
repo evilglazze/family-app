@@ -377,6 +377,24 @@ test('Familienname: aendern darf nur, wer verwaltet, die Tafel bekommt ihn', asy
   assert.equal((await setze(mama, '')).familyName, '');
 });
 
+test('Startadresse: setzen darf nur, wer verwaltet, sehen nur Verwaltung und Tafel', async () => {
+  const setze = (wer, address) => wer('PUT', '/api/route-start', { address });
+  const fremd = client('9.9.9.41');
+  assert.equal((await setze(kind, 'Weg 1')).status, 403);
+  assert.equal((await setze(fremd, 'Weg 1')).status, 401);
+  for (const x of [undefined, 5, null, ['A'], 'x'.repeat(201)]) assert.equal((await setze(mama, x)).status, 400);
+  assert.equal((await setze(mama, '  STARTWEG 1,\n 12345   Ort ')).routeStart, 'STARTWEG 1, 12345 Ort');
+  assert.equal((await mama('GET', '/api/boards')).routeStart, 'STARTWEG 1, 12345 Ort');
+  const { id, code } = await mama('POST', '/api/boards', { name: 'Flur' });
+  await fremd('POST', '/api/board/connect', { code });
+  assert.equal((await fremd('GET', '/api/board')).routeStart, 'STARTWEG 1, 12345 Ort');
+  assert.equal((await setze(fremd, 'Anders')).status, 401);
+  for (const p of ['state', 'settings', 'members', 'infos']) assert.doesNotMatch(JSON.stringify(await kind('GET', `/api/${p}`)), /STARTWEG/, p);
+  assert.equal((await mama('DELETE', `/api/boards/${id}`, {})).status, 200);
+  assert.equal((await setze(mama, ' ')).routeStart, '');
+  assert.equal((await mama('GET', '/api/boards')).routeStart, '');
+});
+
 test('Familientafel: nur freigegebene Listen aendern, nur Dateien der Pinnwand', async () => {
   const tafel = client('9.9.9.7');
   const { id, code } = await mama('POST', '/api/boards', { name: 'Kueche' });

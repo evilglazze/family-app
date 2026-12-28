@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { ApiFehler, pflichttext, jaNein } = require('./pruefe.js');
+const { ApiFehler, pflichttext, freitext, jaNein } = require('./pruefe.js');
 const { plusTage, ortszeit } = require('./zeit.js');
 const { gemeinsameFarbe, familienname } = require('./termine.js');
 const { setzeCookie, leseCookie, altGrenze } = require('./auth.js');
@@ -25,6 +25,8 @@ function leseTafel(db, req) {
   const z = db.prepare('SELECT id, name, last_seen, show_contacts FROM boards WHERE token_hash = ?').get(hash(c.token));
   return z && !(c.alt && z.id > altGrenze(db).boards) ? { ...z, token: c.token } : null;
 }
+// Von hier aus rechnet "Route anzeigen" auf der Tafel. Nur Verwaltung und Tafel bekommen die Adresse.
+const startadresse = (db) => db.prepare("SELECT wert FROM meta WHERE schluessel = 'startadresse'").get()?.wert ?? '';
 const tafelCookie = (token, sicher) => setzeCookie(COOKIE, token, COOKIE_TAGE * 24 * 3600, sicher);
 function merkeGesehen(db, tafel) {
   if (Date.now() - (tafel.last_seen || 0) > GESEHEN_MS) db.prepare('UPDATE boards SET last_seen = ? WHERE id = ?').run(Date.now(), tafel.id);
@@ -75,7 +77,15 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
       const online = live.tafelnOnline();
       return { boards: db.prepare('SELECT * FROM boards ORDER BY id').all().map((b) => ({
         id: b.id, name: b.name, contacts: b.show_contacts === 1, connected: b.token_hash !== null, online: online.has(b.id), lastSeen: b.last_seen, codeUntil: b.code_until > Date.now() ? b.code_until : null,
-      })) };
+      })), routeStart: startadresse(db) };
+    } },
+    'PUT /api/route-start': { admin: true, lauf(ctx) {
+      if (typeof ctx.daten.address !== 'string') throw new ApiFehler(400, 'Ungültige Daten.');
+      const adresse = freitext(ctx.daten.address, 200).replace(/\s+/g, ' ');
+      if (adresse) db.prepare("INSERT INTO meta (schluessel, wert) VALUES ('startadresse', ?) ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert").run(adresse);
+      else db.prepare("DELETE FROM meta WHERE schluessel = 'startadresse'").run();
+      live.melde('boards');
+      return { routeStart: adresse };
     } },
     // Der Code steht nur in dieser Antwort, gespeichert wird seine Pruefsumme.
     'POST /api/boards': { admin: true, lauf(ctx) {
@@ -138,7 +148,7 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
       const bisGeburtstag = plusTage(tag, GEBURTSTAGE_TAGE);
       const bisTermin = plusTage(tag, TERMINE_TAGE);
       return {
-        board: { id: ctx.tafel.id, name: ctx.tafel.name }, today: tag, sharedColor: gemeinsameFarbe(db), familyName: familienname(db),
+        board: { id: ctx.tafel.id, name: ctx.tafel.name }, today: tag, sharedColor: gemeinsameFarbe(db), familyName: familienname(db), routeStart: startadresse(db),
         members: db.prepare('SELECT id, name, color FROM members ORDER BY id').all(),
         events: events.filter((e) => sichtbar(e) && e.start <= (e.birthday ? bisGeburtstag : bisTermin)).map(terminAusgabe()),
         holidays, vacations,

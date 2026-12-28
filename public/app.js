@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.59.0';
+const VERSION = '0.60.0';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -453,7 +453,7 @@ const QUELLEN = {
   },
   safe: ladeSafe,
   backup: async () => { if (zustand.me.role === 'admin') zustand.backup = (await api('GET', 'backup')).backup; },
-  boards: async () => { if (zustand.me.role === 'admin') zustand.boards = (await api('GET', 'boards')).boards; },
+  boards: async () => { if (zustand.me.role === 'admin') { const { boards, routeStart } = await api('GET', 'boards'); Object.assign(zustand, { boards, routeStart }); } },
   settings: async () => { if (zustand.me.role === 'admin') zustand.settings = (await api('GET', 'settings')).settings; },
   members: async () => {
     const [{ members }, { me, hasBoards, sharedColor, familyName }] = await Promise.all([api('GET', 'members'), api('GET', 'state')]);

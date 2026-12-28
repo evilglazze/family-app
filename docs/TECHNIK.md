@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.59.0
+**Stand:** Version 0.60.0
 
 ## 1. Überblick
 
@@ -623,6 +623,7 @@ Bedingungen:
 - Antippen öffnet die Einzelheiten zum Ansehen, „und 3 weitere“ die ganze Liste. Offene Dialoge folgen dem neuesten Stand und schließen, wenn der Eintrag wegfällt oder zwei Minuten lang niemand das Gerät berührt.
 - Kalender: `GET /api/board/calendar?month=JJJJ-MM` liefert einen Monat samt aufgefüllten Wochen, mit denselben Feldern und Ausschlüssen wie die Übersicht. Der Server erlaubt 12 Monate zurück und 24 voraus. Nur zum Ansehen. Wie viele Termine je Tag erscheinen, richtet sich nach der Höhe des Bildschirms, mindestens zwei Zeilen. Der gezeigte Monat wird bei jeder Änderung neu geladen, aber nicht auf dem Gerät gespeichert. Nach zwei Minuten ohne Berührung erscheint wieder die Übersicht.
 - `GET /api/board/files/:id` gibt nur Dateien heraus, die an einem gültigen Zettel der Pinnwand hängen, bei eingeschalteten Kontakten auch deren Dokumente.
+- **Route (seit 0.60.0):** In den Einzelheiten eines Termins mit Ort öffnet „Route anzeigen“ Google Maps in einem neuen Tab, auf allen Geräten über die Webadresse, mit `origin` aus `meta` (`startadresse`). Ohne Startadresse fragt Google nach dem Standort. Bei einer Internetadresse im Feld „Ort“ entfällt der Knopf. Ob Google den Ort findet, prüft die App nicht. Die Startadresse gilt für alle Tafeln, `GET /api/boards` und `GET /api/board` liefern sie als `routeStart`, sonst bekommt sie niemand. Ein Fenster in der App ist nicht möglich, ohne dass jede Familie bei Google einen Schlüssel mit Abrechnungskonto anlegt (Maps Embed API).
 - **Kontakte (seit 0.59.0):** `boards.show_contacts` gilt je Tafel und ist voreingestellt aus. Der Schalter „Kontakte zeigen“ steht unter „Verwaltung“, „Familientafeln“ an der Tafel. Eingeschaltet liefert `GET /api/board` die Kontakte ohne `adults_only`, sonst `contacts: null`, und im Kopf erscheint „Kontakte“. Nur zum Ansehen, Nummern ohne Anrufknopf. Nach zwei Minuten ohne Berührung erscheint wieder die Übersicht. Schaltet man sie aus, verschwinden sie sofort, auch aus dem gemerkten Stand auf dem Gerät, sobald es Verbindung hat.
 - Einkauf: `shopping_lists.on_board` ist voreingestellt aus. Der Schalter „Auf der Familientafel zeigen“ steht unter „Liste bearbeiten“, sobald es eine Tafel gibt, und darf wie der Name von allen geändert werden. Die Tafel kann dort Artikel eintragen, ändern, abhaken, löschen und Abgehakte entfernen. Bei nicht freigegebenen Listen antwortet der Server mit 404. Umbenennen, Löschen und Freigeben von Listen geht von der Tafel aus nicht. Anders als am Handy werden Haken ohne Verbindung nicht nachgereicht.
 - Der Schalter „Nicht auf der Familientafel zeigen“ erscheint am Termin, sobald es eine Tafel gibt. Bei privaten Terminen entfällt er. Ältere, noch geöffnete Apps ändern den Wert nicht.
@@ -1006,6 +1007,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `GET /api/boards`, `POST /api/boards`, `PUT` und `DELETE /api/boards/:id`, `POST /api/boards/:id/code` | `admin` | Familientafeln verwalten, Code erzeugen |
 | `POST /api/board/connect` | offen | Gerät mit Code verbinden |
 | `PUT /api/shared-color` | `admin` | Farbe für Termine mit mehreren Personen |
+| `PUT /api/route-start` | `admin` | Startadresse für Routen auf der Tafel (`address`), höchstens 200 Zeichen, leer löscht sie |
 | `PUT /api/family-name` | `admin` | Familienname, höchstens 40 Zeichen, „Familie“ davor wird entfernt, leer löscht ihn |
 | `GET /api/board`, `GET /api/board/weather` | nur Familientafel | Übersicht, Wetter |
 | `GET /api/board/calendar` | nur Familientafel | Termine eines Monats |
@@ -1046,6 +1048,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.60.0 | Familientafel: „Route anzeigen“ an Terminen mit Ort, Startadresse in der Verwaltung. Datenbank unverändert |
 | 0.59.0 | Kontakte mit Website und Dokumenten, zum Beispiel der Speisekarte vom Pizzadienst. Neue Spalte `contacts.website`, neue Tabelle `contact_files`. Familientafel zeigt auf Wunsch Kontakte, je Tafel einschaltbar, neue Spalte `boards.show_contacts` (Datenbankstand 28) |
 | 0.58.1 | Handy: Die Knöpfe über dem Kalender bleiben beim Blättern stehen. Dialoge rücken über die Tastatur statt dahinter zu liegen. Beim Blättern scheint nichts mehr hinter Uhrzeit und Kamera durch. Datenbank unverändert |
 | 0.58.0 | Verwaltung: Suche nach Updates auf GitHub, täglich oder auf Knopfdruck, Laden mit Vergleich der Prüfsumme. Datenbank unverändert |
