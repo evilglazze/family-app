@@ -1,0 +1,11 @@
+
+/* ---------- Nur in der Demo ---------- */
+#demomeldung { position: fixed; z-index: 20; top: .5rem; left: 50%; translate: -50% 0; width: min(26rem, calc(100% - 1rem)); display: flex; align-items: center; gap: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); box-shadow: var(--schatten); text-align: left; animation: demomeldung .35s ease-out; }
+#demomeldung img { width: 2.5rem; height: 2.5rem; border-radius: .6rem; flex: none; }
+#demomeldung b, #demomeldung span span { display: block; }
+#demomeldung b { font-weight: 600; }
+#demomeldung span span { font-size: .875rem; line-height: 1.25rem; }
+@keyframes demomeldung { from { transform: translateY(-120%); } }
+@media (prefers-reduced-motion: reduce) { #demomeldung { animation: none; } }
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }

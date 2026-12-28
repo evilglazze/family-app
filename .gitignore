@@ -1,0 +1,24 @@
+node_modules/
+# Daten der Familie, nie einchecken
+data/
+instanzen/
+config.json
+sicherung/
+steuerung/
+protokoll/
+backup/
+*.db
+*.db-*
+*.ics
+*.log
+.env*
+# Demo
+demo/bau/
+demo/privat.txt
+__pycache__/
+# Pakete
+/paket/
+*.zip
+*.tgz
+.DS_Store
+Thumbs.db

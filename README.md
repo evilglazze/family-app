@@ -1,0 +1,58 @@
+# Family App
+
+Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Selbst gehostet, ohne Anbieter, Abo oder Werbung.
+
+**Demo:** [familyapp.pro](https://familyapp.pro) – die richtige App mit einer erfundenen Familie. Sie läuft nur im Browser und speichert nichts.
+
+*A self-hosted family organiser (calendar, shopping and packing lists, tasks, school timetables, pinboard, encrypted document safe). The interface and documentation are in German.*
+
+| Heute | Kalender | Einkauf |
+|---|---|---|
+| ![Startseite mit Stundenplan und Terminen](demo/seite/bilder/lena.jpg) | ![Monat mit farbigen Terminen](demo/seite/bilder/kalender.jpg) | ![Einkaufsliste](demo/seite/bilder/einkauf.jpg) |
+
+![Familientafel auf einem Tablet](demo/seite/bilder/tafel.jpg)
+
+Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
+
+## Was sie kann
+
+- **Kalender** mit Serien, Erinnerungen, Anhängen, „Wer holt ab?“, Geburtstagen, Feiertagen und Schulferien. Private Termine sehen nur die Eingetragenen. Einzelne Termine lassen sich als Kalenderdatei an Menschen ohne die App schicken.
+- **Listen:** Einkauf (abhaken geht auch ohne Empfang) und Packlisten mit Vorlagen
+- **Aufgaben**, die sich wiederholen und reihum wechseln
+- **Stundenpläne** mit Vertretung, Ausfall und „Mitbringen“
+- **Pinnwand**, Kontakte, Kleidergrößen, Wartung, Wetter, Suche
+- **Familientafel:** Tagesübersicht für ein Tablet an der Wand, ohne Anmeldung
+- **Safe** für Ausweise und Verträge, auf dem Gerät verschlüsselt
+- **Anmelden mit Passkey**, eigene Daten herunterladen, nächtliche Backups, auf Wunsch auch auf ein NAS
+- **Mehrere Familien** auf einem Server, jede für sich und auf Wunsch verschlüsselt gespeichert
+
+Gedacht ist sie als Web-App auf dem Home-Bildschirm von iPhone, iPad und Android, dazu gibt es eine breite Ansicht für den Computer. Auf Android ist sie noch wenig erprobt.
+
+## Schnellstart
+
+1. [Node.js](https://nodejs.org) ab 22.13 installieren.
+2. Das neueste Paket aus den [Releases](../../releases) laden und entpacken.
+3. Starten: `start-windows.cmd`, `./start-linux.sh` oder `start-macos.command`.
+4. Port und Adresse eingeben und mit dem angezeigten Code im Browser das erste Konto anlegen.
+
+Benachrichtigungen und die Installation auf dem Handy brauchen eine Adresse mit HTTPS, zum Beispiel eine Subdomain hinter NGINX. Wie das geht, dazu Autostart, Backup, Updates und der Betrieb für mehrere Familien: [docs/BETRIEB.md](docs/BETRIEB.md).
+
+Aus dem Quelltext: Repository klonen, `npm ci --omit=dev`, dann `node server/start.js`.
+
+## Sicherheit und Daten
+
+- Alles liegt auf deinem Server. Die App ruft von sich aus nur Schulferien (OpenHolidays API) und Wetter (Open-Meteo) ab und schickt Benachrichtigungen über die Push-Dienste der Browser. Dorthin gehen keine Namen und keine Inhalte im Klartext, für das Wetter an Terminen nur der Ortsname.
+- Die Verwaltung mehrerer Instanzen darf nie aus dem Internet erreichbar sein.
+- Dies ist ein privates Hobbyprojekt ohne Gewähr. Betreibe es nur, wenn du Backups machst und Updates einspielst.
+- Update-Pakete sind noch nicht signiert. Lade sie nur aus den Releases dieses Repositorys.
+- Eine Lücke gefunden? Bitte nicht öffentlich melden, siehe [SECURITY.md](SECURITY.md).
+
+## Mitmachen
+
+[CONTRIBUTING.md](CONTRIBUTING.md) beschreibt Aufbau, Regeln und Tests. Einzelheiten stehen in [docs/TECHNIK.md](docs/TECHNIK.md), die Gestaltung in [docs/DESIGN.md](docs/DESIGN.md), Änderungen je Version in Abschnitt 12 von `TECHNIK.md`. Die Demo liegt unter [demo](demo).
+
+## Lizenz
+
+[PolyForm Noncommercial 1.0.0](LICENSE): Du darfst die App privat nutzen, verändern und weitergeben. Kommerzielle Nutzung ist nicht erlaubt. Vereine, Schulen und andere gemeinnützige oder öffentliche Einrichtungen dürfen sie ebenfalls einsetzen. Maßgeblich ist der englische Lizenztext. Der Quelltext ist offen einsehbar, wegen des Verbots kommerzieller Nutzung aber keine „Open Source“ im strengen Sinn.
+
+Mitgelieferte fremde Bausteine stehen in [docs/DRITTE.md](docs/DRITTE.md).

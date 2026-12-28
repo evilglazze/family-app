@@ -1,0 +1,12 @@
+{
+  "name": "family-app-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vorstellungsseite und Demo der Family App",
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "sql.js": "^1.17.0"
+  }
+}

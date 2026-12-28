@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Family App: alles, was am Kühlschrank hing</title>
+  <meta name="description" content="Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Selbst gebaut, auf dem eigenen Server. Mit Demo zum Ausprobieren.">
+  <meta property="og:title" content="Family App">
+  <meta property="og:description" content="Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Mit Demo zum Ausprobieren.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://familyapp.pro/">
+  <meta property="og:image" content="https://familyapp.pro/bilder/vorschau.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#3f30ad">
+  <link rel="icon" href="bilder/symbol.png">
+  <link rel="apple-touch-icon" href="bilder/symbol.png">
+  <link rel="preload" href="schrift/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="seite.css">
+  <script src="seite.js" defer></script>
+</head>
+<body>
+  <header class="auftakt">
+    <div class="innen">
+      <p class="marke"><img src="bilder/symbol.png" alt="" width="44" height="44">Family App</p>
+      <h1>Alles, was bei uns am Kühlschrank hing.</h1>
+      <div class="vorspann">
+        <p>Termine, Einkauf, Aufgaben und Stundenpläne in einer App für die ganze Familie. Selbst gebaut, und die Daten liegen auf dem eigenen Server.</p>
+        <a class="knopf" href="demo.html">Demo öffnen</a>
+      </div>
+      <p class="probier" id="probier" hidden>Handy und Tablet sind verbunden: Hake am Handy die Milch ab und schau aufs Tablet.</p>
+    </div>
+    <div class="buehne">
+      <div class="geraet tablet"><img src="bilder/tafel.jpg" width="1180" height="760" alt="Familientafel auf einem Tablet mit Uhrzeit, Terminen, Aufgaben, Einkauf und Zetteln"></div>
+      <div class="geraet handy"><img src="bilder/einkauf.jpg" width="390" height="780" alt="Einkaufsliste auf dem Handy"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="tag kueche" id="tag">
+      <div class="innen">
+        <div class="text">
+          <h2><time>6:45</time> In der Küche steht schon, was heute los ist.</h2>
+          <p>Ein Dienstag bei Familie Sommer. Ein altes Tablet an der Wand reicht: Die Familientafel zeigt Termine, Aufgaben, Wetter und Zettel für alle, ohne dass sich jemand anmeldet, und begrüßt die Familie passend zur Tageszeit. Was privat ist, erscheint dort nicht.</p>
+        </div>
+        <div class="geraet tablet"><img src="bilder/tafel.jpg" width="1180" height="760" loading="lazy" alt="Familientafel mit den Terminen des Tages"></div>
+      </div>
+    </section>
+
+    <section class="tag schule">
+      <div class="innen">
+        <div class="text">
+          <h2><time>7:20</time> Lena braucht heute Sportzeug.</h2>
+          <p>Ihre Startseite zeigt den Stundenplan und was sie einpacken muss. Dass in der fünften Stunde Herr Kern vertritt, hat Julia gestern Abend eingetragen.</p>
+          <p>Kinder sehen ihre eigene Ansicht. Wer noch kein Handy hat, ist trotzdem dabei: Bens Termine und Aufgaben verwalten die Eltern.</p>
+        </div>
+        <div class="geraet handy"><img src="bilder/lena.jpg" width="390" height="780" loading="lazy" alt="Lenas Startseite mit Stundenplan und Sportzeug"></div>
+      </div>
+    </section>
+
+    <section class="tag mittag">
+      <div class="innen">
+        <div class="text">
+          <h2><time>12:40</time> Zahnarzt um halb drei, Julia holt ab.</h2>
+          <p>Jede Person hat ihre Farbe. Am Termin steht, für wen er ist, wo er stattfindet und wer abholt. Ein Tipp darauf zeigt alles auf einen Blick, geändert wird erst mit „Bearbeiten“. Das Handy erinnert rechtzeitig alle, die eingetragen sind.</p>
+          <p>Zettel aus der Schule hängen als Foto oder PDF gleich am Termin. Private Termine sieht nur, wer dazugehört.</p>
+        </div>
+        <div class="geraet handy"><img src="bilder/kalender.jpg" width="390" height="780" loading="lazy" alt="Kalender mit farbigen Terminen"></div>
+      </div>
+    </section>
+
+    <section class="tag laden">
+      <div class="innen">
+        <div class="text">
+          <h2><time>17:15</time> Markus steht im Supermarkt.</h2>
+          <p>Was Julia zu Hause noch dazuschreibt, steht sofort auf seiner Liste. Was er abhakt, sehen die anderen. Hat das Handy keinen Empfang, hakt er trotzdem ab, und die App reicht es später nach.</p>
+        </div>
+        <div class="geraet handy"><img src="bilder/einkauf.jpg" width="390" height="780" loading="lazy" alt="Einkaufsliste mit abgehakten Artikeln"></div>
+      </div>
+    </section>
+
+    <section class="tag abend">
+      <div class="innen">
+        <div class="text">
+          <h2><time>19:30</time> Noch drei Tage bis zur Klassenfahrt.</h2>
+          <p>Aus einer Vorlage wird mit zwei Fingertipps Lenas Packliste. Sie hängt am Termin, und am Abend vorher erinnert die App an alles, was noch fehlt.</p>
+        </div>
+        <div class="geraet handy"><img src="bilder/packliste.jpg" width="390" height="780" loading="lazy" alt="Packliste für die Klassenfahrt"></div>
+      </div>
+    </section>
+
+    <section class="tag nacht">
+      <div class="innen">
+        <div class="text">
+          <h2><time>22:00</time> Die Ausweise liegen im Safe.</h2>
+          <p>Ausweise, Verträge und Zeugnisse verschlüsselt schon das Handy. Auf dem Server kommt nur Unlesbares an. Ohne Safe-Passwort oder Notfallcode öffnet den Safe niemand, auch nicht, wer den Server betreibt.</p>
+        </div>
+        <div class="geraet handy"><img src="bilder/safe.jpg" width="390" height="780" loading="lazy" alt="Dokumentensafe im Dunkelmodus"></div>
+      </div>
+    </section>
+
+    <section class="technik">
+      <div class="innen">
+        <div>
+          <h2>Und wo läuft das?</h2>
+          <p>Auf dem eigenen Server. Es gibt keinen Anbieter, kein Abo und keine Werbung. Dafür muss sich jemand um den Betrieb kümmern. Das gehört dazu:</p>
+        </div>
+        <dl>
+          <div><dt>Ein Rechner, der immer läuft</dt><dd>Windows, Linux oder macOS mit Node.js. Die App startet mit einem Doppelklick, Docker ist nicht nötig.</dd></div>
+          <div><dt>Eine Adresse mit HTTPS</dt><dd>Zum Beispiel eine Subdomain. Ohne sie gibt es unterwegs keinen Zugriff und keine Benachrichtigungen.</dd></div>
+          <div><dt>Jemand, der danach schaut</dt><dd>Die App sichert sich jede Nacht selbst, auf Wunsch auch auf ein NAS. Updates spielt man von Hand ein.</dd></div>
+          <div><dt>Betrieb für Freunde</dt><dd>Auf einem Server können mehrere Familien ihre eigene App haben, jede für sich abgeschottet. Ihre Daten und Backups liegen dort verschlüsselt. Ganz ohne Vertrauen in die Person, die den Server betreibt, geht es trotzdem nicht.</dd></div>
+          <div><dt>Auf den Geräten: fast nichts</dt><dd>Seite öffnen, zum Home-Bildschirm hinzufügen, anmelden. Auf iPhone, iPad und Computer ist das erprobt, Android wird noch getestet.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="mehr">
+      <div class="innen">
+        <h2>Was noch drinsteckt</h2>
+        <ul>
+          <li>Geburtstage, Feiertage und Schulferien stehen von selbst im Kalender.</li>
+          <li>Aufgaben wiederholen sich und wechseln reihum. Diese Woche Lena, nächste Woche Ben.</li>
+          <li>An der Pinnwand hängen Zettel, Fotos und Abstimmungen.</li>
+          <li>Telefonnummern, Kleidergrößen und der nächste TÜV haben einen festen Platz.</li>
+          <li>Termine mit Ort zeigen die Wettervorhersage.</li>
+          <li>Einen Termin kannst du an Oma oder den Trainer schicken. Er landet in ihrem Kalender, ohne dass sie die App brauchen.</li>
+          <li>Der Müllkalender der Stadt und Termine aus anderen Kalendern lassen sich einlesen.</li>
+          <li>Eine Suche findet Termine, Listen, Zettel und Kontakte.</li>
+          <li>Anmelden geht auch mit Face ID, Fingerabdruck oder Gerätecode.</li>
+          <li>Jede Person kann ihre eigenen Daten zum Lesen herunterladen.</li>
+          <li>Hell, dunkel oder wie das Handy gerade eingestellt ist.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="schluss">
+      <div class="innen">
+        <h2>Sieh dich bei Familie Sommer um.</h2>
+        <p>Die Demo ist die richtige App mit einer erfundenen Familie. Du kannst alles anlegen, ändern und löschen. Nach dem Neuladen ist alles wieder wie vorher.</p>
+        <a class="knopf" href="demo.html">Demo öffnen</a>
+        <p class="leise">Zum Herunterladen gibt es die App noch nicht. Wer sie auch nutzen möchte, fragt am besten die Person, von der dieser Link kam.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="innen"><p>Die Demo läuft nur in deinem Browser und schickt keine Eingaben weg. Alle Personen und Termine sind erfunden.</p><a href="lizenzen.txt">Lizenzen</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,497 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "bom-ref": "family-app",
+   "type": "application",
+   "name": "family-app"
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "agent-base@9.0.0",
+   "type": "library",
+   "name": "agent-base",
+   "version": "9.0.0",
+   "purl": "pkg:npm/agent-base@9.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "4d07f9f41b199f2b6df0674928b3df519e7883f89a50bd8e583485082bcc3a1b0776e0d0c4ef310b83cd7b222455c0392b02f6a613d2bf4768b82d1f816ce69c"
+    }
+   ]
+  },
+  {
+   "bom-ref": "asn1.js@5.4.1",
+   "type": "library",
+   "name": "asn1.js",
+   "version": "5.4.1",
+   "purl": "pkg:npm/asn1.js@5.4.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f88fffe1c60f71c57c2dd9812e25fc098bdff52a77bd0b2baaed9035745cadb896bdcc7f51d9458aa509273c5143182c666be15e19f871229e4a6a058d576ea4"
+    }
+   ]
+  },
+  {
+   "bom-ref": "bn.js@4.12.5",
+   "type": "library",
+   "name": "bn.js",
+   "version": "4.12.5",
+   "purl": "pkg:npm/bn.js@4.12.5",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "dda460ebf2717df7c50fe3a53a3385477568efd977f68a014c5b9cc71f8c4f77610adce7dc49a250f428fbafce66e2368db5e2dd82a09a24c50600a140cc0845"
+    }
+   ]
+  },
+  {
+   "bom-ref": "buffer-equal-constant-time@1.0.1",
+   "type": "library",
+   "name": "buffer-equal-constant-time",
+   "version": "1.0.1",
+   "purl": "pkg:npm/buffer-equal-constant-time@1.0.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "BSD-3-Clause"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "cd1a54883c1dff193a003a8f3004c6f2f73d54fae4724ed3d3b388c748278e62409c79d35573501b7bdfbd636e899224c2ef4aaca740d6224a7ec7d357113a34"
+    }
+   ]
+  },
+  {
+   "bom-ref": "debug@4.4.3",
+   "type": "library",
+   "name": "debug",
+   "version": "4.4.3",
+   "purl": "pkg:npm/debug@4.4.3",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "446c305a7c10be455f6af295b76d8518bc3ec5849dcc04709b4aeee83853540dee994e6165cdbc57790ee2cb6062bcab4e52e9baf808f468a28e5b408cd6dca8"
+    }
+   ]
+  },
+  {
+   "bom-ref": "ecdsa-sig-formatter@1.0.11",
+   "type": "library",
+   "name": "ecdsa-sig-formatter",
+   "version": "1.0.11",
+   "purl": "pkg:npm/ecdsa-sig-formatter@1.0.11",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "9da825dd162b6cdbfa91091e248a6de8d259cbcb702c1ff6bedcfac8df59e2f44a1cde3f41924811baa88402d283029d9e4b2e63793901d769e6583cb15a1571"
+    }
+   ]
+  },
+  {
+   "bom-ref": "http_ece@1.2.1",
+   "type": "library",
+   "name": "http_ece",
+   "version": "1.2.1",
+   "purl": "pkg:npm/http_ece@1.2.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "fadccba0c6205ef89cbbad2c545a2cc138aee81890e845f70ce451250dd6d9d3693560b2677b5c9911596778e0572c3cce259409e50044a0a460363a260171fb"
+    }
+   ]
+  },
+  {
+   "bom-ref": "https-proxy-agent@9.1.0",
+   "type": "library",
+   "name": "https-proxy-agent",
+   "version": "9.1.0",
+   "purl": "pkg:npm/https-proxy-agent@9.1.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "6a0f3bcbb70927dff7f86c45afc3b2e0ee5f683b064469c11ac263fd88ce4ac4b1ff979a74a2d84cc3e5cee47aa1b8280830e6d1a6c00198ad5d742430e3d2a4"
+    }
+   ]
+  },
+  {
+   "bom-ref": "inherits@2.0.4",
+   "type": "library",
+   "name": "inherits",
+   "version": "2.0.4",
+   "purl": "pkg:npm/inherits@2.0.4",
+   "licenses": [
+    {
+     "license": {
+      "id": "ISC"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "93fbc6697e3f6256b75b3c8c0af4d039761e207bea38ab67a8176ecd31e9ce9419cc0b2428c859d8af849c189233dcc64a820578ca572b16b8758799210a9ec1"
+    }
+   ]
+  },
+  {
+   "bom-ref": "jwa@2.0.2",
+   "type": "library",
+   "name": "jwa",
+   "version": "2.0.2",
+   "purl": "pkg:npm/jwa@2.0.2",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "98353bc087d0d812daf05a507caf7a2a3fb2cd31a496a41254cbfc944e31c5f7d43ed3d4fc80cf20082f97ec7c6a5434fbf9aa2a6418690387481ed640edc732"
+    }
+   ]
+  },
+  {
+   "bom-ref": "jws@4.0.1",
+   "type": "library",
+   "name": "jws",
+   "version": "4.0.1",
+   "purl": "pkg:npm/jws@4.0.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "10a23f33fcaa3e7706514878e31cf43f14a275716bffeaf4a40ef4fa0218863bfe7adef2c4cfacdbd63e5460e4a2f4687d07a6d1fb3b52f7f8f9898077245db8"
+    }
+   ]
+  },
+  {
+   "bom-ref": "minimalistic-assert@1.0.1",
+   "type": "library",
+   "name": "minimalistic-assert",
+   "version": "1.0.1",
+   "purl": "pkg:npm/minimalistic-assert@1.0.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "ISC"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "52d25c003e3211a1ad8cf7b35ae3bdc02e27c149d51fff3f226df210740fe1bebb717943fd0afd85d213094d710db4845e0d9728d68ff23b11795eef41dd34fc"
+    }
+   ]
+  },
+  {
+   "bom-ref": "ms@2.1.3",
+   "type": "library",
+   "name": "ms",
+   "version": "2.1.3",
+   "purl": "pkg:npm/ms@2.1.3",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "e85973b9b4cb646dc9d9afcd542025784863ceae68c601f268253dc985ef70bb2fa1568726afece715c8ebf5d73fab73ed1f7100eb479d23bfb57b45dd645394"
+    }
+   ]
+  },
+  {
+   "bom-ref": "proxy-agent-negotiate@1.1.0",
+   "type": "library",
+   "name": "proxy-agent-negotiate",
+   "version": "1.1.0",
+   "purl": "pkg:npm/proxy-agent-negotiate@1.1.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "37c20170cdd4802573cf62f62eabfc0d59ed0e79c2f3f8625789c40d43e4aaaef64cf5206168d073e6dd66504f64af4bccf02f398fff800b744b40c0a6839759"
+    }
+   ]
+  },
+  {
+   "bom-ref": "safe-buffer@5.2.1",
+   "type": "library",
+   "name": "safe-buffer",
+   "version": "5.2.1",
+   "purl": "pkg:npm/safe-buffer@5.2.1",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "ae9dd2a34eca71d9a629b1af81a37141226bedb1954959394bd12ad45fa9a5b468ef4f9879a0f1930e4377c34f37e183e9b8e7626d95b8fb825e6a6e62f9825d"
+    }
+   ]
+  },
+  {
+   "bom-ref": "safer-buffer@2.1.2",
+   "type": "library",
+   "name": "safer-buffer",
+   "version": "2.1.2",
+   "purl": "pkg:npm/safer-buffer@2.1.2",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "619a372bcd920fb462ca2d04d4440fa232f3ee4a5ea6749023d2323db1c78355d75debdbe5d248eeda72376003c467106c71bbbdcc911e4d1c6f0a9c42b894b6"
+    }
+   ]
+  },
+  {
+   "bom-ref": "web-push@4.0.0",
+   "type": "library",
+   "name": "web-push",
+   "version": "4.0.0",
+   "purl": "pkg:npm/web-push@4.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MPL-2.0"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "88acc62bfab793e923a0f2be7e46ecf32998bc4aaee5124d032a44b245be50062c0b8e2ea6a6f47fe4fc412616e276a8c25f5bce394745ef02234345081cd979"
+    }
+   ]
+  },
+  {
+   "bom-ref": "ws@8.23.4",
+   "type": "library",
+   "name": "ws",
+   "version": "8.23.4",
+   "purl": "pkg:npm/ws@8.23.4",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "7c2bc15bde74b023d0771b7d867c4cbc135f12ea155feca85f8ec07c557596b3641f65156b9d5e93d338e0c6cd62a27cc8be9a901dc935dcd26068de0efdc333"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pdfjs-dist@6.5.438",
+   "type": "library",
+   "name": "pdfjs-dist",
+   "version": "6.5.438",
+   "purl": "pkg:npm/pdfjs-dist@6.5.438",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "description": "Beigelegt in public/pdfjs, zeigt PDF in der App"
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "family-app",
+   "dependsOn": [
+    "web-push@4.0.0",
+    "ws@8.23.4",
+    "pdfjs-dist@6.5.438"
+   ]
+  },
+  {
+   "ref": "agent-base@9.0.0",
+   "dependsOn": []
+  },
+  {
+   "ref": "asn1.js@5.4.1",
+   "dependsOn": [
+    "bn.js@4.12.5",
+    "inherits@2.0.4",
+    "minimalistic-assert@1.0.1",
+    "safer-buffer@2.1.2"
+   ]
+  },
+  {
+   "ref": "bn.js@4.12.5",
+   "dependsOn": []
+  },
+  {
+   "ref": "buffer-equal-constant-time@1.0.1",
+   "dependsOn": []
+  },
+  {
+   "ref": "debug@4.4.3",
+   "dependsOn": [
+    "ms@2.1.3"
+   ]
+  },
+  {
+   "ref": "ecdsa-sig-formatter@1.0.11",
+   "dependsOn": [
+    "safe-buffer@5.2.1"
+   ]
+  },
+  {
+   "ref": "http_ece@1.2.1",
+   "dependsOn": []
+  },
+  {
+   "ref": "https-proxy-agent@9.1.0",
+   "dependsOn": [
+    "debug@4.4.3",
+    "agent-base@9.0.0",
+    "proxy-agent-negotiate@1.1.0"
+   ]
+  },
+  {
+   "ref": "inherits@2.0.4",
+   "dependsOn": []
+  },
+  {
+   "ref": "jwa@2.0.2",
+   "dependsOn": [
+    "buffer-equal-constant-time@1.0.1",
+    "ecdsa-sig-formatter@1.0.11",
+    "safe-buffer@5.2.1"
+   ]
+  },
+  {
+   "ref": "jws@4.0.1",
+   "dependsOn": [
+    "jwa@2.0.2",
+    "safe-buffer@5.2.1"
+   ]
+  },
+  {
+   "ref": "minimalistic-assert@1.0.1",
+   "dependsOn": []
+  },
+  {
+   "ref": "ms@2.1.3",
+   "dependsOn": []
+  },
+  {
+   "ref": "proxy-agent-negotiate@1.1.0",
+   "dependsOn": []
+  },
+  {
+   "ref": "safe-buffer@5.2.1",
+   "dependsOn": []
+  },
+  {
+   "ref": "safer-buffer@2.1.2",
+   "dependsOn": []
+  },
+  {
+   "ref": "web-push@4.0.0",
+   "dependsOn": [
+    "asn1.js@5.4.1",
+    "http_ece@1.2.1",
+    "https-proxy-agent@9.1.0",
+    "jws@4.0.1"
+   ]
+  },
+  {
+   "ref": "ws@8.23.4",
+   "dependsOn": []
+  }
+ ]
+}

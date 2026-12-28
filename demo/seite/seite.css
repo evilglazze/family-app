@@ -1,0 +1,92 @@
+@font-face { font-family: Bricolage; src: url(schrift/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Inter; src: url(schrift/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --lila: #3f30ad; --tinte: #25221e; --gelb: #f9e79f; --himmel: #dcecfa; --minze: #d9f3e1; --pfirsich: #ffd9b8; --flieder: #d9c9f0; --nacht: #0b151b; --gehaeuse: #1a1c20; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--tinte); background: #fff; font: 400 1.0625rem/1.65 Inter, system-ui, sans-serif; overflow-x: clip; }
+h1, h2, p, ul, dl, dd { margin: 0; }
+h1, h2, .marke, dt { font-family: Bricolage, Inter, sans-serif; }
+h1 { font-size: clamp(2.75rem, 6vw, 5.25rem); line-height: 1; font-weight: 700; letter-spacing: -.03em; max-width: 21ch; text-wrap: balance; }
+h2 { font-size: clamp(1.875rem, 3.4vw, 3rem); line-height: 1.08; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+p { max-width: 62ch; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.innen { width: min(76rem, 100%); margin: 0 auto; padding: 0 max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left)); }
+.knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.75rem; border-radius: .75rem; background: var(--gelb); color: #2f2500; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.knopf:hover { background: #fff1b5; }
+
+/* ---------- Geraete ---------- */
+.geraet { background: var(--gehaeuse); overflow: hidden; position: relative; }
+.geraet img { width: 100%; }
+.handy { width: 19rem; padding: .625rem; border-radius: 2.6rem; }
+.handy img, .handy .schirm { border-radius: 2rem; }
+.tablet { padding: .875rem; border-radius: 1.75rem; }
+.tablet img, .tablet .schirm { border-radius: 1rem; }
+.schirm { position: relative; overflow: hidden; background: #fefdfc; }
+.schirm iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+
+/* ---------- Auftakt ---------- */
+.auftakt { background: var(--lila); color: #fff; padding: max(1.5rem, env(safe-area-inset-top)) 0 0; }
+.marke { display: flex; align-items: center; gap: .75rem; font-weight: 650; font-size: 1.25rem; margin-bottom: clamp(2.25rem, 4vw, 3rem); }
+.marke img { width: 2.75rem; border-radius: .7rem; }
+.vorspann { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; margin-top: 1.75rem; }
+.vorspann p { font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.55; max-width: 58ch; color: #e6e2fb; }
+.probier { margin-top: 2rem; max-width: none; font-weight: 600; }
+.buehne { position: relative; width: min(76rem, 100%); margin: 2.5rem auto 0; padding: 0 1.25rem; height: clamp(17rem, 62vw, 40.5rem); overflow: hidden; }
+.buehne .geraet { position: absolute; }
+.buehne .tablet { left: calc(min(44vw, 19.5rem) - .25rem); width: 52rem; }
+.buehne .handy { left: 1.25rem; top: 1.5rem; width: 44vw; max-width: 19.5rem; box-shadow: 0 0 0 .5rem var(--lila); }
+
+/* ---------- Der Tag ---------- */
+.tag { padding: clamp(3.5rem, 8vw, 7rem) 0; }
+.tag .innen { display: grid; gap: 2.5rem; align-items: center; }
+.tag .text { display: grid; gap: 1.125rem; font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); }
+.tag time { display: block; font-size: clamp(4rem, 9vw, 8rem); line-height: .9; font-weight: 300; letter-spacing: -.05em; margin: 0 0 1.25rem -.04em; font-variant-numeric: tabular-nums; }
+.tag .handy { justify-self: center; width: min(19rem, 80vw); }
+.kueche { background: var(--gelb); }
+.schule { background: var(--himmel); }
+.mittag { background: var(--minze); }
+.laden { background: var(--pfirsich); }
+.abend { background: var(--flieder); }
+.nacht, .technik { background: var(--nacht); color: #e1e5e8; }
+.nacht .geraet { background: #2a3840; }
+
+/* ---------- Betrieb ---------- */
+.technik { padding: 0 0 clamp(4rem, 8vw, 7rem); }
+.technik .innen { display: grid; gap: 2.5rem; }
+.technik .innen > div { display: grid; gap: 1.125rem; align-content: start; }
+.technik dl { display: grid; gap: 1.75rem; }
+.technik dt { font-size: 1.25rem; line-height: 1.35; font-weight: 600; margin-bottom: .25rem; }
+.technik dd { color: #b9c2c7; max-width: 58ch; }
+
+/* ---------- Schluss ---------- */
+.mehr { padding: clamp(3.5rem, 8vw, 6rem) 0; }
+.mehr ul { list-style: none; padding: 0; margin-top: 2rem; display: grid; gap: 1rem 4rem; }
+.mehr li { max-width: 48ch; }
+.schluss { background: var(--gelb); padding: clamp(3.5rem, 8vw, 6rem) 0; }
+.schluss .innen { display: grid; gap: 1.25rem; justify-items: start; }
+.schluss .knopf { background: var(--lila); color: #fff; }
+.schluss .knopf:hover { background: #5645d4; }
+.schluss .leise { font-size: .9375rem; margin-top: 1rem; }
+footer { padding: 2rem 0 max(2rem, env(safe-area-inset-bottom)); font-size: .9375rem; }
+footer .innen { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; }
+
+@media (min-width: 56rem) {
+  .tag .innen { grid-template-columns: minmax(0, 1fr) 22rem; gap: 4rem; }
+  .tag .handy { justify-self: end; width: 20rem; }
+  .kueche .innen { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); }
+  .kueche .tablet { width: 58rem; max-width: none; }
+  .kueche { overflow: hidden; }
+  .technik .innen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4rem; }
+  .technik dl { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+  .mehr ul { grid-template-columns: 1fr 1fr; }
+}
+/* Beide Geraete laufen live */
+@media (min-width: 68.75rem) {
+  .buehne { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; height: auto; padding-bottom: 5rem; margin-top: 1.25rem; }
+  .buehne .geraet { position: static; flex: none; box-shadow: none; }
+  .buehne .handy { width: 19rem; max-width: none; order: -1; }
+  .buehne .tablet { width: auto; flex: 1 1 0; }
+}

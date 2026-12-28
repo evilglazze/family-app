@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Demo: Family App</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#3f30ad">
+  <link rel="icon" href="bilder/symbol.png">
+  <link rel="apple-touch-icon" href="bilder/symbol.png">
+  <link rel="stylesheet" href="demo.css">
+  <script src="demo/sql.js" defer></script>
+  <script src="demo/familie.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="zurueck" href="index.html" aria-label="Zurück zur Übersicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Übersicht</span></a>
+    <div class="wer" role="group" aria-label="Ansehen als">
+      <button type="button" data-wer="1">Julia</button>
+      <button type="button" data-wer="2">Markus</button>
+      <button type="button" data-wer="3">Lena</button>
+      <button type="button" data-wer="tafel">Tafel</button>
+    </div>
+    <button type="button" class="neu" id="neu">Demo zurücksetzen</button>
+  </header>
+  <main>
+    <aside>
+      <h1 id="name"></h1>
+      <p id="rolle"></p>
+      <h2>Probier zum Beispiel</h2>
+      <ul id="ideen"></ul>
+      <div class="art" id="art" role="group" aria-label="Darstellung">
+        <button type="button" data-art="handy">Handy</button>
+        <button type="button" data-art="computer">Computer</button>
+      </div>
+      <p class="leise">Alles ist erfunden und läuft nur in deinem Browser. Nach dem Neuladen ist es wie vorher.</p>
+    </aside>
+    <div class="flaeche" id="flaeche"><div class="geraet" id="geraet"><p id="stand" role="status">Demo wird gestartet …</p><iframe name="demo" title="Family App" id="rahmen" hidden></iframe></div></div>
+  </main>
+  <noscript>Die Demo braucht JavaScript.</noscript>
+</body>
+</html>

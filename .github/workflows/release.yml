@@ -1,0 +1,27 @@
+# Ein Tag wie v0.57.0 baut das Paket und legt einen Entwurf an. Veroeffentlicht wird er von Hand.
+name: Paket
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --omit=dev
+      - run: node .github/paket.mjs "${GITHUB_REF_NAME#v}"
+      - run: gh release create "$GITHUB_REF_NAME" paket/* --draft --verify-tag --title "Family App ${GITHUB_REF_NAME#v}" --notes "Änderungen stehen in docs/TECHNIK.md, Abschnitt 12."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

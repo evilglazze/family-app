@@ -1,0 +1,72 @@
+/* Ergaenzt public/app.css um die Verwaltung der Instanzen. Farben nur ueber deren Variablen. */
+main { max-width: 64rem; padding: 2rem 1.5rem 3rem; gap: 1.25rem; }
+.kopf .leise { margin-top: .25rem; }
+.verdeckt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Je Instanz eine Zeile. Die Spalten stehen ueber alle Zeilen hinweg gleich. */
+.instanzen { list-style: none; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
+.instanzen li + li { border-top: 1px solid var(--line); }
+.instanz { display: grid; grid-template-columns: minmax(0, 1fr) 19rem 11rem; gap: .25rem 1.25rem; align-items: center; width: 100%; min-height: 4.5rem; padding: .75rem 1rem; border: 0; background: none; text-align: left; }
+.instanz:active { background: var(--surface-soft); }
+.instanz b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.instanz:focus-visible { outline-offset: -3px; border-radius: .75rem; }
+.zustand { display: flex; align-items: center; gap: .5rem; font-weight: 500; }
+.zustand::before { content: ""; flex: none; width: .625rem; height: .625rem; border-radius: 50%; background: var(--line-strong); }
+.zustand[data-art=laeuft]::before { background: var(--ok); }
+.zustand[data-art=einladung]::before { background: var(--primary); }
+.zustand[data-art=gesperrt]::before { background: var(--warn); }
+.zustand[data-art=fehler] { color: var(--error); }
+.zustand[data-art=fehler]::before { background: var(--error); }
+@media (max-width: 47.99rem) { main { padding: 1.25rem 1rem 2rem; } .instanz { grid-template-columns: minmax(0, 1fr); } }
+@media (hover: hover) { .instanz:hover { background: var(--surface-soft); } }
+
+.werte { display: grid; grid-template-columns: minmax(8rem, auto) minmax(0, 1fr); gap: .5rem 1rem; margin: 0; }
+.werte dt { color: var(--text-muted); }
+.werte dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; hyphens: none; }
+.werte dt + dd { min-width: 0; }
+@media (max-width: 29.99rem) { .werte { grid-template-columns: minmax(0, 1fr); gap: 0; } .werte dd { margin-bottom: .5rem; } .werte dt { font-size: .875rem; } }
+.zwei { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: 1rem; align-items: start; }
+@media (max-width: 29.99rem) { .zwei { grid-template-columns: minmax(0, 1fr); } }
+textarea.einladung { min-height: 19rem; font-size: .9375rem; hyphens: none; }
+.protokoll { max-height: 60vh; margin: 0; padding: .75rem; overflow: auto; border: 1px solid var(--line); border-radius: .625rem; background: var(--surface-soft); font: 400 .8125rem/1.25rem ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 48rem) { dialog { width: 38rem; max-width: 38rem; } }
+
+.hinweiskarte { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hinweiskarte > div:first-child { flex: 1; min-width: 0; }
+.hinweiskarte .knopf { flex: none; }
+.auftrag { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.auftrag .knopf.breit { align-self: stretch; }
+.hinweiskarte > .auftrag { flex: 0 1 auto; max-width: 20rem; align-items: flex-end; }
+.geloescht { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; }
+.geloescht > span { flex: 1 1 14rem; }
+.geloescht b { display: block; font-weight: 600; }
+.reihe.links .knopf { flex: none; margin: 0 0 0 -.5rem; }
+.reihe.links { gap: .25rem 1.5rem; }
+#toast { position: fixed; inset: auto 0 1.5rem; transform: none; width: max-content; max-width: min(36rem, calc(100% - 2rem)); margin: 0 auto; border: 0; }
+@media (max-width: 47.99rem) { .hinweiskarte { flex-direction: column; align-items: stretch; } .hinweiskarte > .auftrag { max-width: none; align-items: stretch; } }
+.reihe.hilfe { align-items: start; }
+.reihe.hilfe > * { flex: 1 1 14rem; }
+.reihe.hilfe .auftrag { align-items: stretch; }
+.reihe.hilfe .auftrag .knopf { flex: none; }
+
+/* Hilfe. Die Farben und der runde Knopf stehen in public/app.css. */
+.hilfeknopf > span { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 1.5px solid currentColor; border-radius: 50%; font-size: .875rem; font-weight: 600; line-height: 1; }
+.gruppe[hidden], .themen > [hidden] { display: none; }
+.reihe.oben { flex: none; flex-wrap: nowrap; }
+.reihe.oben .knopf { flex: none; white-space: nowrap; }
+.instanz .neuer { margin-left: .5rem; color: var(--primary); font-weight: 500; }
+.themen { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+.themen > details { scroll-margin-top: 4.5rem; }
+.themen > details + details { border-top: 1px solid var(--line); }
+.themen summary { min-height: 2.75rem; padding: .625rem 1rem; font-weight: 500; cursor: pointer; }
+.themen summary:focus-visible { outline-offset: -3px; border-radius: .75rem; }
+.themen details > .stapel { padding: .25rem 1rem 1rem; }
+.themen ol.punkte, .themen ul.punkte { display: grid; gap: .5rem; margin: 0; }
+.themen .werte dt { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.themen .werte dd { font-weight: 400; }
+.skript { display: grid; gap: .5rem; }
+.skript + .skript { padding-top: 1rem; border-top: 1px solid var(--line); }
+.skript h4 { margin: 0; font-weight: 600; overflow-wrap: anywhere; hyphens: none; }
+.skript p { margin: 0; }
+@media (max-width: 47.99rem) { .instanz .neuer { display: block; margin-left: 0; } }
+@media (max-width: 29.99rem) { main > .kopf { flex-wrap: wrap; } }

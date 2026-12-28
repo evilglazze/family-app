@@ -1,0 +1,29 @@
+Family App: Website mit Demo auf dem IIS
+
+1. Den Ordner "website" auf den Server kopieren, zum Beispiel nach
+   C:\inetpub\family-app-website
+2. IIS-Manager oeffnen, Rechtsklick auf "Sites", "Website hinzufuegen":
+     Name:               family-app-website
+     Physischer Pfad:    C:\inetpub\family-app-website
+     Port:               ein freier Port, zum Beispiel 8099
+     Hostname:           leer lassen
+3. Auf dem Server http://localhost:8099 aufrufen. Die Seite muss erscheinen.
+4. In der Windows-Firewall den Port fuer den Rechner mit NGINX freigeben.
+5. Im Nginx Proxy Manager einen neuen Proxy Host anlegen:
+     Domain:             deine neue Subdomain
+     Forward:            http, IP des IIS-Servers, Port 8099
+     SSL:                Zertifikat anfordern, "Force SSL" einschalten
+   "Websockets Support" ist nicht noetig.
+
+Nicht die Subdomain der echten Family App verwenden.
+
+Wenn etwas nicht klappt
+- Fehler 500.19: Im IIS ist ein Abschnitt der web.config gesperrt. Die Meldung
+  nennt die Zeile.
+- Fehler 401.3 oder 403: Dem Ordner fehlt das Leserecht fuer IIS_IUSRS und IUSR.
+- Fehler 404.3 oder Seite ohne Gestaltung: In "Windows-Features" unter IIS ist
+  "Statischer Inhalt" nicht installiert.
+- Der Dokumentensafe in der Demo braucht HTTPS. Alles andere geht auch ohne.
+
+Neue Fassung einspielen: Inhalt von "website" ersetzen, fertig.
+Die Seite speichert nichts und braucht weder Node.js noch eine Datenbank.
