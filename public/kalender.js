@@ -112,8 +112,8 @@ function ansichtKalender() {
   zustand.neuZeichnen();
   lade('events');
   if (zustand.alsPlan) lade('timetable');
-  return [h('header', { class: 'kopf kalenderkopf' }, mitHilfe(titel, () => (zustand.alsPlan ? 'h-stundenplan' : 'h-kalender')), blaettern, h('div', { class: 'kopfknoepfe' }, heuteKnopf, kopfKnopf('Neu', 'haupt', () => terminDialog()))),
-    h('div', { class: 'kalenderleiste' }, art, filter), filterStand, inhalt];
+  return [h('div', { class: 'kalenderfest' }, h('header', { class: 'kopf kalenderkopf' }, mitHilfe(titel, () => (zustand.alsPlan ? 'h-stundenplan' : 'h-kalender')), blaettern, h('div', { class: 'kopfknoepfe' }, heuteKnopf, kopfKnopf('Neu', 'haupt', () => terminDialog()))),
+    h('div', { class: 'kalenderleiste' }, art, filter)), filterStand, inhalt];
 }
 
 const tagTitel = (tag) => {

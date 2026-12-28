@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.58.0';
+const VERSION = '0.58.1';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -191,6 +191,23 @@ const mitgliedFarbe = (aktiv, ichId) => farbFeld({ bisher: aktiv, zusatz: (f) =>
 // Schalter mit Beschriftung links, wie in den Einstellungen des Handys.
 const schalterzeile = (attribute, text, zusatz) => h('label', { class: 'schalterzeile' },
   h('span', {}, text, zusatz && h('small', {}, zusatz)), h('input', { type: 'checkbox', role: 'switch', class: 'schieber', ...attribute }));
+
+// Auf dem Handy legt sich die Tastatur ueber die Seite, ohne sie zu verkleinern. Dialoge haengen unten und waeren dann verdeckt.
+// --tastatur haelt fest, wie viel unten fehlt. Hat das Handy selbst schon geschoben, zaehlt das mit.
+let tastatur = 0;
+function messeTastatur() {
+  const v = window.visualViewport;
+  const ganz = Math.max(document.documentElement.clientHeight, innerHeight);
+  const fehlt = v.scale > 1.05 ? 0 : Math.round(ganz - v.height - v.offsetTop);
+  const neu = fehlt > 100 ? fehlt : 0; // Kleineres ist nur eine Leiste des Browsers
+  if (neu === tastatur) return;
+  const auf = neu > tastatur;
+  tastatur = neu;
+  document.documentElement.style.setProperty('--tastatur', `${neu}px`);
+  const feld = document.activeElement;
+  if (auf && feld?.closest('dialog')) feld.scrollIntoView({ block: 'nearest' });
+}
+if (window.visualViewport) for (const was of ['resize', 'scroll']) visualViewport.addEventListener(was, messeTastatur);
 
 // Beim Oeffnen liegt der Fokus auf der Ueberschrift, damit die Tastatur nicht ungefragt aufgeht.
 // Felder mit autofocus gehen vor.

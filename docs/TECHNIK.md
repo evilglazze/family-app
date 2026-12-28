@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.58.0
+**Stand:** Version 0.58.1
 
 ## 1. Überblick
 
@@ -582,6 +582,9 @@ Bedingungen:
 - „Automatisch“ speichert keine Farbe, sondern richtet sich bei jeder Anzeige nach der Person. Ändert jemand deren Farbe in der Verwaltung, wechseln ihre Termine sofort mit, auch vergangene und auf der Familientafel. Selbst gewählte Farben bleiben.
 - Alle Termine von vor 0.28.0 und importierte stehen auf „Automatisch“.
 - Handy-Monat: Termine liegen als Balken im Raster der Tage, mehrtägige laufen je Woche durch. Je Tag passen drei Zeilen, sonst steht in der dritten die Zahl der übrigen. Angetippt wird immer der Tag, danach rückt die Tagesliste in den sichtbaren Bereich. Wochen mit weniger Terminen sind niedriger. Der Monat am Computer ist unverändert, nur mit den neuen Farben.
+- Tastatur am Handy (0.58.1): Sie verkleinert die Seite nicht. `messeTastatur()` in `app.js` liest über `visualViewport`, wie viel sie unten verdeckt, und legt es als `--tastatur` ab. Dialoge heben sich darum an und werden entsprechend niedriger. Unter 100 px zählt nichts, ebenso beim Vergrößern mit zwei Fingern.
+- Die Knöpfe über dem Kalender (`.kalenderfest`) bleiben von 340 bis 1099 px Breite beim Blättern stehen, außer bei weniger als 600 px Höhe oder wenn oben ein Hinweis steht.
+- Hinter der Statusleiste liegt ein fester Streifen in Hintergrundfarbe (`body::before`), so hoch wie `safe-area-inset-top`.
 
 ### Einführung
 
@@ -1038,6 +1041,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.58.1 | Handy: Die Knöpfe über dem Kalender bleiben beim Blättern stehen. Dialoge rücken über die Tastatur statt dahinter zu liegen. Beim Blättern scheint nichts mehr hinter Uhrzeit und Kamera durch. Datenbank unverändert |
 | 0.58.0 | Verwaltung: Suche nach Updates auf GitHub, täglich oder auf Knopfdruck, Laden mit Vergleich der Prüfsumme. Datenbank unverändert |
 | 0.57.0 | Heimatort und Bundesland sind nicht mehr voreingestellt, die App bittet darum. Beispiele in Tests und Doku neutral. Datenbank unverändert |
 | 0.56.0 | „Termin teilen“: Kalenderdatei oder Text für Menschen ohne die App. Safe als eigene Seite (Einzelheiten bei 0.55.3, nie einzeln ausgeliefert). Datenbank unverändert |

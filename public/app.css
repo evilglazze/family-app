@@ -84,6 +84,8 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.375rem Inter, system-ui, -apple-system, "Segoe UI", sans-serif; hyphens: auto; overflow-wrap: break-word; }
+/* Als App auf dem Home-Bildschirm reicht die Seite bis unter Uhrzeit und Kamera. Beim Blaettern soll dort nichts durchscheinen. */
+body::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
 main {
   --leiste: calc(4.25rem + env(safe-area-inset-bottom));
   max-width: 45rem; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem;
@@ -468,6 +470,16 @@ dialog.hilfe { scroll-padding: 0; }
 .filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .kopfknoepfe { display: flex; gap: .5rem; }
 .kalender { padding: .5rem; }
+/* Am Handy bleiben "Heute", "Neu" und die Auswahl der Darstellung beim Blaettern stehen. Quer oder unter einem Hinweis fehlt dafuer der Platz. */
+.kalenderfest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 340px) and (max-width: 1099px) and (min-height: 600px) {
+  body:not(:has(> .hinweis:not([hidden]))) .kalenderfest {
+    position: sticky; z-index: 1; top: 0; background: var(--bg);
+    margin: calc(-1rem - env(safe-area-inset-top)) calc(-1 * max(1rem, env(safe-area-inset-right))) -.5rem calc(-1 * max(1rem, env(safe-area-inset-left)));
+    padding: calc(1rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left));
+  }
+}
+@media (max-width: 379px) { .kalenderkopf h1 { font-size: 1.25rem; line-height: 1.75rem; } .kalenderkopf .knopf { padding-inline: .625rem; } }
 .monatsleiste { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
 .monatsleiste .mehr { color: var(--text); }
 .monat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -530,7 +542,7 @@ button.wochenkopf { min-height: 2.75rem; border: 1px solid var(--line-strong); b
 .klammer .symbol { width: 1.25rem; height: 1.25rem; }
 .grossbild { display: block; width: 100%; height: auto; border-radius: .625rem; }
 /* PDF-Anzeige, bildschirmfuellend */
-dialog.ganz { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+dialog.ganz { width: 100%; height: calc(100dvh - var(--tastatur, 0px)); max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
 dialog.ganz .kopf { flex-wrap: wrap; padding: calc(.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .25rem max(1rem, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); gap: 0 .75rem; }
 dialog.ganz h2 { flex: 1; font-size: 1.0625rem; line-height: 1.5rem; }
 .pdfleiste { flex: 1 0 100%; display: flex; align-items: center; }
@@ -608,7 +620,7 @@ nav button:focus-visible { outline-offset: -4px; }
 
 /* ---------- Dialog und kurze Meldung ---------- */
 dialog {
-  width: min(32rem, 100%); max-width: 100%; max-height: 92dvh; margin: auto auto 0; padding: 0 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  width: min(32rem, 100%); max-width: 100%; max-height: min(92dvh, 100dvh - var(--tastatur, 0px) - env(safe-area-inset-top)); margin: auto auto var(--tastatur, 0px); padding: 0 1rem calc(1.25rem + env(safe-area-inset-bottom));
   border: 0; border-top: 1px solid var(--line); border-radius: 1rem 1rem 0 0; background: var(--bg); color: var(--text); overflow-y: auto; box-shadow: var(--schatten);
 }
 /* Einfuehrung: durchsichtig ueber der ganzen App, der Schatten des Rahmens dunkelt alles andere ab. */
