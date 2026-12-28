@@ -300,6 +300,7 @@ function neueInstanzen({ ordner, eigenes, wurzel = path.join(__dirname, '..'), t
 
     // ---------- Versionen ----------
     bereite: (datei) => nacheinander(async () => ({ version: await programme.bereite(datei) })),
+    neueste: () => programme.neueste(), vergleiche: programme.vergleiche,
     aktualisiere: (id) => anInstanz(id, async (i) => {
       const neu = programme.neueste();
       const alt = i.programm;

@@ -58,7 +58,7 @@ Unter „Adresse des Proxys und Zugriff“ legst du fest, dass alle Instanzen nu
 
 Schließt du das Fenster, enden alle Instanzen. Damit sie mit Windows starten, auf der Seite „Autostart einrichten“ wählen oder `verwaltung-autostart-einrichten-windows.cmd` ausführen. Einmal genügt, auch für spätere Instanzen. Unter Linux genügt eine zweite systemd-Unit wie oben mit `ExecStart=/usr/bin/node server/start.js --verwaltung`. Alles liegt im Ordner `instanzen`, bei einem Update bleibt er erhalten.
 
-**Update:** Die ZIP-Datei in `instanzen/updates` legen, auf der Seite „Version prüfen“ und danach erst eine Instanz, dann die übrigen aktualisieren.
+**Update:** Die Verwaltung sucht einmal am Tag bei GitHub nach einer neuen Version, auf Wunsch sofort mit „Jetzt nach Updates suchen“. „Herunterladen und prüfen“ lädt sie, vergleicht die Prüfsumme und startet sie zur Probe. Danach erst eine Instanz, dann die übrigen und zuletzt die Verwaltung aktualisieren. Von selbst wird nichts eingespielt. Von Hand geht es auch: `update-VERSION.zip` von GitHub in `instanzen/updates` legen und „Version prüfen“ wählen. Versionen vor 0.58.0 können noch nicht selbst suchen, dort die ZIP-Datei einmal so ablegen.
 
 **Umzug, Löschen, Wiederherstellen vom NAS** und die Übernahme deiner eigenen App erklärt die Seite Schritt für Schritt. Nach dem Einrichten der ersten Instanz und nach der Übernahme einmal „Kopie auf dem NAS“ öffnen und die Angaben neu speichern, damit alle Instanzen aufs NAS kommen.
 

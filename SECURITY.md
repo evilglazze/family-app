@@ -8,6 +8,6 @@ Unterstützt wird jeweils die neueste Version. Es gibt keine Belohnungen und kei
 
 ## Bekannte Grenzen
 
-- Update-Pakete sind nicht signiert.
+- Update-Pakete sind nicht signiert. Die Verwaltung lädt sie über HTTPS aus diesem Repository und vergleicht die Prüfsumme von GitHub. Gegen ein übernommenes GitHub-Konto hilft das nicht.
 - Die Verschlüsselung einer Instanz schützt gespeicherte Daten und Backups. Wer den Server betreibt und das Programm verändert, kann im laufenden Betrieb mitlesen. Der Safe verschlüsselt zusätzlich auf dem Gerät.
 - Die Verwaltung ist nur für den eigenen Rechner gedacht und darf nicht veröffentlicht werden.

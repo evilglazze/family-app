@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.57.0, Vorbereitung der Veröffentlichung
+**Stand:** Version 0.58.0
 
 ## 1. Überblick
 
@@ -41,6 +41,7 @@ iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (
 | `server/instanzen.js` | Verzeichnis der Instanzen: anlegen, Ports prüfen, steuern |
 | `server/traeger.js` | Startet die Verwaltung, behält die Schlüssel, startet sie nach Updates und Abstürzen neu |
 | `server/programme.js` | Versionen des Programms unter `instanzen/programme`, Updates prüfen |
+| `server/updatesuche.js` | Neue Versionen auf GitHub suchen und laden |
 | `server/umzug.js` | Prüfsummen für Umzug und Übernahme |
 | `server/auswahl.js` | Fragt bei Wiederherstellen und Passwort-Notfall, um welche Instanz es geht |
 | `server/verwaltung.js`, `verwaltung/` | Dienst und Seite der Verwaltung |
@@ -217,10 +218,19 @@ Bedingungen:
 **Versionen und Updates**
 
 1. Beim Start legt die Verwaltung das Programm aus dem App-Ordner als `instanzen/programme/VERSION` ab. Jede Instanz läuft aus einem solchen Ordner und merkt sich ihre Version.
-2. Eine Datei `…VERSION.zip` in `instanzen/updates` erscheint auf der Seite. „Version prüfen“ legt sie über die neueste vorhandene Version und startet sie mit leeren Daten auf einem freien Port. Erst danach steht sie bereit. Aus dem ZIP zählen nur `server`, `public`, `verwaltung`, `werkzeuge`, `node_modules` und `package.json`.
+2. Updates kommen von GitHub (siehe „Updatesuche“) oder von Hand. Eine Datei `…VERSION.zip` in `instanzen/updates` erscheint auf der Seite. „Version prüfen“ legt sie über die neueste vorhandene Version und startet sie mit leeren Daten auf einem freien Port. Erst danach steht sie bereit. Aus dem ZIP zählen nur `server`, `public`, `verwaltung`, `werkzeuge`, `node_modules` und `package.json`.
 3. Je Instanz: anhalten, `data` nach `vor-update/` sichern (Anhänge als zweiter Verweis auf dieselbe Datei), neue Version starten. Läuft sie nicht binnen 60 Sekunden, kommt die Sicherung von selbst zurück.
 4. „Zurück auf …“ geht 14 Tage lang und verwirft alles seit dem Update. Erinnerungen der letzten Stunden können dabei noch einmal kommen.
 5. Zuletzt aktualisiert sich die Verwaltung selbst. Kommt die neue nicht hoch, startet der Träger die vorige.
+
+**Updatesuche (seit 0.58.0)**
+
+- `server/updatesuche.js` fragt `api.github.com/repos/evilglazze/family-app/releases/latest`, höchstens einmal in 24 Stunden, nach einem Fehler nach 6 Stunden, auf Knopfdruck sofort. Kein Release (404) ist kein Fehler. Entwürfe und Vorabversionen liefert GitHub dort nicht. Übertragen wird nichts über die Instanzen.
+- Verwendet werden aus der Antwort nur die Versionsnummer und die Prüfsumme (`digest`) des Pakets. Die Adresse zum Laden bildet die Verwaltung selbst. Angeboten wird nur, was neuer ist als alles Vorhandene.
+- „Herunterladen und prüfen“ fragt noch einmal nach, lädt `update-VERSION.zip` (höchstens 100 MB), vergleicht den SHA-256 im Arbeitsspeicher und legt die Datei erst dann in `instanzen/updates` ab. Danach folgt der gewohnte Probelauf.
+- **Grenze:** Die Prüfsumme erkennt beschädigte Downloads. Wer das GitHub-Konto des Projekts übernimmt, könnte aber Paket und Prüfsumme austauschen. Eine Unterschrift mit eigenem Schlüssel lässt sich später mit einem gewöhnlichen Update nachrüsten.
+- Stand und Schalter liegen in `instanzen/updates/suche.json`. Schnittstellen: `POST` und `PUT /api/updates/suche`, `POST /api/updates/laden`.
+- `UPDATE_URL` leer schaltet die tägliche Suche ab. Nur für Tests zeigt sie auf ein nachgestelltes GitHub unter `http://127.0.0.1:PORT`.
 
 - Ist eine Instanz beim Update gesperrt, wird ihre Datenbank erst beim Aufschließen aktualisiert. Scheitert das, zeigt die Seite „Daten nicht lesbar“, der Rückweg bleibt.
 - Skripte im App-Ordner und der Träger ändern sich durch diese Updates nicht. Dafür müssen die Dateien im App-Ordner ersetzt und die Verwaltung ganz neu gestartet werden. Danach sind die Instanzen einmal gesperrt.
@@ -1028,6 +1038,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.58.0 | Verwaltung: Suche nach Updates auf GitHub, täglich oder auf Knopfdruck, Laden mit Vergleich der Prüfsumme. Datenbank unverändert |
 | 0.57.0 | Heimatort und Bundesland sind nicht mehr voreingestellt, die App bittet darum. Beispiele in Tests und Doku neutral. Datenbank unverändert |
 | 0.56.0 | „Termin teilen“: Kalenderdatei oder Text für Menschen ohne die App. Safe als eigene Seite (Einzelheiten bei 0.55.3, nie einzeln ausgeliefert). Datenbank unverändert |
 | 0.55.3 | Der Safe ist eine eigene Seite: am Handy unter „Mehr“, am Desktop in der Leiste. In den Familien-Infos entfällt er. Datenbank unverändert |

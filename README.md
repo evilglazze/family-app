@@ -41,10 +41,10 @@ Aus dem Quelltext: Repository klonen, `npm ci --omit=dev`, dann `node server/sta
 
 ## Sicherheit und Daten
 
-- Alles liegt auf deinem Server. Die App ruft von sich aus nur Schulferien (OpenHolidays API) und Wetter (Open-Meteo) ab und schickt Benachrichtigungen über die Push-Dienste der Browser. Dorthin gehen keine Namen und keine Inhalte im Klartext, für das Wetter an Terminen nur der Ortsname.
+- Alles liegt auf deinem Server. Von sich aus ruft die App nur Schulferien (OpenHolidays API) und Wetter (Open-Meteo) ab und schickt Benachrichtigungen über die Push-Dienste der Browser. Die Verwaltung fragt einmal am Tag bei GitHub nach Updates, das lässt sich abschalten. Dorthin gehen keine Namen und keine Inhalte im Klartext, für das Wetter an Terminen nur der Ortsname.
 - Die Verwaltung mehrerer Instanzen darf nie aus dem Internet erreichbar sein.
 - Dies ist ein privates Hobbyprojekt ohne Gewähr. Betreibe es nur, wenn du Backups machst und Updates einspielst.
-- Update-Pakete sind noch nicht signiert. Lade sie nur aus den Releases dieses Repositorys.
+- Update-Pakete sind nicht signiert. Die Verwaltung lädt sie ab 0.58.0 nur aus diesem Repository und vergleicht die Prüfsumme. Lade Pakete auch von Hand nur aus den Releases dieses Repositorys.
 - Eine Lücke gefunden? Bitte nicht öffentlich melden, siehe [SECURITY.md](SECURITY.md).
 
 ## Mitmachen

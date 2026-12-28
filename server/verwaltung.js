@@ -15,6 +15,7 @@ const { NEUSTART } = require('./traeger.js');
 const { neuerHelfer } = require('./helfer.js');
 const { neueKonten } = require('./konten.js');
 const { neuesNas } = require('./nas.js');
+const { neueUpdatesuche } = require('./updatesuche.js');
 const { neueLeitung } = require('./leitung.js');
 const { neuerZugang, liesZugang, zugangDatei } = require('./zugang.js');
 
@@ -30,11 +31,11 @@ const KOPF = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store', 'X-Dienst': KENNUNG,
 };
 
-function neueVerwaltung({ windows = false, helferSkript = false, helfer, konten, nas, zugang, instanzen, port, version, beende, autostart }) {
+function neueVerwaltung({ windows = false, helferSkript = false, helfer, konten, nas, suche, zugang, instanzen, port, version, beende, autostart }) {
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const netz = () => Object.values(os.networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address);
   const routen = {
-    'GET /api/instanzen': () => ({ version, addresses: netz(), ownPort: instanzen.eigenerPort(), helper: windows ? { ready: helfer.da(), outdated: helfer.veraltet(), script: helferSkript, key: helfer.stand()?.schluessel ?? null, ...konten.stand() } : null, nas: windows ? nas.stand() : null, autostart: autostart.stand(), ...instanzen.stand(), instances: instanzen.liste().map(konten.ergaenze) }),
+    'GET /api/instanzen': () => ({ version, addresses: netz(), ownPort: instanzen.eigenerPort(), helper: windows ? { ready: helfer.da(), outdated: helfer.veraltet(), script: helferSkript, key: helfer.stand()?.schluessel ?? null, ...konten.stand() } : null, nas: windows ? nas.stand() : null, autostart: autostart.stand(), search: suche.stand(), ...instanzen.stand(), instances: instanzen.liste().map(konten.ergaenze) }),
     'GET /api/port': async (d, id, q) => {
       if (!q.has('port')) return { suggestion: await instanzen.vorschlag() };
       try { return { ok: true, port: await instanzen.pruefePort(q.get('port'), q.get('id') || undefined) }; } catch (fehler) { if (fehler instanceof ApiFehler) return { ok: false, reason: fehler.message }; throw fehler; }
@@ -74,6 +75,9 @@ function neueVerwaltung({ windows = false, helferSkript = false, helfer, konten,
     // Fuer das Startskript, wenn die Verwaltung schon laeuft
     'POST /api/zugang/code': () => ({ code: zugang.neuerCode() }),
     'POST /api/updates': (d) => instanzen.bereite(String(d.file || '')),
+    'POST /api/updates/suche': async () => { await suche.suche(); return suche.stand(); },
+    'POST /api/updates/laden': () => suche.lade(),
+    'PUT /api/updates/suche': (d) => { if (typeof d.auto !== 'boolean') throw new ApiFehler(400, 'Angabe fehlt.'); suche.setzeAuto(d.auto); return suche.stand(); },
     'POST /api/dienst/update': () => { instanzen.aktualisiereDienst(); setTimeout(() => beende(NEUSTART), 200); return {}; },
     // Fuer das Autostart-Skript: Es braucht den Port und startet die Verwaltung danach selbst.
     'POST /api/dienst/beenden': () => { setTimeout(() => beende(0), 200); return {}; },
@@ -194,7 +198,8 @@ async function verwaltung(argumente) {
   const helfer = neuerHelfer({ ordner: windows ? path.join(process.env.ProgramData || 'C:\\ProgramData', 'FamilyAppHelfer') : null, ersatz });
   const konten = neueKonten({ helfer, instanzen });
   const nas = neuesNas({ helfer, statusDatei: instanzen.nasStatus, hatBackup: instanzen.hatBackup });
-  bedient = neueVerwaltung({ windows, helferSkript: fs.existsSync(path.join(wurzel, 'helfer-einrichten-windows.cmd')), helfer, konten, nas, zugang, instanzen, port, version, beende: (code) => ende(code), autostart: neuerAutostart({ wurzel, argumente }) });
+  const suche = neueUpdatesuche({ ordner, neueste: instanzen.neueste, vergleiche: instanzen.vergleiche, bereite: instanzen.bereite });
+  bedient = neueVerwaltung({ windows, helferSkript: fs.existsSync(path.join(wurzel, 'helfer-einrichten-windows.cmd')), helfer, konten, nas, suche, zugang, instanzen, port, version, beende: (code) => ende(code), autostart: neuerAutostart({ wurzel, argumente }) });
   const leitung = neueLeitung({ geheimVon: instanzen.geheimVon, beiVerbunden: instanzen.verbinde });
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
   server.on('upgrade', (req, socket, kopf) => (hosts.includes(req.headers.host) ? leitung.hoch(req, socket, kopf) : socket.destroy()));
@@ -202,6 +207,7 @@ async function verwaltung(argumente) {
   instanzen.dienstLaeuft();
   instanzen.raeumeAuf();
   konten.firewallBald();
+  suche.starte();
   setInterval(() => konten.raeumeAuf(), 24 * 3600 * 1000).unref();
   setInterval(() => { try { instanzen.raeumeAuf(); } catch (fehler) { console.error(`[Aufraeumen] ${fehler.message}`); } }, 3600 * 1000).unref();
   process.send?.({ bereit: true });

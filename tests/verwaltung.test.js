@@ -25,7 +25,7 @@ test('Verwaltung: anlegen, einladen, steuern, sperren, aendern, entfernen', asyn
   fs.mkdirSync(ordner);
   fs.writeFileSync(path.join(ordner, 'verwaltung.json'), JSON.stringify({ port: PORT, instanzen: [] }));
   fs.writeFileSync(path.join(basis, 'config.json'), JSON.stringify({ port: EIGEN, publicUrl: 'https://eigen.example.de' }));
-  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, PORT: '1', FERIEN_URL: '', WETTER_URL: '' };
+  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, PORT: '1', FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '' };
   let dienst; let text = '';
   const hoch = async () => { text = ''; dienst = spawn(process.execPath, [START, '--verwaltung'], { env }); for (const s of [dienst.stdout, dienst.stderr]) s.on('data', (x) => { text += x; }); await warte(() => text.includes('Strg+C'), text); };
   const runter = async (signal = 'SIGTERM') => { if (!dienst) return; const zu = new Promise((ok) => dienst.on('close', ok)); dienst.kill(signal); await zu; dienst = null; };
@@ -148,7 +148,7 @@ function buehne(t, PORT2) {
   const ordner = path.join(basis, 'instanzen');
   fs.mkdirSync(ordner);
   fs.writeFileSync(path.join(ordner, 'verwaltung.json'), JSON.stringify({ port: PORT2, instanzen: [] }));
-  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '' };
+  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '' };
   const x = { basis, ordner, text: '', dienst: null };
   x.hoch = async () => { x.text = ''; x.dienst = spawn(process.execPath, [START, '--verwaltung'], { env }); for (const s of [x.dienst.stdout, x.dienst.stderr]) s.on('data', (d) => { x.text += d; }); await warte(() => x.text.includes('Strg+C'), 'Verwaltung startet'); };
   x.runter = async () => { if (!x.dienst) return; const zu = new Promise((ok) => x.dienst.on('close', ok)); x.dienst.kill('SIGTERM'); await zu; x.dienst = null; };
@@ -196,6 +196,10 @@ test('Updates: pruefen, einzeln, Rueckweg, kaputte Versionen, Verwaltung selbst,
   for (const n of fs.readdirSync(path.join(x.ordner, 'updates'))) fs.rmSync(path.join(x.ordner, 'updates', n));
 
   await lege('update-7.1.0.zip', paket('7.1.0'));
+  const suche = (await x.ruf('GET', 'instanzen')).search;
+  assert.deepEqual([suche.auto, suche.at, suche.available], [true, null, null]);
+  assert.equal((await x.ruf('PUT', 'updates/suche', { auto: false })).auto, false);
+  assert.equal((await x.ruf('PUT', 'updates/suche', {})).status, 400);
   assert.equal((await x.ruf('POST', `instanzen/${a}/update`)).status, 409); // noch nicht geprueft
   assert.equal((await x.ruf('POST', 'updates', { file: 'update-7.1.0.zip' })).version, '7.1.0');
   assert.equal((await x.ruf('POST', `instanzen/${a}/update`)).instance.version, '7.1.0');
@@ -263,7 +267,7 @@ test('Eigene App uebernehmen, NAS-Kopie, wiederherstellen und Umzug', async (t) 
   fs.writeFileSync(path.join(x.basis, 'config.json'), JSON.stringify({ port: EIGEN2, publicUrl: 'https://eigen.example.de' }));
   // Die eigene App laeuft mit ihrem eigenen Waechter
   let log = '';
-  const eigen = spawn(process.execPath, [START], { env: { ...process.env, FAMILY_HOME: x.basis, FERIEN_URL: '', WETTER_URL: '' } });
+  const eigen = spawn(process.execPath, [START], { env: { ...process.env, FAMILY_HOME: x.basis, FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '' } });
   eigen.stdout.on('data', (d) => { log += d; });
   t.after(() => eigen.kill('SIGKILL'));
   await warte(() => log.includes('Strg+C'), 'eigene App');

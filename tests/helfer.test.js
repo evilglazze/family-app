@@ -29,7 +29,7 @@ test('Helfer: Konten, Rueckweg bei Fehlern, Firewall, NAS', { timeout: 240000 },
   fs.writeFileSync(path.join(ordner, 'verwaltung.json'), JSON.stringify({ port: PORT, instanzen: [] }));
   const welt = () => JSON.parse(fs.readFileSync(path.join(ablage, 'welt.json'), 'utf8'));
   const stoere = (x) => fs.writeFileSync(path.join(ablage, 'stoerung'), x);
-  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '', ProgramData: path.join(basis, 'pd'), FAMILY_HELFER_ERSATZ: path.join(__dirname, 'helferersatz.js') };
+  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '', ProgramData: path.join(basis, 'pd'), FAMILY_HELFER_ERSATZ: path.join(__dirname, 'helferersatz.js') };
   const dienst = spawn(process.execPath, [path.join(APP, 'server/start.js'), '--verwaltung'], { env });
   let text = '';
   for (const s of [dienst.stdout, dienst.stderr]) s.on('data', (d) => { text += d; });

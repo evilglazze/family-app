@@ -341,11 +341,15 @@ function nasDialog() {
 function hinweise() {
   const offeneUpdates = daten.instances.filter((i) => i.updateTo);
   const datei = daten.updates.at(-1);
+  // Liegt dieselbe Version schon im Ordner, muss sie nicht noch einmal geladen werden.
+  const neu = daten.search.available && !(datei && vergleiche(datei.version, daten.search.available) >= 0) ? daten.search.available : null;
   const alt = daten.version !== daten.newest && vergleiche(daten.newest, daten.version) > 0;
   return [
     daten.autostart === 'aus' && hinweis('Startet noch nicht mit Windows', 'Einmal einrichten genügt, auch für spätere Instanzen. Windows fragt nach Administratorrechten. Die Verwaltung startet dabei neu, eingerichtete Instanzen öffnet danach das erste Gerät der Familie.',
       auftrag('Autostart einrichten', 'Fenster ist offen …', () => api('POST', 'autostart'))),
     daten.serviceError && h('p', { class: 'meldung fehler' }, `Version ${daten.serviceError} der Verwaltung startet hier nicht, es läuft weiter die vorige.`),
+    neu && hinweis(`Version ${neu} ist verfügbar`, 'Nach dem Laden wird sie geprüft und startet kurz mit leeren Daten. Die Instanzen laufen so lange unverändert weiter.',
+      auftrag('Herunterladen und prüfen', 'Wird geladen und geprüft …', () => api('POST', 'updates/laden')), h('a', { class: 'knopf text', href: daten.search.notes, target: '_blank', rel: 'noopener noreferrer' }, 'Neuerungen auf GitHub ansehen')),
     datei && hinweis(`Version ${datei.version} liegt bereit`, 'Beim Prüfen startet sie kurz mit leeren Daten. Die Instanzen laufen so lange unverändert weiter.', auftrag('Version prüfen', 'Wird geprüft …', () => api('POST', 'updates', { file: datei.file }))),
     offeneUpdates.length > 0 && hinweis(`Version ${daten.newest} ist geprüft`, `${offeneUpdates.length === 1 ? 'Eine Instanz hat' : `${offeneUpdates.length} Instanzen haben`} noch eine ältere. Probiere sie zuerst an einer aus: Instanz antippen, dann „Auf ${daten.newest} aktualisieren“. Vorher wird jeweils gesichert.`,
       auftrag('Alle aktualisieren', 'Wird aktualisiert …', alleAktualisieren)),
@@ -386,6 +390,14 @@ function einlesen() {
       inhalt.replaceChildren(h('ul', { class: 'punkte' }, report.map((r) => h('li', {}, h('b', {}, r.name), r.ok ? ` wiederhergestellt, ${r.text}` : `: ${r.text}`))), h('p', { class: 'leise' }, 'Läuft der alte Rechner doch noch, dürfen die Instanzen dort nicht mehr starten.'));
       await hole();
     }));
+}
+function updates() {
+  const { search } = daten;
+  const text = search.error ? `Die letzte Suche hat nicht geklappt. ${search.error}` : !search.at ? 'Bisher wurde noch nicht gesucht.' : `Zuletzt gesucht: ${zeit(search.at)}. ${search.available ? `Version ${search.available} ist verfügbar.` : 'Es gibt nichts Neues.'}`;
+  return gruppeMitHilfe('updates', 'Updates', h('p', { class: 'leise' }, text),
+    auftrag('Jetzt nach Updates suchen', 'Wird gesucht …', async () => { const r = await api('POST', 'updates/suche'); melde(r.available ? `Version ${r.available} ist verfügbar.` : 'Es gibt keine neuere Version.'); }),
+    h('label', { class: 'schalterzeile' }, h('span', {}, 'Jeden Tag von selbst suchen', h('small', {}, 'Fragt bei GitHub nach. Übertragen wird dabei nur die Internetadresse dieses Rechners. Eingespielt wird nie etwas von selbst.')),
+      h('input', { type: 'checkbox', role: 'switch', class: 'schieber', id: 'autosuche', checked: search.auto, onchange: async (e) => { try { await api('PUT', 'updates/suche', { auto: e.target.checked }); } catch (err) { alert(err.message); } await hole(); } })));
 }
 function geloeschte() {
   return daten.deleted.length > 0 && gruppeMitHilfe('loeschen', 'Gelöscht', h('ul', { class: 'instanzen' }, daten.deleted.map((g) => h('li', { class: 'geloescht' }, h('span', {}, h('b', {}, g.name), h('small', {}, `Wird am ${zeit(g.until).slice(0, 10)} endgültig gelöscht`)),
@@ -440,6 +452,7 @@ function zeichne() {
     n === 0 && h('section', { class: 'karte stapel' }, h('h2', {}, 'Noch keine Instanz'), h('p', {}, 'Jede Familie bekommt ihre eigene App mit eigener Subdomain. Ihre Daten liegen verschlüsselt auf diesem Rechner, du kannst sie hier nicht einsehen.'),
       h('div', {}, h('button', { class: 'knopf haupt', type: 'button', id: 'neu', onclick: anlegen }, 'Erste Instanz anlegen'))),
     daten && geloeschte(),
+    daten && updates(),
     daten && h('div', { class: 'reihe links' }, n > 0 && h('button', { class: 'knopf text', type: 'button', onclick: umziehen }, 'Auf anderen Rechner umziehen'), h('button', { class: 'knopf text', type: 'button', onclick: einlesen }, 'Aus NAS-Kopie wiederherstellen'), helferDa() && h('button', { class: 'knopf text', type: 'button', id: 'nas', onclick: nasDialog }, 'Kopie auf dem NAS'), daten.proxy && h('button', { class: 'knopf text', type: 'button', onclick: proxyAdresse }, 'Adresse des Proxys und Zugriff')),
     daten && h('p', { class: 'leise' }, `Diese Seite ist nur an diesem Rechner erreichbar. Version ${daten.version}.`),
   ].flat().filter(Boolean));

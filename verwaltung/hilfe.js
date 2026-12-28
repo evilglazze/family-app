@@ -71,7 +71,10 @@ const HILFE = [
   ]],
   ['Updates', [
     ['updates', 'Eine neue Version einspielen',
-      { schritte: ['Die Datei „update-VERSION.zip“ in den Ordner „instanzen/updates“ legen.', '„Version prüfen“ antippen. Sie startet kurz mit leeren Daten, die Instanzen laufen weiter.', 'Eine Instanz antippen und aktualisieren. Vorher werden ihre Daten gesichert.', 'Läuft sie gut, „Alle aktualisieren“.', 'Zuletzt „Verwaltung aktualisieren“.'] },
+      'Unten auf dieser Seite sucht „Jetzt nach Updates suchen“ bei GitHub nach einer neuen Version. Mit „Jeden Tag von selbst suchen“ geschieht das täglich. Eingespielt wird nie etwas von selbst.',
+      { schritte: ['Oben „Herunterladen und prüfen“ antippen. Die neue Version startet kurz mit leeren Daten, die Instanzen laufen weiter.', 'Eine Instanz antippen und aktualisieren. Vorher werden ihre Daten gesichert.', 'Läuft sie gut, „Alle aktualisieren“.', 'Zuletzt „Verwaltung aktualisieren“.'] },
+      'Von Hand geht es auch: „update-VERSION.zip“ von GitHub laden und in den Ordner „instanzen/updates“ legen, dann „Version prüfen“ antippen.',
+      { warnung: 'Lege dort nur Dateien ab, die du selbst von GitHub geladen hast. Ein verändertes Update könnte alle Instanzen auf diesem Rechner angreifen.' },
       'Startet die neue Version bei einer Instanz nicht, kommt die alte samt Daten von selbst zurück. In der Liste siehst du, welche Version jede Instanz hat.'],
     ['rueckweg', 'Zurück auf die vorige Version',
       'Bis 14 Tage nach einem Update steht bei der Instanz „Zurück auf …“.',

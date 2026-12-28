@@ -39,12 +39,12 @@ test('Eigenes Konto: einrichten, steuern, Neustart der Verwaltung, Update, Rueck
   fs.mkdirSync(path.join(basis, 'werkzeuge'));
   for (const n of ['laeufer-start.js', 'package.json']) fs.copyFileSync(path.join(APP, 'werkzeuge', n), path.join(basis, 'werkzeuge', n));
   fs.writeFileSync(path.join(basis, 'package.json'), '{}', { mode: 0o600 });
-  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '' };
+  const env = { ...process.env, FAMILY_HOME: basis, FAMILY_INSTANZEN: ordner, FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '' };
   let dienst = null;
   const laeufer = {};
   const hoch = async () => { let text = ''; dienst = spawn(process.execPath, [path.join(APP, 'server/start.js'), '--verwaltung'], { env }); for (const s of [dienst.stdout, dienst.stderr]) s.on('data', (d) => { text += d; }); await warte(() => text.includes('Strg+C'), 'Verwaltung startet'); };
   const zu = async (p, signal = 'SIGTERM') => { if (!p || p.exitCode !== null || p.signalCode) return; const ende = new Promise((ok) => p.on('close', ok)); p.kill(signal); await ende; };
-  const starteLaeufer = (id) => { laeufer[id] = spawn(process.execPath, [starter, path.join(ordner, id)], { cwd: basis, env: { ...process.env, FERIEN_URL: '', WETTER_URL: '' }, stdio: 'ignore', ...alsBenutzer(id) }); };
+  const starteLaeufer = (id) => { laeufer[id] = spawn(process.execPath, [starter, path.join(ordner, id)], { cwd: basis, env: { ...process.env, FERIEN_URL: '', WETTER_URL: '', UPDATE_URL: '' }, stdio: 'ignore', ...alsBenutzer(id) }); };
   t.after(async () => { for (const p of Object.values(laeufer)) await zu(p); await zu(dienst); fs.rmSync(basis, { recursive: true, force: true }); });
   const ruf = async (m, p, d) => { const r = await fetch(`http://127.0.0.1:${PORT}/api/${p}`, { method: m, headers: { origin: `http://127.0.0.1:${PORT}`, 'x-zugang': liesZugang(ordner), ...(m !== 'GET' && { 'content-type': 'application/json' }) }, body: m === 'GET' ? undefined : JSON.stringify(d || {}) }); return { status: r.status, ...(await r.json()) }; };
   const stand = async (id) => (await ruf('GET', 'instanzen')).instances.find((i) => i.id === id);
