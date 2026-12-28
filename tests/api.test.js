@@ -377,6 +377,16 @@ test('Familienname: aendern darf nur, wer verwaltet, die Tafel bekommt ihn', asy
   assert.equal((await setze(mama, '')).familyName, '');
 });
 
+test('Nur die Kartenseite darf Fremdes laden, einbetten darf sie nur die App', async () => {
+  const csp = async (p) => (await fetch(`${URL_}${p}`)).headers.get('content-security-policy');
+  assert.match(await csp('/karte.html?x=1'), /^default-src 'none'; script-src 'self'; style-src 'self'; frame-src https:\/\/www\.google\.com https:\/\/maps\.google\.com; frame-ancestors 'self'; /);
+  for (const p of ['/', '/index.html', '/app.js', '/karte.js', '/api/state', '/karte.html/']) {
+    const c = await csp(p);
+    assert.doesNotMatch(c, /google/, p);
+    assert.match(c, /default-src 'self'; frame-ancestors 'none'/, p);
+  }
+});
+
 test('Startadresse: setzen darf nur, wer verwaltet, sehen nur Verwaltung und Tafel', async () => {
   const setze = (wer, address) => wer('PUT', '/api/route-start', { address });
   const fremd = client('9.9.9.41');

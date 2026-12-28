@@ -556,6 +556,11 @@ button.wochenkopf { min-height: 2.75rem; border: 1px solid var(--line-strong); b
 /* PDF-Anzeige, bildschirmfuellend */
 dialog.ganz { width: 100%; height: calc(100dvh - var(--tastatur, 0px)); max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
 dialog.ganz .kopf { flex-wrap: wrap; padding: calc(.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .25rem max(1rem, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); gap: 0 .75rem; }
+dialog.karte-gross[open] { display: flex; flex-direction: column; }
+dialog.karte-gross > .stapel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; padding: 0 0 calc(.5rem + env(safe-area-inset-bottom)); }
+.kartenrahmen { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--surface); }
+.kartenfuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.kartenfuss p { flex: 1 1 14rem; }
 dialog.ganz h2 { flex: 1; font-size: 1.0625rem; line-height: 1.5rem; }
 .pdfleiste { flex: 1 0 100%; display: flex; align-items: center; }
 .pdfleiste .mehr { color: var(--text); }

@@ -37,6 +37,9 @@ const KOPF = {
   'Referrer-Policy': 'same-origin',
 };
 
+// Nur diese Seite darf etwas Fremdes laden, naemlich die Google-Karte. Einbetten darf sie nur die App selbst.
+const CSP_KARTE = "default-src 'none'; script-src 'self'; style-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+
 // Dateien, die der Service Worker fuer den Start ohne Verbindung vorhaelt. PDF.js nicht, Anhaenge gibt es nur online.
 const inHuelle = (pfad) => !/^\/pdfjs\/|^\/(sw\.js|index\.html)$|\.txt$/.test(pfad);
 async function serviceWorker(dateien) {
@@ -124,6 +127,7 @@ function neueAuslieferung({ config, api }) {
     res.setHeader('Content-Security-Policy', csp);
     pruefeProtokoll(req, config.proxy);
     const pfad = req.url.split('?')[0];
+    if (pfad === '/karte.html') res.setHeader('Content-Security-Policy', CSP_KARTE);
     const json = (status, daten) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(daten));

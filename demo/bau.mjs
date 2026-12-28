@@ -47,7 +47,9 @@ aendere('hilfe.js', [
 ]);
 aendere('hilfe.js', [["const hilfeTitel = ", "for (const abschnitt of HILFE) abschnitt[1] = abschnitt[1].filter(([id]) => !['h-einrichten', 'h-passkey', 'h-meine-daten'].includes(id)).map((t) => t.map((x) => (Array.isArray(x) ? x.filter((z) => !/Passkey/.test(JSON.stringify(z))) : x))); // gibt es in der Demo nicht\nconst hilfeTitel = "]]);
 aendere('pinnwand.js', [['`/api/files/${f.id}`', 'demoDatei(f.id)']]);
-aendere('tafel.js', [['`/api/board/files/${f.id}`', 'demoDatei(f.id)'], ['Auf dem Tablet ${location.host} öffnen.', 'Auf dem Tablet die Adresse eurer Family App öffnen.']]);
+// Die Demo laedt nichts von fremden Servern, die Route oeffnet sich dort in einem neuen Tab.
+for (const n of ['karte.html', 'karte.js', 'karte.css']) fs.rmSync(path.join(D, n));
+aendere('tafel.js', [['const KARTE_IM_FENSTER = true', 'const KARTE_IM_FENSTER = false'], ['`/api/board/files/${f.id}`', 'demoDatei(f.id)'], ['Auf dem Tablet ${location.host} öffnen.', 'Auf dem Tablet die Adresse eurer Family App öffnen.']]);
 aendere('wetter.js', [["h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Daten: Open-Meteo')", "'In der Demo ist das Wetter erfunden'"], ["h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo')", "'(erfunden)'"]]);
 fs.copyFileSync(path.join(HIER, 'node_modules/sql.js/dist/sql-wasm-inline.js'), path.join(ZIEL, 'demo/sql.js'));
 // Eigene Namen, Orte und Adressen, je Zeile ein Suchmuster. Die Datei bleibt auf dem eigenen Rechner.

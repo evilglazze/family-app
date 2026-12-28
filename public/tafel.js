@@ -7,6 +7,9 @@ const tafel = { daten: null, wetter: null, stand: 0, ws: null, pause: 1000, uhre
 const TAFEL_ALLE_MS = 5 * 60 * 1000;
 const STAND_ALT_MS = 2 * 60 * 1000;
 const RUHE_MS = 2 * 60 * 1000;
+// Beruehrungen auf der Google-Karte bekommt die Tafel nicht mit, daher mehr Zeit.
+const RUHE_KARTE_MS = 5 * 60 * 1000;
+const KARTE_IM_FENSTER = true;
 // Der Server gibt nicht mehr heraus.
 const MONATE_VOR = 24;
 const MONATE_ZURUECK = 12;
@@ -159,7 +162,7 @@ function regung() {
     if (!tafel.zeichne) return;
     schliesseTafelDialoge();
     if (tafel.monat || tafel.kontakte) zeigeTafelMonat(null);
-  }, RUHE_MS);
+  }, document.querySelector('dialog .kartenrahmen') ? RUHE_KARTE_MS : RUHE_MS);
 }
 for (const art of ['pointerdown', 'keydown', 'input', 'scroll']) document.addEventListener(art, regung, { capture: true, passive: true });
 // Wie viele Termine in einen Tag passen, haengt an der Hoehe.
@@ -362,13 +365,26 @@ function tafelAlle(titel) {
   d.addEventListener('close', () => tafel.offen.delete(pruefe));
   regung();
 }
-// Immer die Webseite, auch auf Android und iPad: Sie nimmt den Start mit und zeigt die Fahrzeit nach Verkehrslage.
+// Mit Startadresse zeigt ein Fenster die Route, ohne sie oeffnet sich Google Maps und fragt nach dem Standort.
 // Erst der Tipp schickt Start und Ziel an Google. Links zu Videotreffen im Feld "Ort" sind kein Ziel.
 function tafelRoute(ort) {
   if (!ort?.trim() || ort.includes('://')) return null;
+  if (!KARTE_IM_FENSTER || !tafel.daten.routeStart) return routeLink(ort, { class: 'knopf breit', id: 't-route' }, 'Route anzeigen');
+  return h('button', { class: 'knopf breit', type: 'button', id: 't-route', onclick: () => tafelKarte(ort) }, symbol('route'), 'Route anzeigen');
+}
+// Immer die Webseite, auch auf Android und iPad: Sie nimmt den Start mit und zeigt die Fahrzeit nach Verkehrslage.
+function routeLink(ort, attribute, text) {
   const start = tafel.daten.routeStart;
-  return h('a', { class: 'knopf breit', id: 't-route', target: '_blank', rel: 'noopener noreferrer',
-    href: `${googleRoute(encodeURIComponent(ort.trim()))}${start ? `&origin=${encodeURIComponent(start)}` : ''}&travelmode=driving` }, symbol('route'), 'Route anzeigen');
+  return h('a', { ...attribute, target: '_blank', rel: 'noopener noreferrer',
+    href: `${googleRoute(encodeURIComponent(ort.trim()))}${start ? `&origin=${encodeURIComponent(start)}` : ''}&travelmode=driving` }, symbol('route'), text);
+}
+function tafelKarte(ort) {
+  const d = dialog(`Route: ${ort.trim()}`, [
+    h('iframe', { class: 'kartenrahmen', title: 'Route bei Google Maps', src: `/karte.html#${new URLSearchParams({ von: tafel.daten.routeStart, nach: ort.trim() })}` }),
+    h('div', { class: 'kartenfuss' }, h('p', { class: 'leise' }, 'Bleibt das Fenster leer oder erscheint die ganze Welt, öffne Google Maps.'), routeLink(ort, { class: 'knopf' }, 'In Google Maps öffnen')),
+  ], 'Schließen');
+  d.classList.add('ganz', 'karte-gross');
+  regung();
 }
 function tafelTerminDetail({ id, start }) {
   const zeit = (tag, uhr) => [langerTag(tag), uhr].filter(Boolean).join(', ');
