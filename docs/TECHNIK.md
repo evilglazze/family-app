@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.62.0
+**Stand:** Version 0.62.1
 
 ## 1. Überblick
 
@@ -306,6 +306,7 @@ Mitglieder ohne Benutzername können sich nicht anmelden. Ein `admin` kann ihnen
 - **Ablauf:** Das Gerät holt einen Zufallswert, unterschreibt ihn nach Face ID, Fingerabdruck oder Gerätecode, der Server prüft. Der Wert gilt einmal, fünf Minuten, nur für seinen Zweck und beim Bestätigen und Einrichten nur für dieselbe Sitzung. Er liegt im Arbeitsspeicher, ein Neustart macht ihn ungültig.
 - **Geprüft werden:** Art, Herkunft, Hostname, Anwesenheit und Prüfung der Person, Unterschrift (ES256, EdDSA, RS256) und ein nicht sinkender Zähler, falls das Gerät zählt.
 - **Beim Einrichten** schickt die App die unveränderte Antwort des Geräts (`attestationObject`). Schlüssel und Verfahren liest der Server selbst daraus (CBOR, COSE). `getPublicKey()` im Browser benutzt die App nicht, es liefert auf manchen iPhones nichts. Die Bescheinigung selbst wird nicht ausgewertet.
+- **Nur auf diesem Gerät (seit 0.62.1, nur Android):** Schalter beim Einrichten für Handys ohne Google- oder Samsung-Konto, die sonst einen Sicherheitsschlüssel verlangen. Die App fordert dann `residentKey: 'discouraged'` und `authenticatorAttachment: 'platform'`. Solche Passkeys findet das Gerät nicht von selbst, deshalb merkt sich die App ihre Nummern in `localStorage` (`passkeys-hier`, höchstens 10, kein Geheimnis) und nennt sie beim Anmelden. Scheitert das, darf das Gerät beim nächsten Versuch frei suchen. Sind die Websitedaten gelöscht, hilft nur neu einrichten. Ob so ein Passkey `prf` für den Safe kann, hängt vom Gerät ab. Geprüft mit nachgebildetem Gerät in Chrome, auf einem echten Android noch nicht.
 - **Bindung an die Adresse:** Passkeys gelten für den Hostnamen. Bekommt die App eine andere Subdomain, muss jeder neu einrichten.
 - **Einrichten** nur mit Passwort oder vorhandenem Passkey, höchstens 10 je Person. Eine Bescheinigung des Herstellers verlangt die App nicht.
 - **Statt Passwort:** `bestaetige()` in `server/app.js` nimmt neben `password` auch `passkey`: Backup herunterladen und zurückspielen, Safe löschen. Das Ändern des Passworts verlangt weiter das bisherige.
@@ -400,7 +401,7 @@ Voraussetzung: https (oder localhost), und die App war auf dem Gerät vorher ein
 - Beim Abmelden und sobald der Server die Sitzung ablehnt, werden sie gelöscht. Ein gesperrtes Gerät ohne Netz zeigt den alten Stand, bis es wieder Verbindung hat.
 - Anhänge und der Bereich „Verwaltung“ gehen nur mit Verbindung.
 
-**Wann gilt die App als offline?** Meldet das Gerät keine Verbindung, sofort. Sonst nach einer gescheiterten Abfrage und einer erneuten Probe 1,5 Sekunden später. Auch 502, 503 und 504 von NGINX zählen dazu, etwa bei einem Neustart der App. Beim Start wartet sie höchstens 4 Sekunden je Abfrage, bevor sie den gespeicherten Stand zeigt. Danach prüft sie in Abständen bis 30 Sekunden von selbst.
+**Wann gilt die App als offline?** Meldet das Gerät keine Verbindung, sofort. Sonst nach einer gescheiterten Abfrage und zwei gescheiterten Proben, die erste nach 1,5 Sekunden, die zweite 3 Sekunden nach dem Ende der ersten. In den ersten 5 Sekunden nach dem Öffnen oder Zurückholen zählt auch die Meldung des Geräts nur als Anlass für diese Proben, weil sich das WLAN oft erst dann zurückmeldet. Im Hintergrund urteilt die App nicht (seit 0.62.1). Auch 502, 503 und 504 von NGINX zählen dazu, etwa bei einem Neustart der App. Beim Start wartet sie höchstens 4 Sekunden je Abfrage, bevor sie den gespeicherten Stand zeigt. Danach prüft sie in Abständen bis 30 Sekunden von selbst.
 
 **Einkaufshaken:** Jeder Haken wird zuerst auf dem Gerät gemerkt, dann gesendet. Bei Verbindung gehen die Haken vor dem Neuladen raus. Je Artikel zählt der letzte Zustand auf dem Gerät, er überschreibt einen zwischenzeitlich geänderten auf dem Server. Haken für gelöschte Artikel verfallen.
 
@@ -603,7 +604,7 @@ Bedingungen:
 - Unter 1100 px: Leiste mit „Heute“, „Kalender“, „Aufgaben“, „Listen“, „Mehr“. `ansichtMehr()` führt zu den Seiten in `MEHR_SEITEN` und zur Hilfe. Am Desktop gibt es „Mehr“ nicht, wer dort landet, sieht „Heute“.
 - Der Safe ist die Ansicht `safe`. Zeilen und Reiter dorthin tragen die Klasse `nurmitsafe`, `zeigeSafeWege()` blendet sie ein, sobald `GET /api/safe` ihn für diese Person meldet. Benachrichtigungen verweisen weiter auf `?ansicht=infos&safe=1`, das führt zum Safe.
 - `neuDialog()` ist das Plus auf „Heute“. Pinnwand und Familien-Infos stehen dort nur, wenn es Zettel oder eine fällige Wartung gibt. Die Wetterkarte entfällt, wenn kein Wetter da ist.
-- `mitWischen()` blättert den Monat: ein Finger, mindestens 50 px, überwiegend waagerecht, höchstens 0,8 s. Die äußeren 30 px bleiben der Zurück-Geste des Geräts.
+- `mitWischen()` blättert den Monat, seit 0.62.1 auch in der breiten Ansicht auf Tablets: ein Finger, mindestens 50 px, überwiegend waagerecht, höchstens 0,8 s. Die äußeren 30 px bleiben der Zurück-Geste des Geräts.
 - Filter im Kalender sind eingeklappt. Ist einer aktiv, steht er mit „Alle zeigen“ über dem Kalender.
 
 ### Zurück-Taste und ungespeicherte Eingaben (seit 0.53.0)
@@ -1067,6 +1068,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.62.1 | Monat wischen auch in der breiten Ansicht. Behoben: Beim Zurückholen der App erschien der Offline-Hinweis zu früh. Android: Passkey „Nur auf diesem Gerät speichern“ ohne Google- oder Samsung-Konto. Datenbank unverändert |
 | 0.62.0 | Ausführliche Vorhersage beim Antippen des Wetters. Rund 150 Sprüche passend zu Tag, Wetter, Schule und Terminen. Familientafel: Monate wischen, Umschalter bleiben an ihrem Platz. Datenbank unverändert |
 | 0.61.0 | Familientafel: „Route anzeigen“ öffnet ein Fenster mit der Google-Karte, wenn eine Startadresse eingetragen ist. Neue Seite `karte.html` mit eigener Content-Security-Policy. Datenbank unverändert |
 | 0.60.0 | Familientafel: „Route anzeigen“ an Terminen mit Ort, Startadresse in der Verwaltung. Datenbank unverändert |

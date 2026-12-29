@@ -444,7 +444,7 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-zeile .t-wahl { flex-wrap: wrap; }
 /* Ueberall derselbe Abstand nach oben, sonst springen die Knoepfe beim Wechseln. */
 .mitkalender .t-zeile.drei { margin-top: calc(var(--t) * .5); }
-.t-monat { touch-action: pan-y pinch-zoom; }
+.t-monat, .karte.kalender { touch-action: pan-y pinch-zoom; }
 .mitkalender .t-zeile:not(.drei), .t-zeile:not(.drei):has(.t-gruss:empty) { display: none; }
 .tafel.mitkalender { height: 100dvh; min-height: 34rem; gap: calc(var(--t) * .75); }
 .mitkalender .t-inhalt { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--t) * .5); min-height: 0; }
@@ -865,7 +865,6 @@ main:has(.schnell:not([hidden])) ~ #toast { bottom: calc(9.25rem + env(safe-area
   main:has(nav) > .wetter { min-height: 0; padding: .5rem .875rem; }
   main:has(nav) > .wetter .symbol { width: 1.5rem; height: 1.5rem; }
   main:has(nav) > .wetter.ohne { display: none; }
-  .karte.kalender { touch-action: pan-y pinch-zoom; }
   main:has(nav) > .wetter .grad { font-size: 1.375rem; line-height: 1.75rem; }
   main:has(nav) > .wetter .eintrag b { font-size: 1rem; line-height: 1.25rem; }
 }

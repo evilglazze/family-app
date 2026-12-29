@@ -128,12 +128,31 @@ function geheOffline() {
   lade('timetable');
 }
 
-// Ein einzelner Fehlschlag, etwa beim Aufwachen des iPhones, soll noch keinen Hinweis ausloesen.
+// Ein kurzer Aussetzer soll noch keinen Hinweis ausloesen. Nach dem Aufwachen meldet sich das WLAN oft erst nach ein paar
+// Sekunden zurueck, und im Hintergrund eingefrorene Abfragen laufen dann alle auf einmal ab. Darum zwei Proben im Abstand,
+// und solange die App nicht zu sehen ist, wird gar nicht geurteilt.
+const WACH_MS = 5000;
 let pruefUhr = null;
+let sichtbarSeit = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { sichtbarSeit = Date.now(); return; }
+  clearTimeout(pruefUhr);
+  pruefUhr = null;
+});
+const geradeWach = () => Date.now() - sichtbarSeit < WACH_MS;
 function keineVerbindung() {
-  if (offline.an || pruefUhr || !zustand.me) return;
-  if (!navigator.onLine) return geheOffline();
-  pruefUhr = setTimeout(async () => { if (!await erreichbar()) geheOffline(); pruefUhr = null; }, 1500);
+  if (offline.an || pruefUhr || !zustand.me || document.hidden) return;
+  if (!navigator.onLine && !geradeWach()) return geheOffline();
+  pruefUhr = setTimeout(() => pruefeVerbindung(2), 1500);
+}
+async function pruefeVerbindung(proben) {
+  const meine = pruefUhr;
+  const ja = await erreichbar();
+  // Inzwischen kam eine Antwort, oder die App ging in den Hintergrund.
+  if (pruefUhr !== meine) return;
+  if (ja) pruefUhr = null;
+  else if (proben > 1) pruefUhr = setTimeout(() => pruefeVerbindung(proben - 1), 3000);
+  else geheOffline();
 }
 const erreichbar = () => api('GET', 'state', undefined, {}, 6000).then(() => true, (err) => !err.keineVerbindung);
 
@@ -156,5 +175,5 @@ async function aktualisiere() {
   if (zustand.me) await ladeAlles();
 }
 
-addEventListener('offline', () => geheOffline());
+addEventListener('offline', () => { if (geradeWach()) keineVerbindung(); else if (!document.hidden) geheOffline(); });
 addEventListener('online', () => { if (zustand.me) { zeichneOffline(); erreichbar().then((ja) => { if (ja && leitung?.readyState !== WebSocket.OPEN) verbinde(); }); } });

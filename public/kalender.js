@@ -280,7 +280,7 @@ function monatsAnsicht(bereit) {
     h('section', { class: 'gruppe', id: 'tagesliste' }, h('h2', {}, tagTitel(zustand.tag)), bereit && tagesInfo(feiertagAm(zustand.tag), ferienAm(zustand.tag), zustand.tag),
       !bereit ? laedt() : am.length ? am.map((e) => terminKarte(e, zustand.tag)) : h('p', { class: 'leise' }, 'Keine Termine an diesem Tag.')),
   ];
-  if (!breit) mitWischen(teile[0]);
+  mitWischen(teile[0]); // auch breit, dort sind es Tablets
   return breit ? h('div', { class: 'monatpaar' }, teile) : teile;
 }
 

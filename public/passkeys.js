@@ -13,14 +13,28 @@ async function passkeyAufruf(art, optionen) {
 }
 const passkeyIds = (ids) => ids.map((id) => ({ type: 'public-key', id: bytes(id) }));
 
+// Passkeys, die auf diesem Geraet entstanden sind. Solche "nur auf diesem Geraet" findet Android nur, wenn die App ihre Nummer nennt.
+// Die Nummer ist kein Geheimnis, ohne das Geraet nuetzt sie nichts.
+const lokalePasskeys = () => { try { const l = JSON.parse(localStorage.getItem('passkeys-hier')); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+const merkePasskeys = (liste) => { try { if (liste.length) localStorage.setItem('passkeys-hier', JSON.stringify(liste.slice(-10))); else localStorage.removeItem('passkeys-hier'); } catch { /* dann ohne */ } };
+let ohneListe = false; // nach einem Fehlschlag darf das Geraet beim naechsten Mal selbst suchen
+
 // Laesst das Geraet unterschreiben. "login" oder "confirm".
 async function unterschreibe(zweck) {
   const { challenge, ids = [] } = await api('POST', 'passkeys/options', { purpose: zweck });
-  const c = await passkeyAufruf('get', { challenge: bytes(challenge), userVerification: 'required', timeout: 120000, allowCredentials: passkeyIds(ids) });
+  const hier = zweck === 'login' && !ohneListe ? lokalePasskeys() : [];
+  let c;
+  try { c = await passkeyAufruf('get', { challenge: bytes(challenge), userVerification: 'required', timeout: 120000, allowCredentials: passkeyIds(ids.length ? ids : hier) }); } catch (err) {
+    ohneListe = hier.length > 0;
+    throw err;
+  }
   return { id: b64(c.rawId), clientData: b64(c.response.clientDataJSON), authData: b64(c.response.authenticatorData), signature: b64(c.response.signature) };
 }
 // Sagt dem Geraet, dass die App diesen Passkey nicht mehr kennt. Nicht jeder Browser kann das.
-const vergissPasskey = (credentialId) => window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: location.hostname, credentialId })?.catch(() => {});
+const vergissPasskey = (credentialId) => {
+  merkePasskeys(lokalePasskeys().filter((id) => id !== credentialId));
+  window.PublicKeyCredential?.signalUnknownCredential?.({ rpId: location.hostname, credentialId })?.catch(() => {});
+};
 
 async function anmeldenMitPasskey() {
   const credential = await unterschreibe('login');
@@ -74,18 +88,22 @@ function passwortFeld() {
 // ---------- Unter "Ich" ----------
 function passkeyEinrichten(danach) {
   const passwort = passwortFeld();
+  // Ohne Google- oder Samsung-Konto bietet Android sonst nur einen Sicherheitsschluessel ueber NFC oder USB an.
+  const nurHier = istAndroid && h('div', { class: 'karte zugang' }, schalterzeile({ name: 'local' }, 'Nur auf diesem Gerät speichern', 'Einschalten, wenn das Handy nach einem Sicherheitsschlüssel fragt. Geht ohne Google- oder Samsung-Konto. Auf einem neuen Handy richtest du den Passkey neu ein.'));
   const d = dialog('Passkey einrichten', formular([
     h('p', { class: 'leise' }, 'Danach meldest du dich mit Face ID, Fingerabdruck oder Gerätecode an. Dein Passwort gilt weiter.'),
-    h('p', { class: 'meldung warnung' }, 'Wer den Code deines Geräts kennt, kommt damit auch in dein Konto.'), passwort,
-  ], senden('Passkey einrichten'), async () => {
+    h('p', { class: 'meldung warnung' }, 'Wer den Code deines Geräts kennt, kommt damit auch in dein Konto.'), passwort, nurHier,
+  ].filter(Boolean), senden('Passkey einrichten'), async (f) => {
     const { challenge, ids, user } = await api('POST', 'passkeys/options', { purpose: 'register', ...passwort.nimm() });
     const c = await passkeyAufruf('create', {
       challenge: bytes(challenge), rp: { name: 'Family App' }, user: { ...user, id: bytes(user.id) }, timeout: 120000, attestation: 'none', extensions: { prf: {} },
       pubKeyCredParams: [-7, -8, -257].map((alg) => ({ type: 'public-key', alg })), excludeCredentials: passkeyIds(ids),
-      authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+      authenticatorSelection: f.local ? { authenticatorAttachment: 'platform', residentKey: 'discouraged', requireResidentKey: false, userVerification: 'required' }
+        : { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
     });
     const r = c.response;
     await api('POST', 'passkeys', { name: passkeyGeraet(), credential: { id: b64(c.rawId), clientData: b64(r.clientDataJSON), attestation: b64(r.attestationObject) } });
+    if (f.local) merkePasskeys([...lokalePasskeys(), b64(c.rawId)]);
     zustand.me.hasPasskey = true;
     d.close();
     melde('Passkey eingerichtet.');
