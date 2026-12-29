@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.62.2';
+const VERSION = '0.62.3';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -166,7 +166,15 @@ function formular(inhalt, knoepfe, absenden) {
       // Dauert es, sagt die App das. Knoepfe nur mit Symbol behalten es.
       const vorher = [...knopf.childNodes];
       const uhren = [setTimeout(() => { if (!knopf.querySelector('svg')) knopf.textContent = knopf.textContent === 'Speichern' ? 'Wird gespeichert …' : 'Einen Moment …'; }, 700),
-        setTimeout(() => { fehler.classList.replace('fehler', 'warnung'); fehler.textContent = 'Die Verbindung ist gerade langsam. Bitte warte noch einen Moment.'; }, 8000)];
+        setTimeout(() => langsam(), 8000)];
+      // Die Zeit, in der ein Mensch Fingerabdruck oder Geraetecode bestaetigt, zaehlt nicht.
+      const los = Date.now();
+      const langsam = () => {
+        const rest = 8000 - (Date.now() - Math.max(los, amGeraet.an ? Date.now() : amGeraet.bis));
+        if (rest > 0) return uhren.push(setTimeout(langsam, rest));
+        fehler.classList.replace('fehler', 'warnung');
+        fehler.textContent = 'Die Verbindung ist gerade langsam. Bitte warte noch einen Moment.';
+      };
       const fertig = () => { uhren.forEach(clearTimeout); fehler.textContent = ''; fehler.classList.replace('warnung', 'fehler'); if (vorher.some((x) => !x.isConnected)) knopf.replaceChildren(...vorher); };
       try { await absenden(Object.fromEntries(new FormData(form))); fertig(); }
       catch (err) { fertig(); fehler.textContent = err.message; }

@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.62.2
+**Stand:** Version 0.62.3
 
 ## 1. Überblick
 
@@ -381,7 +381,7 @@ Fehler stehen im Serverfenster und in `protokoll/app.log` in einer Zeile mit `[P
 - Alle 30 Sekunden prüft der Server jede Verbindung. Tote und abgemeldete werden getrennt.
 - Bricht die Verbindung ab, versucht es die App erneut, mit Abständen von 1 bis 30 Sekunden. Hängt der Aufbau länger als 8 Sekunden (`AUFBAU_FRIST`), gilt er als gescheitert (seit 0.62.2).
 - **Nichts doppelt (seit 0.62.2):** Geht nur die Antwort verloren, wiederholt Chrome die Anfrage von selbst, oder jemand speichert noch einmal. Darum schickt die App bei jedem Schreiben außer Dateien `X-Vorgang` mit einer Zufallskennung mit. `server/vorgang.js` merkt sich je Sitzung, Kennung und Inhalt zehn Minuten lang das Ergebnis und führt nichts zweimal aus, auch nicht gleichzeitig. Abgelehntes wird vergessen. Alles steht nur im Arbeitsspeicher, nach einem Neustart des Servers gilt es nicht mehr. Bleibt beim Anlegen die Antwort aus, benutzt die App für genau dieselbe Eingabe neun Minuten lang dieselbe Kennung (`LEGT_AN` in `public/app.js`), bei Änderungen und Haken bewusst nicht. Ohne Anmeldung und auf der Familientafel gilt das nicht.
-- **Zeitgrenze beim Schreiben (seit 0.62.2):** 30 Sekunden, außer bei Backup, Importen, Einrichten, Safe und Dateien (`DAUERT`). Formulare zeigen nach 0,7 Sekunden „Wird gespeichert …“ und nach 8 Sekunden einen Hinweis.
+- **Zeitgrenze beim Schreiben (seit 0.62.2):** 30 Sekunden, außer bei Backup, Importen, Einrichten, Safe und Dateien (`DAUERT`). Formulare zeigen nach 0,7 Sekunden „Wird gespeichert …“ und nach 8 Sekunden einen Hinweis. Die Zeit, in der das Gerät auf Fingerabdruck oder Gerätecode wartet (`amGeraet`), zählt nicht mit (seit 0.62.3).
 - Kommt die App aus dem Hintergrund zurück, baut sie die Verbindung neu auf und lädt alles frisch, weil iOS ruhende Verbindungen einfriert.
 - Ohne Verbindung zum Server lassen sich keine Änderungen speichern, außer Haken im Einkauf.
 
@@ -647,7 +647,7 @@ Bedingungen:
 
 ### Darstellung hell und dunkel
 
-- **Schriftgröße (seit 0.62.2):** `<meta name="text-scale" content="scale">` übernimmt ab Chrome 146 die Schriftgröße des Geräts. Schriftgrößen stehen in `rem`, am `html` darf keine eigene stehen.
+- **Schriftgröße (seit 0.62.2):** `<meta name="text-scale" content="scale">` übernimmt ab Chrome 146 die Schriftgröße des Geräts. Schriftgrößen stehen in `rem`. Seit 0.62.3 gilt am `html` eine Obergrenze von 24 px (150 %), Überschriften und untere Leiste wachsen nur, soweit die Breite reicht. Ab etwa 125 % stehen Personen untereinander. `rem` in Medienabfragen zählt immer in der eingestellten Größe, ohne Obergrenze.
 - Unter „Ich“ wählt man „Automatisch“, „Hell“ oder „Dunkel“. „Automatisch“ ist Standard und folgt dem Gerät, auch wenn es während der Benutzung umschaltet.
 - Die Wahl liegt auf dem Gerät (`localStorage`, `modus`) und gilt auch vor der Anmeldung.
 - `modus.js` setzt `data-modus` am `html`-Element und die Farbe der Statusleiste. Die dunklen Farben stehen in `app.css` unter `:root[data-modus=dunkel]`, nicht mehr in einer Medienabfrage.
@@ -1086,6 +1086,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.62.3 | Große Handyschrift: Überschriften und untere Leiste bleiben lesbar, Obergrenze 150 %. Kein Hinweis auf eine langsame Verbindung mehr, während das Gerät auf den Fingerabdruck wartet. Datenbank unverändert |
 | 0.62.2 | Mehrere Pack- und Einkaufslisten je Termin, Erinnerung am Vorabend auch für Einkaufslisten. Nichts wird mehr doppelt gespeichert, wenn die Antwort verloren geht. Rückmeldung bei langsamer Verbindung, Zeitgrenze für Schreiben und Live-Aufbau, schneller wieder online. Android: Eingaben bleiben nach mehrfachem Zurück, Ziehen lädt nicht neu, Datum lässt sich leeren, Schriftgröße des Handys gilt, klarere Meldungen bei Passkeys. Datenbankstand 29 |
 | 0.62.1 | Monat wischen auch in der breiten Ansicht. Behoben: Beim Zurückholen der App erschien der Offline-Hinweis zu früh. Android: Passkey „Nur auf diesem Gerät speichern“ ohne Google- oder Samsung-Konto. Datenbank unverändert |
 | 0.62.0 | Ausführliche Vorhersage beim Antippen des Wetters. Rund 150 Sprüche passend zu Tag, Wetter, Schule und Terminen. Familientafel: Monate wischen, Umschalter bleiben an ihrem Platz. Datenbank unverändert |

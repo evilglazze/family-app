@@ -84,6 +84,8 @@
 [hidden] { display: none !important; }
 /* Nach unten ziehen laedt die App auf Android sonst neu, samt allem, was gerade eingegeben wird. */
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
+/* Grosse Handyschrift gilt bis 150 %, darueber zerfiele die Ansicht. Kleiner als eingestellt wird hier nichts. */
+html { font-size: min(100%, 24px); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.375rem Inter, system-ui, -apple-system, "Segoe UI", sans-serif; hyphens: auto; overflow-wrap: break-word; }
 /* Als App auf dem Home-Bildschirm reicht die Seite bis unter Uhrzeit und Kamera. Beim Blaettern soll dort nichts durchscheinen. */
 body::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
@@ -101,7 +103,8 @@ main {
 #neueversion .knopf { min-height: 2.75rem; padding: .4rem .875rem; flex: none; color: var(--text); }
 .hinweis:not([hidden]) ~ main { padding-top: 1rem; }
 h1, h2, p, ol, ul { margin: 0; }
-h1 { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -.4px; min-width: 0; hyphens: manual; }
+/* Ueberschriften und die untere Leiste wachsen mit grosser Handyschrift nur, soweit die Breite reicht. */
+h1 { font-size: min(1.75rem, max(28px, 8vw)); line-height: 1.215; font-weight: 700; letter-spacing: -.4px; min-width: 0; hyphens: manual; }
 h2 { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
 small { display: block; font-size: .875rem; line-height: 1.25rem; font-weight: 400; color: var(--text-muted); }
 ol { padding-left: 1.3rem; display: grid; gap: .5rem; }
@@ -685,7 +688,7 @@ nav {
   position: fixed; z-index: 1; inset: auto 0 0; height: var(--leiste); display: flex; justify-content: center;
   background: var(--surface); border-top: 1px solid var(--line); padding: 0 max(.5rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.5rem, env(safe-area-inset-left));
 }
-nav button { flex: 1 1 0; min-width: 0; max-width: 9rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1875rem; padding: 0; border: 0; border-radius: .625rem; background: none; color: var(--text-muted); font-size: .75rem; line-height: 1rem; font-weight: 500; }
+nav button { flex: 1 1 0; min-width: 0; max-width: 9rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1875rem; padding: 0; border: 0; border-radius: .625rem; background: none; color: var(--text-muted); font-size: min(.75rem, max(12px, 3.2vw)); line-height: 1rem; font-weight: 500; }
 nav button[aria-current] { color: var(--primary); font-weight: 600; }
 nav button:focus-visible { outline-offset: -4px; }
 
@@ -714,7 +717,7 @@ dialog .fuss > .meldung:empty { display: none; }
 dialog .fuss.paarweise { grid-template-columns: 1fr 1fr; }
 .fuss.paarweise .knopf { min-width: 0; padding-inline: .5rem; }
 dialog { scroll-padding: 4rem 0 6rem; }
-dialog h2 { font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+dialog h2 { font-size: min(1.375rem, max(22px, 6.25vw)); line-height: 1.275; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 dialog .gruppe h2 { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
 dialog h2:focus { outline: 0; }
 @media (min-width: 48rem) { dialog { margin: auto; border: 1px solid var(--line); border-radius: 1rem; } }
@@ -874,3 +877,17 @@ main:has(.schnell:not([hidden])) ~ #toast { bottom: calc(9.25rem + env(safe-area
   main:has(nav) > .wetter .eintrag b { font-size: 1rem; line-height: 1.25rem; }
 }
 @media (min-width: 23rem) and (max-width: 68.74rem) { .auswahl:has(.filterknopf) { flex-wrap: nowrap; } }
+
+/* Grosse Schrift am Handy: "rem" zaehlt hier in der eingestellten Schriftgroesse, 19.9rem sind also erst ab etwa 125 % erreicht. */
+@media (max-width: 19.9rem) {
+  .auswahl.paare { grid-template-columns: minmax(0, 1fr); }
+  .kopf { gap: .375rem; }
+  .kopf .knopf { padding-inline: .625rem; }
+  .termin { gap: .5rem; }
+  .termin .zeit { width: 3rem; }
+}
+@media (max-width: 16rem) {
+  .zwei { grid-template-columns: minmax(0, 1fr); }
+  .kopf { flex-wrap: wrap; }
+  dialog .fuss.paarweise { grid-template-columns: minmax(0, 1fr); }
+}

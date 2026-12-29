@@ -4,13 +4,16 @@
 const kannPasskey = () => isSecureContext && Boolean(window.PublicKeyCredential);
 const passkeyGeraet = () => (/iPhone/.test(navigator.userAgent) ? 'iPhone' : istIos ? 'iPad' : istAndroid ? 'Android' : /Mac/.test(navigator.platform) ? 'Mac' : /Win/.test(navigator.platform) ? 'Windows' : 'Dieses Gerät');
 
+// Solange das Fenster des Geraets offen ist, wartet die App auf einen Menschen, nicht auf das Netz.
+const amGeraet = { an: false, bis: 0 };
 async function passkeyAufruf(art, optionen) {
+  amGeraet.an = true;
   try { return await navigator.credentials[art]({ publicKey: optionen }); } catch (err) {
     if (err.name === 'InvalidStateError') throw new Error('Auf diesem Gerät gibt es schon einen Passkey für dich.');
     if (err.name === 'NotAllowedError' || err.name === 'AbortError') throw new Error('Abgebrochen oder nicht erkannt. Es wurde nichts geändert.');
     if (['NotReadableError', 'TimeoutError', 'UnknownError', 'OperationError'].includes(err.name)) throw new Error('Das Gerät hat nicht rechtzeitig geantwortet. Es wurde nichts geändert, versuche es noch einmal.');
     throw new Error(`Dieses Gerät kann hier keinen Passkey benutzen (${err.name}).`);
-  }
+  } finally { Object.assign(amGeraet, { an: false, bis: Date.now() }); }
 }
 const passkeyIds = (ids) => ids.map((id) => ({ type: 'public-key', id: bytes(id) }));
 
