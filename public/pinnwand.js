@@ -111,7 +111,7 @@ function zettelDialog(z) {
       h('div', { class: 'karte zugang' },
         schalterzeile({ name: 'pinned', checked: Boolean(z?.pinned) }, 'Oben anheften'),
         !z && schalterzeile({ name: 'notify', checked: false }, 'Alle benachrichtigen', 'Schickt eine Nachricht aufs Handy')),
-      feld('Sichtbar bis', { name: 'expires', type: 'date', min: alsTag(new Date()), value: z?.expires || '' }, 'Kann leer bleiben. Sonst wird der Zettel nach diesem Tag gelöscht.'),
+      mitLeeren(feld('Sichtbar bis', { name: 'expires', type: 'date', min: alsTag(new Date()), value: z?.expires || '' }, 'Kann leer bleiben. Sonst wird der Zettel nach diesem Tag gelöscht.')),
     ].filter(Boolean), senden(z ? 'Speichern' : 'Anpinnen'), async (f) => {
       const files = await anhaenge.werte();
       await api(z ? 'PUT' : 'POST', z ? `notes/${z.id}` : 'notes', {

@@ -83,6 +83,7 @@ function ansichtListen() {
 
 function ansichtListe() {
   const titel = h('h1', {});
+  const oben = h('div', { class: 'stapel' });
   const eintraege = h('div', { class: 'stapel' });
   const eingabe = formular([h('div', {},
     h('input', { name: 'text', 'aria-label': 'Artikel', placeholder: 'Neuer Artikel', maxlength: 120, required: true, autocomplete: 'off', enterkeyhint: 'done' }),
@@ -108,6 +109,11 @@ function ansichtListe() {
     titel.textContent = liste.name;
     const offen = liste.items.filter((i) => !i.done);
     const imWagen = liste.items.filter((i) => i.done);
+    // Die naechsten Termine, an denen die Liste haengt.
+    const heute = alsTag(new Date());
+    const termine = (liste.events || []).filter((x) => x.date >= heute).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+    ersetze(oben, termine.length > 0 && h('ul', { class: 'zeilen' }, termine.map((x) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `liste-termin-${x.id}`, onclick: () => wechsleZu('kalender', x.date) }, symbol('kalender'),
+      h('span', { class: 'eintrag' }, h('b', {}, x.title), h('small', {}, satz([tagTitel(x.date), x.series && 'Gilt für jeden Termin', x.remind && 'Erinnerung am Vorabend']))), symbol('rechts'))))));
     ersetze(eintraege,
       !liste.items.length && h('p', { class: 'leise' }, 'Noch keine Artikel. Trage den ersten ein.'),
       liste.items.length > 0 && !offen.length && h('p', { class: 'leise' }, 'Alles im Wagen.'),
@@ -123,7 +129,7 @@ function ansichtListe() {
   return [
     h('button', { class: 'zurueck nurschmal', type: 'button', onclick: () => oeffneListe(null) }, symbol('links'), 'Alle Listen'),
     h('header', { class: 'kopf' }, mitHilfe(titel, 'h-einkauf'), h('button', { class: 'knopf', type: 'button', onclick: () => listeDialog(aktiveListe()) }, 'Bearbeiten')),
-    eintraege, eingabe];
+    oben, eintraege, eingabe];
 }
 
 function artikelDialog(i) {
@@ -151,6 +157,10 @@ function listeDialog(liste) {
         await lade('shopping');
         if (!liste) oeffneListe(antwort.id);
       }),
+    liste && h('button', { class: 'knopf breit', type: 'button', id: 'liste-termin', onclick: () => terminWaehlen(async (t) => {
+      try { await api('PUT', `events/${t.id}/lists`, { add: [{ id: liste.id }], remove: [] }); d.close(); melde(`Hängt jetzt an „${t.title}“.`); } catch (err) { melde(err.message); }
+      await lade('shopping');
+    }) }, 'An einen Termin hängen'),
     liste && zustand.me.role === 'admin' && loeschKnopf('Liste löschen',
       `„${liste.name}“ mit allen Artikeln löschen? Das lässt sich nicht rückgängig machen.`, `shopping/lists/${liste.id}`, 'shopping', () => d),
   ].filter(Boolean));

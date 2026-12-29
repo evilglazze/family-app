@@ -1,8 +1,10 @@
 'use strict';
 const { ApiFehler, pflichttext, freitext, jaNein } = require('./pruefe.js');
+const { terminlisten } = require('./terminlisten.js');
 
 // API fuer Einkaufslisten. Sie sind fuer die ganze Familie sichtbar.
 function einkaufRouten({ db, live }) {
+  const { jeListe } = terminlisten({ db });
   const geaendert = () => { live.melde('shopping'); return {}; };
   const mussTreffen = (ergebnis, text) => {
     if (!ergebnis.changes) throw new ApiFehler(404, text);
@@ -11,8 +13,9 @@ function einkaufRouten({ db, live }) {
   const ARTIKEL_WEG = 'Dieser Artikel wurde schon entfernt.';
 
   return {
-    'GET /api/shopping': { lauf() {
-      const lists = db.prepare('SELECT id, name, on_board FROM shopping_lists ORDER BY id').all().map((l) => ({ id: l.id, name: l.name, onBoard: l.on_board === 1, items: [] }));
+    'GET /api/shopping': { lauf(ctx) {
+      const amTermin = jeListe(ctx.sitzung.member);
+      const lists = db.prepare('SELECT id, name, on_board FROM shopping_lists ORDER BY id').all().map((l) => ({ id: l.id, name: l.name, onBoard: l.on_board === 1, events: amTermin.get(l.id) || [], items: [] }));
       const nachId = new Map(lists.map((l) => [l.id, l]));
       const items = db.prepare(`SELECT id, list_id, text, amount, done_at FROM shopping_items
         ORDER BY done_at IS NOT NULL, done_at DESC, id`).all();

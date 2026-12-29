@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.62.1';
+const VERSION = '0.62.2';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -68,19 +68,36 @@ function symbol(name) {
   return svg;
 }
 
-// "daten" ist ein Objekt oder eine Datei (Blob). Abfragen brechen bei zaehem Netz nach einer Frist ab.
-async function api(methode, pfad, daten, kopf = {}, frist = methode === 'GET' ? offline.frist : 0) {
+// Jedes Speichern bekommt eine Kennung, daran erkennt der Server eine Wiederholung und legt nichts doppelt an.
+// Blieb beim Anlegen die Antwort aus, gilt fuer genau dieselbe Eingabe noch neun Minuten dieselbe Kennung. Nur beim Anlegen:
+// Ein Haken oder "Abgehakte entfernen" darf spaeter noch einmal kommen und muss dann auch wirken.
+const LEGT_AN = /^(?!log|weather|passkeys)[a-z-]+(\/lists)?(\/\d+\/items)?$/;
+const ohneAntwort = new Map();
+const neueKennung = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+function kennungFuer(vorgang) {
+  for (const [k, v] of ohneAntwort) if (v.bis < Date.now()) ohneAntwort.delete(k);
+  return ohneAntwort.get(vorgang)?.kennung || neueKennung();
+}
+// Diese Wege duerfen laenger dauern: Backup, Importe, Einrichten, Dateien.
+const SCHREIB_FRIST = 30000;
+const DAUERT = /^(backup|setup|import|files|cleanup|me\/export|emergency|recovery|safe|contacts\/import|settings\/vacations)/;
+
+// "daten" ist ein Objekt oder eine Datei (Blob). Bei zaehem Netz ist nach einer Frist Schluss.
+async function api(methode, pfad, daten, kopf = {}, frist = methode === 'GET' ? offline.frist : DAUERT.test(pfad) ? 0 : SCHREIB_FRIST) {
   const roh = daten instanceof Blob;
+  const vorgang = methode === 'GET' || roh ? null : `${methode} ${pfad} ${JSON.stringify(daten || {})}`;
+  const kennung = vorgang && kennungFuer(vorgang);
   const ohneNetz = () => {
     keineVerbindung();
-    return Object.assign(new Error(methode === 'GET' ? 'Prüfe deine Internetverbindung und versuche es noch einmal.' : 'Keine Verbindung. Deine Änderung wurde nicht gespeichert.'), { keineVerbindung: true });
+    if (vorgang && methode === 'POST' && LEGT_AN.test(pfad)) ohneAntwort.set(vorgang, { kennung, bis: Date.now() + 9 * 60000 });
+    return Object.assign(new Error(methode === 'GET' ? 'Prüfe deine Internetverbindung und versuche es noch einmal.' : 'Keine Antwort vom Server. Versuche es noch einmal, doppelt wird dabei nichts gespeichert.'), { keineVerbindung: true });
   };
   let antwort;
   let inhalt;
   try {
     antwort = await fetch(`/api/${pfad}`, {
       method: methode,
-      headers: methode === 'GET' ? kopf : { 'Content-Type': roh ? daten.type : 'application/json', ...kopf },
+      headers: methode === 'GET' ? kopf : { 'Content-Type': roh ? daten.type : 'application/json', ...(kennung && { 'X-Vorgang': kennung }), ...kopf },
       body: methode === 'GET' ? undefined : roh ? daten : JSON.stringify(daten || {}),
       signal: frist ? AbortSignal.timeout(frist) : undefined,
     });
@@ -91,6 +108,7 @@ async function api(methode, pfad, daten, kopf = {}, frist = methode === 'GET' ? 
   // NGINX antwortet so, wenn die App selbst gerade nicht laeuft. Erfolg ohne JSON kommt z. B. von einer Hotspot-Anmeldeseite.
   if ([502, 503, 504].includes(antwort.status) || (antwort.ok && !inhalt)) throw ohneNetz();
   inhalt ||= {};
+  if (vorgang) ohneAntwort.delete(vorgang);
   wiederOnline();
   if (antwort.status === 401 && zustand.me) {
     trenne();
@@ -145,8 +163,13 @@ function formular(inhalt, knoepfe, absenden) {
       fehler.textContent = '';
       const knopf = form.querySelector('[type=submit]');
       knopf.disabled = true;
-      try { await absenden(Object.fromEntries(new FormData(form))); }
-      catch (err) { fehler.textContent = err.message; }
+      // Dauert es, sagt die App das. Knoepfe nur mit Symbol behalten es.
+      const vorher = [...knopf.childNodes];
+      const uhren = [setTimeout(() => { if (!knopf.querySelector('svg')) knopf.textContent = knopf.textContent === 'Speichern' ? 'Wird gespeichert …' : 'Einen Moment …'; }, 700),
+        setTimeout(() => { fehler.classList.replace('fehler', 'warnung'); fehler.textContent = 'Die Verbindung ist gerade langsam. Bitte warte noch einen Moment.'; }, 8000)];
+      const fertig = () => { uhren.forEach(clearTimeout); fehler.textContent = ''; fehler.classList.replace('warnung', 'fehler'); if (vorher.some((x) => !x.isConnected)) knopf.replaceChildren(...vorher); };
+      try { await absenden(Object.fromEntries(new FormData(form))); fertig(); }
+      catch (err) { fertig(); fehler.textContent = err.message; }
       finally { knopf.disabled = false; }
     },
   }, inhalt, h('div', { class: 'fuss' }, fehler, knoepfe));
@@ -215,7 +238,7 @@ if (window.visualViewport) for (const was of ['resize', 'scroll']) visualViewpor
 function dialog(titel, inhalt, zu = 'Abbrechen', hilfe) {
   const ueberschrift = h('h2', { tabindex: -1, id: 'dialogtitel' }, titel);
   let zumachen = () => d.close();
-  const d = h('dialog', { 'aria-labelledby': 'dialogtitel', onclose: () => d.remove() },
+  const d = h('dialog', { 'aria-labelledby': 'dialogtitel', onclose: () => { if (!bleibtOffen(d)) d.remove(); } },
     h('header', { class: 'kopf' }, hilfe ? mitHilfe(ueberschrift, hilfe) : ueberschrift, h('button', { class: 'knopf text', type: 'button', onclick: () => zumachen() }, zu)),
     h('div', { class: 'stapel' }, offline.an && zu === 'Abbrechen' && h('p', { class: 'meldung warnung' }, 'Du bist offline. Änderungen lassen sich gerade nicht speichern.'), inhalt));
   if (zu === 'Abbrechen') zumachen = bewacheEingaben(d);
@@ -479,6 +502,7 @@ const ladeAlles = () => Promise.all(Object.keys(QUELLEN).map(lade));
 
 let leitung = null;
 let wartezeit = 1000;
+const AUFBAU_FRIST = 8000;
 let wiederUhr;
 function trenne() {
   clearTimeout(wiederUhr);
@@ -490,15 +514,21 @@ function verbinde() {
   trenne();
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live`);
   leitung = ws;
+  // Bleibt der Aufbau haengen, meldet der Browser das minutenlang nicht. Dann von vorn.
+  const haengt = setTimeout(() => { if (ws.readyState === WebSocket.CONNECTING) { ws.onopen = null; ws.close(); ende(); } }, AUFBAU_FRIST);
   ws.onopen = () => {
+    clearTimeout(haengt);
     // Die Verbindung war abgerissen, vielleicht fuer ein Update des Servers.
     if (wartezeit > 1000) sucheVersion();
     wartezeit = 1000;
     if (offline.an) wiederOnline(); else aktualisiere();
   };
-  ws.onmessage = (e) => { const { changed } = JSON.parse(e.data); if (QUELLEN[changed]) lade(changed); if (changed === 'events') lade('packs'); };
-  ws.onclose = () => {
-    if (leitung !== ws) return;
+  ws.onmessage = (e) => { const { changed } = JSON.parse(e.data); if (QUELLEN[changed]) lade(changed); if (changed === 'events') { lade('packs'); lade('shopping'); } };
+  let beendet = false;
+  const ende = () => {
+    clearTimeout(haengt);
+    if (leitung !== ws || beendet) return;
+    beendet = true;
     // Auch ohne Live-Verbindung bleibt die App brauchbar, sie fragt dann regelmaessig nach.
     wiederUhr = setTimeout(async () => {
       if (document.hidden) return;
@@ -508,6 +538,7 @@ function verbinde() {
     }, wartezeit);
     wartezeit = Math.min(wartezeit * 2, 30000);
   };
+  ws.onclose = ende;
 }
 // iOS friert Verbindungen im Hintergrund ein, ohne sie zu schliessen. Daher immer neu aufbauen.
 document.addEventListener('visibilitychange', () => {
@@ -610,6 +641,7 @@ async function starte() {
   if (ziel) history.replaceState(history.state, '', '/');
   if (Object.hasOwn(ANSICHTEN, ziel)) zustand.ansicht = ziel;
   if (/^\d+$/.test(suche.get('packliste') || '')) Object.assign(zustand, { einkaufArt: 'packen', packId: Number(suche.get('packliste')) });
+  if (/^\d+$/.test(suche.get('liste') || '')) Object.assign(zustand, { einkaufArt: null, listeId: Number(suche.get('liste')) });
   if (suche.has('safe')) zustand.ansicht = 'safe';
   const lokal = zustand.me ? null : await lies('stand');
   const gemerkt = lokal && await lies('haken');

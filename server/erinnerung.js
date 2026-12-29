@@ -6,6 +6,7 @@ const { zustaendig, gruppeVon } = require('./todos.js');
 const { alterAm, geburtstagText } = require('./geburtstage.js');
 const { termine, terminText, SPALTEN } = require('./termine.js');
 const { packErinnerung } = require('./packlisten.js');
+const { einkaufErinnerung } = require('./terminlisten.js');
 const { safeErinnerung } = require('./safe.js');
 
 const TAKT_MS = 20000;
@@ -89,7 +90,8 @@ function neueErinnerungen({ db, push }) {
     // Wurde die Person inzwischen zum Kind und der Eintrag ist nur fuer Erwachsene, bleibt es still.
     personen: (w) => db.prepare('SELECT id FROM members WHERE id = ? AND (is_child = 0 OR ? = 0)').all(w.member_id, w.adults_only).map((z) => z.id),
     inhalt: (w, tag, person, jetzt) => ({ title: w.title, body: `Wartung: ${text(w, tag, jetzt)}`, pfad: '/?ansicht=infos' }),
-  }, { vermerk: vermerk('pack_reminders_sent', 'pack_id'), ...packErinnerung({ db, push, betroffene }) }, { vermerk: vermerk('safe_reminders_sent', 'doc_id'), ...safeErinnerung({ db }) }];
+  }, { vermerk: vermerk('pack_reminders_sent', 'pack_id'), ...packErinnerung({ db, push, betroffene }) },
+  { vermerk: vermerk('list_reminders_sent', 'link_id'), ...einkaufErinnerung({ db, betroffene }) }, { vermerk: vermerk('safe_reminders_sent', 'doc_id'), ...safeErinnerung({ db }) }];
   let beschaeftigt = false;
   let uhr;
 

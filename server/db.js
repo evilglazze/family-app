@@ -405,6 +405,23 @@ const MIGRATIONEN = [
    CREATE INDEX contact_files_file ON contact_files(file_id);`,
   // Kontakte auf der Familientafel, je Tafel und voreingestellt aus.
   'ALTER TABLE boards ADD COLUMN show_contacts INTEGER NOT NULL DEFAULT 0;',
+  // Einkaufslisten an Terminen, mit Erinnerung am Vorabend.
+  `CREATE TABLE event_lists (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+     list_id INTEGER NOT NULL REFERENCES shopping_lists(id) ON DELETE CASCADE,
+     remind INTEGER NOT NULL DEFAULT 0,
+     remind_since INTEGER NOT NULL DEFAULT 0,
+     UNIQUE (event_id, list_id)
+   );
+   CREATE INDEX event_lists_list ON event_lists(list_id);
+   CREATE TABLE list_reminders_sent (
+     link_id INTEGER NOT NULL REFERENCES event_lists(id) ON DELETE CASCADE,
+     occurrence TEXT NOT NULL,
+     remind_at INTEGER NOT NULL,
+     member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+     PRIMARY KEY (link_id, occurrence, remind_at, member_id)
+   );`,
 ];
 
 function oeffneDb(home) {

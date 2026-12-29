@@ -411,7 +411,7 @@ function dokumentDialog(dok) {
   const erinnerung = auswahl('Erinnerung', 'remind', SAFE_ERINNERUNGEN, dok?.expires ? dok.remind || '' : '3,1');
   const erinnerungHinweis = h('small', { role: 'status' });
   erinnerung.append(erinnerungHinweis);
-  const bis = feld('Gültig bis (freiwillig)', { name: 'expires', type: 'date', value: dok?.expires || '', onchange: () => stelleEin() });
+  const bis = mitLeeren(feld('Gültig bis (freiwillig)', { name: 'expires', type: 'date', value: dok?.expires || '', onchange: () => stelleEin() }));
   function stelleEin() {
     const tag = bis.querySelector('input').value;
     const monate = erinnerung.querySelector('select').value;
@@ -496,7 +496,7 @@ async function zugangDialog() {
 function passkeyFuerSafe() {
   if (!zustand.me.hasPasskey) return passkeyEinrichten(() => { if (tresor.key) passkeyFuerSafe(); });
   const d = safeDialog(dialog('Safe mit Passkey öffnen', [
-    h('p', { class: 'leise' }, 'Danach öffnest du den Safe mit Face ID, Fingerabdruck oder Gerätecode. Safe-Passwort und Notfallcode gelten weiter.'),
+    h('p', { class: 'leise' }, `Danach öffnest du den Safe mit ${biometrie()}. Safe-Passwort und Notfallcode gelten weiter.`),
     h('p', { class: 'meldung warnung' }, h('b', {}, 'Wer den Code deines Geräts kennt, kann dann auch den Safe öffnen.'), ' Kennen ihn zum Beispiel deine Kinder, bleib besser beim Safe-Passwort.'),
     formular([safeName(), safePasswort('Dein Safe-Passwort')], senden('Mit Passkey einrichten'), async (f) => {
       const roh = await rohSchluessel(f.safe);

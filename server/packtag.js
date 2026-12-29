@@ -47,11 +47,12 @@ function packTage(db) {
 
 // Loest sich ein einzelner Termin aus der Serie, bekommt er eigene Kopien ihrer Packlisten. Vor dem Loesen aufrufen,
 // das Ergebnis danach mit der neuen Kennung. Haken nimmt die Kopie nur mit, wenn gerade fuer diesen Tag gepackt wird.
-function packKopie(db, termin, tag, personId) {
+// "nur" nennt die Listen, die mitkommen, sonst alle: [{ id, remind }].
+function packKopie(db, termin, tag, personId, nur) {
   const { aktuell, istGepackt } = packTage(db);
   const stand = aktuell(termin);
   const ab = stand?.tag === tag ? stand.seit : Infinity;
-  const listen = db.prepare('SELECT * FROM pack_lists WHERE event_id = ?').all(termin.id).map((l) => ({ ...l, teile: db.prepare('SELECT * FROM pack_items WHERE list_id = ? ORDER BY id').all(l.id) }));
+  const listen = db.prepare('SELECT * FROM pack_lists WHERE event_id = ?').all(termin.id).filter((l) => !nur || nur.has(l.id)).map((l) => ({ ...l, remind: nur ? Number(nur.get(l.id)) : l.remind, teile: db.prepare('SELECT * FROM pack_items WHERE list_id = ? ORDER BY id').all(l.id) }));
   return (neueId) => {
     const jetzt = Date.now();
     for (const l of listen) {
@@ -64,4 +65,13 @@ function packKopie(db, termin, tag, personId) {
   };
 }
 
-module.exports = { packTage, packKopie };
+// Einkaufslisten bleiben dieselben, der geloeste Termin bekommt nur die Verknuepfungen.
+function verknuepfungKopie(db, terminId) {
+  const listen = db.prepare('SELECT list_id, remind FROM event_lists WHERE event_id = ? ORDER BY id').all(terminId);
+  return (neueId) => {
+    for (const l of listen) db.prepare('INSERT INTO event_lists (event_id, list_id, remind, remind_since) VALUES (?, ?, ?, ?)').run(neueId, l.list_id, l.remind, Date.now());
+    return listen.length > 0;
+  };
+}
+
+module.exports = { packTage, packKopie, verknuepfungKopie };

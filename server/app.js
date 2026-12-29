@@ -19,6 +19,8 @@ const { importRouten } = require('./import.js');
 const { infoRouten } = require('./infos.js');
 const { neuePasskeys } = require('./passkeys.js');
 const { packRouten } = require('./packlisten.js');
+const { terminlistenRouten } = require('./terminlisten.js');
+const { neueVorgaenge } = require('./vorgang.js');
 const { einrichtRouten } = require('./einrichten.js');
 const { einspielRouten } = require('./einspielen.js');
 const { safeRouten } = require('./safe.js');
@@ -243,6 +245,7 @@ function neueApp({ db, push, live, config, setupCode, ferien, wetter, anhaenge, 
   const routen = {
     ...einkaufRouten({ db, live }),
     ...packRouten({ db, live }),
+    ...terminlistenRouten({ db, live }),
     ...todoRouten({ db, live }),
     ...kategorieRouten({ db, live }),
     ...kalender,
@@ -518,6 +521,7 @@ function neueApp({ db, push, live, config, setupCode, ferien, wetter, anhaenge, 
     } },
   };
 
+  const vorgaenge = neueVorgaenge();
   async function api(req, res, pfad) {
     const mitId = /\/(\d{1,9})(?=\/|$)/.exec(pfad);
     const name = `${req.method} ${mitId ? pfad.replace(mitId[0], '/:id') : pfad}`;
@@ -552,7 +556,10 @@ function neueApp({ db, push, live, config, setupCode, ferien, wetter, anhaenge, 
     if (ctx.sitzung?.verlaengern) ctx.setCookie(ctx.sitzung.token);
     // Uploads liest die Route selbst, erst nach Anmeldung und Herkunftspruefung.
     if (route.datei) ctx.req = req;
-    else ctx.daten = req.method === 'GET' ? {} : await leseJson(req);
+    else {
+      ctx.daten = req.method === 'GET' ? {} : await leseJson(req);
+      if (req.method !== 'GET' && ctx.sitzung) return vorgaenge(ctx.sitzung.sessionId, req.headers['x-vorgang'], `${req.method} ${pfad} ${JSON.stringify(ctx.daten)}`, () => route.lauf(ctx));
+    }
     return route.lauf(ctx);
   }
 

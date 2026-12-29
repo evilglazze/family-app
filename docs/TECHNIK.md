@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.62.1
+**Stand:** Version 0.62.2
 
 ## 1. Überblick
 
@@ -306,7 +306,7 @@ Mitglieder ohne Benutzername können sich nicht anmelden. Ein `admin` kann ihnen
 - **Ablauf:** Das Gerät holt einen Zufallswert, unterschreibt ihn nach Face ID, Fingerabdruck oder Gerätecode, der Server prüft. Der Wert gilt einmal, fünf Minuten, nur für seinen Zweck und beim Bestätigen und Einrichten nur für dieselbe Sitzung. Er liegt im Arbeitsspeicher, ein Neustart macht ihn ungültig.
 - **Geprüft werden:** Art, Herkunft, Hostname, Anwesenheit und Prüfung der Person, Unterschrift (ES256, EdDSA, RS256) und ein nicht sinkender Zähler, falls das Gerät zählt.
 - **Beim Einrichten** schickt die App die unveränderte Antwort des Geräts (`attestationObject`). Schlüssel und Verfahren liest der Server selbst daraus (CBOR, COSE). `getPublicKey()` im Browser benutzt die App nicht, es liefert auf manchen iPhones nichts. Die Bescheinigung selbst wird nicht ausgewertet.
-- **Nur auf diesem Gerät (seit 0.62.1, nur Android):** Schalter beim Einrichten für Handys ohne Google- oder Samsung-Konto, die sonst einen Sicherheitsschlüssel verlangen. Die App fordert dann `residentKey: 'discouraged'` und `authenticatorAttachment: 'platform'`. Solche Passkeys findet das Gerät nicht von selbst, deshalb merkt sich die App ihre Nummern in `localStorage` (`passkeys-hier`, höchstens 10, kein Geheimnis) und nennt sie beim Anmelden. Scheitert das, darf das Gerät beim nächsten Versuch frei suchen. Sind die Websitedaten gelöscht, hilft nur neu einrichten. Ob so ein Passkey `prf` für den Safe kann, hängt vom Gerät ab. Geprüft mit nachgebildetem Gerät in Chrome, auf einem echten Android noch nicht.
+- **Nur auf diesem Gerät (seit 0.62.1, nur Android):** Schalter beim Einrichten für Handys ohne Google- oder Samsung-Konto, die sonst einen Sicherheitsschlüssel verlangen. Die App fordert dann `residentKey: 'discouraged'` und `authenticatorAttachment: 'platform'`. Solche Passkeys findet das Gerät nicht von selbst, deshalb merkt sich die App ihre Nummern in `localStorage` (`passkeys-hier`, höchstens 10, kein Geheimnis) und nennt sie beim Anmelden. Scheitert das, darf das Gerät beim nächsten Versuch frei suchen. Sind die Websitedaten gelöscht, hilft nur neu einrichten. Ob so ein Passkey `prf` für den Safe kann, hängt vom Gerät ab. Auf zwei echten Android-Geräten bestätigt (29.12.2026).
 - **Bindung an die Adresse:** Passkeys gelten für den Hostnamen. Bekommt die App eine andere Subdomain, muss jeder neu einrichten.
 - **Einrichten** nur mit Passwort oder vorhandenem Passkey, höchstens 10 je Person. Eine Bescheinigung des Herstellers verlangt die App nicht.
 - **Statt Passwort:** `bestaetige()` in `server/app.js` nimmt neben `password` auch `passkey`: Backup herunterladen und zurückspielen, Safe löschen. Das Ändern des Passworts verlangt weiter das bisherige.
@@ -379,7 +379,9 @@ Fehler stehen im Serverfenster und in `protokoll/app.log` in einer Zeile mit `[P
 3. Die Geräte laden den Bereich über die normale API neu. So gelten dort immer die Rechte der jeweiligen Person.
 
 - Alle 30 Sekunden prüft der Server jede Verbindung. Tote und abgemeldete werden getrennt.
-- Bricht die Verbindung ab, versucht es die App erneut, mit Abständen von 1 bis 30 Sekunden.
+- Bricht die Verbindung ab, versucht es die App erneut, mit Abständen von 1 bis 30 Sekunden. Hängt der Aufbau länger als 8 Sekunden (`AUFBAU_FRIST`), gilt er als gescheitert (seit 0.62.2).
+- **Nichts doppelt (seit 0.62.2):** Geht nur die Antwort verloren, wiederholt Chrome die Anfrage von selbst, oder jemand speichert noch einmal. Darum schickt die App bei jedem Schreiben außer Dateien `X-Vorgang` mit einer Zufallskennung mit. `server/vorgang.js` merkt sich je Sitzung, Kennung und Inhalt zehn Minuten lang das Ergebnis und führt nichts zweimal aus, auch nicht gleichzeitig. Abgelehntes wird vergessen. Alles steht nur im Arbeitsspeicher, nach einem Neustart des Servers gilt es nicht mehr. Bleibt beim Anlegen die Antwort aus, benutzt die App für genau dieselbe Eingabe neun Minuten lang dieselbe Kennung (`LEGT_AN` in `public/app.js`), bei Änderungen und Haken bewusst nicht. Ohne Anmeldung und auf der Familientafel gilt das nicht.
+- **Zeitgrenze beim Schreiben (seit 0.62.2):** 30 Sekunden, außer bei Backup, Importen, Einrichten, Safe und Dateien (`DAUERT`). Formulare zeigen nach 0,7 Sekunden „Wird gespeichert …“ und nach 8 Sekunden einen Hinweis.
 - Kommt die App aus dem Hintergrund zurück, baut sie die Verbindung neu auf und lädt alles frisch, weil iOS ruhende Verbindungen einfriert.
 - Ohne Verbindung zum Server lassen sich keine Änderungen speichern, außer Haken im Einkauf.
 
@@ -401,7 +403,7 @@ Voraussetzung: https (oder localhost), und die App war auf dem Gerät vorher ein
 - Beim Abmelden und sobald der Server die Sitzung ablehnt, werden sie gelöscht. Ein gesperrtes Gerät ohne Netz zeigt den alten Stand, bis es wieder Verbindung hat.
 - Anhänge und der Bereich „Verwaltung“ gehen nur mit Verbindung.
 
-**Wann gilt die App als offline?** Meldet das Gerät keine Verbindung, sofort. Sonst nach einer gescheiterten Abfrage und zwei gescheiterten Proben, die erste nach 1,5 Sekunden, die zweite 3 Sekunden nach dem Ende der ersten. In den ersten 5 Sekunden nach dem Öffnen oder Zurückholen zählt auch die Meldung des Geräts nur als Anlass für diese Proben, weil sich das WLAN oft erst dann zurückmeldet. Im Hintergrund urteilt die App nicht (seit 0.62.1). Auch 502, 503 und 504 von NGINX zählen dazu, etwa bei einem Neustart der App. Beim Start wartet sie höchstens 4 Sekunden je Abfrage, bevor sie den gespeicherten Stand zeigt. Danach prüft sie in Abständen bis 30 Sekunden von selbst.
+**Wann gilt die App als offline?** Meldet das Gerät keine Verbindung, sofort. Sonst nach einer gescheiterten Abfrage und zwei gescheiterten Proben, die erste nach 1,5 Sekunden, die zweite 3 Sekunden nach dem Ende der ersten. In den ersten 5 Sekunden nach dem Öffnen oder Zurückholen zählt auch die Meldung des Geräts nur als Anlass für diese Proben, weil sich das WLAN oft erst dann zurückmeldet. Im Hintergrund urteilt die App nicht (seit 0.62.1). Solange sie offline und zu sehen ist, fragt sie die erste Minute alle 5 Sekunden nach, danach alle 15 (`probiereWeiter()`, seit 0.62.2). Auch 502, 503 und 504 von NGINX zählen dazu, etwa bei einem Neustart der App. Beim Start wartet sie höchstens 4 Sekunden je Abfrage, bevor sie den gespeicherten Stand zeigt. Danach prüft sie in Abständen bis 30 Sekunden von selbst.
 
 **Einkaufshaken:** Jeder Haken wird zuerst auf dem Gerät gemerkt, dann gesendet. Bei Verbindung gehen die Haken vor dem Neuladen raus. Je Artikel zählt der letzte Zustand auf dem Gerät, er überschreibt einen zwischenzeitlich geänderten auf dem Server. Haken für gelöschte Artikel verfallen.
 
@@ -614,6 +616,8 @@ Bedingungen:
 - „Verwaltung“, „Ich“ und „Safe“ liegen am Handy immer unter „Mehr“, Pinnwand, Infos und Suche nur, wenn man von dort kam (`zustand.ueberMehr`, `kamUeberMehr()`). Danach richten sich Zurück und `zurueckKnopf()`.
 - Der Eintrag muss entstehen, bevor sich die Seite ändert (`merkeWechsel()`): iOS fotografiert die Seite beim Anlegen und zeigt das Bild während der Wischgeste (behoben mit 0.53.1).
 - Formulare in Fenstern mit „Abbrechen“ fragen nach, wenn sich etwas geändert hat. Verglichen wird mit dem Stand vor der ersten Berührung. Passwörter, Suche und Dateiauswahl zählen nicht.
+- Chrome auf Android schließt ein Fenster nach mehrfachem Zurück ohne Berührung dazwischen auch gegen `cancel`. Hat nicht die App geschlossen (`d.close()`) und steht noch etwas darin, öffnet `bleibtOffen()` es samt Rückfrage wieder (seit 0.62.2).
+- `overscroll-behavior-y: contain` am `html` verhindert, dass Ziehen nach unten die App auf Android neu lädt (seit 0.62.2).
 - Ein Fenster lehnt das Schließen ab, indem es das Ereignis `cancel` verhindert, zum Beispiel beim Hochladen eines Backups.
 
 ### Familientafel
@@ -643,6 +647,7 @@ Bedingungen:
 
 ### Darstellung hell und dunkel
 
+- **Schriftgröße (seit 0.62.2):** `<meta name="text-scale" content="scale">` übernimmt ab Chrome 146 die Schriftgröße des Geräts. Schriftgrößen stehen in `rem`, am `html` darf keine eigene stehen.
 - Unter „Ich“ wählt man „Automatisch“, „Hell“ oder „Dunkel“. „Automatisch“ ist Standard und folgt dem Gerät, auch wenn es während der Benutzung umschaltet.
 - Die Wahl liegt auf dem Gerät (`localStorage`, `modus`) und gilt auch vor der Anmeldung.
 - `modus.js` setzt `data-modus` am `html`-Element und die Farbe der Statusleiste. Die dunklen Farben stehen in `app.css` unter `:root[data-modus=dunkel]`, nicht mehr in einer Medienabfrage.
@@ -733,12 +738,22 @@ Bedingungen:
 - „Packen starten“ kopiert die Vorlage ohne Haken, die Vorlage bleibt unverändert. Spätere Änderungen an ihr wirken nicht auf bestehende Listen. „Auch in die Vorlage“ übernimmt einen Eintrag, gleicher Text für dieselbe Person nur einmal.
 - Eine Liste kann an einem Termin hängen, nicht an Geburtstagen. Wird der Termin gelöscht, bleibt die Liste ohne Termin.
 - **Serien (seit 0.35.1):** Die Liste gilt für jeden Termin. Gespeichert wird nur `event_id`, die Spalte `occurrence` ist unbenutzt. Ein Haken zählt nur, wenn er nach dem vorigen Termin gesetzt wurde: ab Mitternacht nach dessen letztem Tag. Folgen Termine so dicht, dass dazwischen kein Vorabend liegt (täglich), schon ab dem Ende des vorigen, spätestens ab 18 Uhr am Vorabend. Entfallene Tage zählen nicht mit. Es läuft kein Aufräumen, die Regel steht in `packTage()` und gilt bei jeder Ausgabe und Erinnerung. Nach dem Ende der Serie bleibt der letzte Termin stehen.
-- Löst sich ein einzelner Termin aus der Serie, bekommt er eigene Kopien der Listen (`packKopie()`). Haken wandern nur mit, wenn gerade für diesen Tag gepackt wird, die Serie beginnt dann offen. Mit `copyPacks: false` entfällt die Kopie, weil die App eine andere Liste zuordnet.
-- **Im Termin zuordnen (seit 0.35.1):** Feld „Packliste“ in Anlage und Bearbeitung, gespeichert erst nach dem Termin. Schlägt das fehl, bleibt der Termin gespeichert und die App meldet es. Eine Liste hängt an höchstens einem Termin und zieht sonst um. Eine neue heißt wie der Termin, bei privaten wie die Vorlage oder „Packliste“, weil alle die Namen der Listen sehen. Wer den Termin nur lesen darf, ordnet mit „Packliste speichern“ zu.
+- Löst sich ein einzelner Termin aus der Serie, bekommt er eigene Kopien der Listen (`packKopie()`). Haken wandern nur mit, wenn gerade für diesen Tag gepackt wird, die Serie beginnt dann offen. `copyPacks` nennt die Listen, die mitkommen (`[{ id, remind }]`). Ältere, noch geöffnete Apps schicken nichts (alle) oder `false` (keine).
+- **Im Termin zuordnen (seit 0.35.1, seit 0.62.2 mehrere):** Feld „Listen“ in Anlage und Bearbeitung für Pack- und Einkaufslisten (`listenFeld()` in `public/packen.js`), gespeichert erst nach dem Termin. Schlägt das fehl, bleibt der Termin gespeichert und die App meldet es. Eine Liste hängt an höchstens einem Termin und zieht sonst um. Eine neue heißt wie der Termin, bei privaten wie die Vorlage oder „Packliste“, weil alle die Namen der Listen sehen. Eine zweite neue Packliste heißt wie ihre Vorlage. Wer den Termin nur lesen darf, ordnet mit „Listen speichern“ zu.
 - **„Alles gepackt!“** hakt nach Rückfrage alle offenen Einträge für alle ab. Die Antwort nennt genau diese Einträge, „Rückgängig“ öffnet nur sie wieder.
 - **Sichtbarkeit:** Wer den Termin nach `sicht()` nicht sehen darf, bekommt weder Titel noch Datum und kann die Verbindung nicht lösen. Die Liste selbst bleibt sichtbar.
 - **Erinnerung:** abschaltbar, am Vorabend um 18 Uhr, nur wenn etwas fehlt und nur an die beim Termin Eingetragenen. Jede Person liest ihre eigenen Sachen. Gemeinsames und die Sachen von allen, die nicht eingetragen sind oder keine Benachrichtigungen haben, stehen bei den eingetragenen Erwachsenen. Die Nachricht nennt den Namen der Liste, nicht den des Termins.
 - Offline nur zum Ansehen. Nicht auf der Familientafel. Die Suche findet Listen, Einträge und Namen von Vorlagen.
+
+### Einkaufslisten am Termin (seit 0.62.2)
+
+- `event_lists` verknüpft Termin und Einkaufsliste, höchstens 20 je Termin. Die Liste wird nie kopiert und darf an mehreren Terminen hängen. Nicht an Geburtstagen.
+- Zuordnen darf, wer den Termin sieht: im Termin unter „Mehr Angaben“, „Listen“ oder in der Liste unter „Bearbeiten“, „An einen Termin hängen“. `PUT /api/events/:id/lists` bekommt nur Änderungen (`add`, `remove`), damit gleichzeitige Zuordnungen anderer erhalten bleiben.
+- `GET /api/shopping` nennt je Liste die Termine, die die Person nach `sicht()` sehen darf, bei Serien den, der gerade dran ist.
+- Serien: gilt für jeden Termin. Löst sich einer heraus, bekommt er dieselben Verknüpfungen (`verknuepfungKopie()`).
+- Wird Termin oder Liste gelöscht, verschwindet nur die Verknüpfung.
+- **Erinnerung:** je Verknüpfung einschaltbar, voreingestellt aus. Am Vorabend um 18 Uhr an alle beim Termin Eingetragenen, wenn mindestens ein Artikel offen ist. Nennt die Liste, nicht den Termin. Hängt dieselbe Liste an zwei Terminen am selben Tag, kommt eine Nachricht.
+- Familientafel: Am Termin stehen nur Namen von Listen mit `on_board`.
 
 ### Suche (seit 0.34.0)
 
@@ -828,6 +843,7 @@ Datei `data/family.db`. Im Betrieb kommen `family.db-wal` und `family.db-shm` da
 | `notes`, `note_options`, `note_votes` | Zettel der Pinnwand, Antworten und Stimmen |
 | `note_files` | Zuordnung der Dateien zu Zetteln |
 | `contact_files` | Zuordnung der Dateien zu Kontakten |
+| `event_lists`, `list_reminders_sent` | Einkaufslisten an Terminen mit Schalter für die Erinnerung, verschickte Erinnerungen |
 | `contacts`, `clothing_sizes`, `upkeep` | Kontakte, Kleidergrößen, Wartung |
 | `passkeys` | Je Passkey Person, Kennung, öffentlicher Schlüssel, Verfahren, Zählerstand, Name, zuletzt benutzt |
 | `safe_passkeys` | Safe-Schlüssel, verpackt für einen Passkey. Verschwindet mit dem Passkey |
@@ -985,7 +1001,8 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `GET /api/members` | angemeldet | Mitglieder lesen |
 | `POST /api/members`, `PUT` und `DELETE /api/members/:id` | `admin` | Mitglieder verwalten |
 | `POST /api/push/subscribe`, `/unsubscribe`, `/test` | angemeldet | Benachrichtigungen dieses Geräts |
-| `GET /api/shopping` | angemeldet | Alle Einkaufslisten mit Artikeln |
+| `GET /api/shopping` | angemeldet | Alle Einkaufslisten mit Artikeln und den sichtbaren Terminen |
+| `PUT /api/events/:id/lists` | wer den Termin sieht | Einkaufslisten zuordnen und lösen: `add: [{ id, remind }]`, `remove: [id]` |
 | `POST /api/shopping/lists`, `PUT /api/shopping/lists/:id` | angemeldet | Liste anlegen, umbenennen |
 | `DELETE /api/shopping/lists/:id` | `admin` | Liste samt Artikeln löschen |
 | `POST /api/shopping/lists/:id/items`, `/clear` | angemeldet | Artikel anlegen, abgehakte entfernen |
@@ -1062,12 +1079,14 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 - Praktisch erprobt: Betrieb unter Windows Server mit Autostart, Verwaltung, NAS-Kopie, Updates und verschlüsselten Instanzen, Zustellung auf iPhones.
 - Nur in der Testumgebung geprüft: Umzug, Löschen und Zurückholen einer Instanz, Wiederherstellen vom NAS, Einrichten aus einem Backup.
 - Helfer unter Windows: Einrichten, eigene Konten, NAS-Kopie und Neustart des Rechners sind erprobt. Rücknahme bei Fehlern und Aufräumen nach dem Löschen nur in der Testumgebung geprüft.
-- Noch ungeprüft: Start unter macOS, Betrieb und Zustellung auf einem echten Android-Gerät.
+- Android: mit 0.62.1 auf Galaxy S23 Ultra und Pixel 7 Pro (Android 17, Chrome 159) geprüft. Im Ruhezustand hält Android Nachrichten zurück, bis Chrome vom Akkusparen ausgenommen ist. Die Navigationsleiste von Android bleibt im Dunkelmodus hell, Chrome nimmt dafür die feste Farbe aus dem Manifest. Der Passkey „Nur auf diesem Gerät speichern“ ist auf beiden Geräten bestätigt.
+- Noch ungeprüft: Start unter macOS.
 
 ## 12. Änderungen
 
 | Version | Inhalt |
 |---|---|
+| 0.62.2 | Mehrere Pack- und Einkaufslisten je Termin, Erinnerung am Vorabend auch für Einkaufslisten. Nichts wird mehr doppelt gespeichert, wenn die Antwort verloren geht. Rückmeldung bei langsamer Verbindung, Zeitgrenze für Schreiben und Live-Aufbau, schneller wieder online. Android: Eingaben bleiben nach mehrfachem Zurück, Ziehen lädt nicht neu, Datum lässt sich leeren, Schriftgröße des Handys gilt, klarere Meldungen bei Passkeys. Datenbankstand 29 |
 | 0.62.1 | Monat wischen auch in der breiten Ansicht. Behoben: Beim Zurückholen der App erschien der Offline-Hinweis zu früh. Android: Passkey „Nur auf diesem Gerät speichern“ ohne Google- oder Samsung-Konto. Datenbank unverändert |
 | 0.62.0 | Ausführliche Vorhersage beim Antippen des Wetters. Rund 150 Sprüche passend zu Tag, Wetter, Schule und Terminen. Familientafel: Monate wischen, Umschalter bleiben an ihrem Platz. Datenbank unverändert |
 | 0.61.0 | Familientafel: „Route anzeigen“ öffnet ein Fenster mit der Google-Karte, wenn eine Startadresse eingetragen ist. Neue Seite `karte.html` mit eigener Content-Security-Policy. Datenbank unverändert |

@@ -50,7 +50,7 @@ async function legeAn({ db, hash, als, tafel }) {
   const fahrt = await termin(JULIA, { title: 'Klassenfahrt Nordsee', start: t(3), end: t(6), members: [LENA], category: kat.Schule, color: 'ozean', note: 'Abfahrt 7:30 Uhr am Busbahnhof.', files: [briefId] });
   await termin(MARKUS, { title: 'Auto in die Werkstatt', start: t(2), startTime: '08:00', endTime: '08:45', members: [MARKUS], place: 'Werkstatt Bergmann' });
   await termin(LENA, { title: 'Kino mit Mia', start: t(1), startTime: '18:00', endTime: '20:15', place: 'Kino am Markt', remind: 'm60' });
-  await termin(JULIA, { title: 'Essen bei Familie Aydin', start: naechster(6, 7), startTime: '16:00', members: [JULIA, MARKUS, LENA, BEN], note: 'Wir bringen Salat mit.' });
+  const essen = await termin(JULIA, { title: 'Essen bei Familie Aydin', start: naechster(6, 7), startTime: '16:00', members: [JULIA, MARKUS, LENA, BEN], note: 'Wir bringen Salat mit.' });
   await termin(JULIA, { title: 'Kinderarzt U-Untersuchung', start: t(12), startTime: '09:20', members: [BEN], pickupMember: MARKUS, category: kat.Arzttermin });
   await termin(JULIA, { title: 'Wochenende am See', start: naechster(5, 19), end: plusTage(naechster(5, 19), 2), members: [JULIA, MARKUS, LENA, BEN], color: 'tanne' });
   await termin(MARKUS, { title: 'Teamtreffen', start: t(15), startTime: '15:00', members: [MARKUS] });
@@ -93,6 +93,9 @@ async function legeAn({ db, hash, als, tafel }) {
   const { id: tasche } = await als(LENA, 'POST', 'packs', { name: 'Klassenfahrt', template: false, from: vorlage, event: { id: fahrt.id }, remind: true });
   const teile = (await als(LENA, 'GET', 'packs')).packs.find((p) => p.id === tasche).items;
   for (const i of teile.slice(0, 3)) await als(LENA, 'PUT', `packs/items/${i.id}/done`, { done: true });
+
+  // Einkaufslisten am Termin
+  await als(JULIA, 'PUT', `events/${essen.id}/lists`, { add: [{ id: lists[0].id, remind: true }], remove: [] });
 
   // Pinnwand
   const zettel = (wer, d) => als(wer, 'POST', 'notes', { pinned: false, expires: null, files: [], notify: false, ...d });

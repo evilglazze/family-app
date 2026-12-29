@@ -112,7 +112,7 @@ function todoDialog(t) {
       feld('Aufgabe', { name: 'title', required: true, maxlength: 120, autocomplete: 'off', autofocus: !t, value: t?.title || '' }),
       h('div', { class: 'zwei' },
         h('label', { class: 'feld' }, datumName, due), h('label', { class: 'feld' }, feldName('Uhrzeit'), dueTime),
-        h('small', {}, w ? 'Ein anderes Datum startet die Wiederholung dort neu.' : 'Die Uhrzeit kann leer bleiben, ohne Wiederholung auch das Datum.')),
+        h('small', {}, w ? 'Ein anderes Datum startet die Wiederholung dort neu.' : 'Die Uhrzeit kann leer bleiben, ohne Wiederholung auch das Datum.')), datumLeeren(due),
       wiederholung.feld, wiederholung.mehr, personenFeld, wechselFeld, erinnerung.felder,
       h('label', { class: 'feld' }, feldName('Notiz'), h('textarea', { name: 'note', rows: 3, maxlength: 1000 }, t?.note || '')),
     ], senden('Speichern'), async (f) => {

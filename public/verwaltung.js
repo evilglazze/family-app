@@ -449,8 +449,8 @@ function bearbeite(m) {
   const anmeldung = schalterzeile({ name: 'login', checked: m ? Boolean(m.username) : true, onchange: () => stelleEin() }, 'Kann sich anmelden', 'Eigenes Konto für Handy oder PC');
   const schalter = anmeldung.querySelector('input');
   const namensfeld = feld('Name', { name: 'name', required: true, maxlength: 40, autocomplete: 'off', autofocus: !m, value: m?.name || '' });
-  const geburtstag = feld('Geburtsdatum', { name: 'birthDate', type: 'date', min: '1900-01-01', max: alsTag(new Date()), value: m?.birthDate || '' },
-    'Kann leer bleiben. Sonst steht der Geburtstag mit Alter für alle im Kalender.');
+  const geburtstag = mitLeeren(feld('Geburtsdatum', { name: 'birthDate', type: 'date', min: '1900-01-01', max: alsTag(new Date()), value: m?.birthDate || '' },
+    'Kann leer bleiben. Sonst steht der Geburtstag mit Alter für alle im Kalender.'));
   const stelleEin = () => {
     zugang.hidden = !schalter.checked;
     benutzer.querySelector('input').required = schalter.checked;

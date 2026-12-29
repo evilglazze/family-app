@@ -26,7 +26,7 @@ test('Hilfe: jedes Fragezeichen fuehrt zu einem Abschnitt, jede Seite hat eins',
 test('Hilfe: genannte Schaltflaechen gibt es wirklich', () => {
   const app = fs.readdirSync(PUBLIC).filter((n) => n.endsWith('.js') && n !== 'hilfe.js').map(lies).join('\n');
   // Begriffe aus dem Handy oder aus dem Alltag, nicht aus der App
-  const fremd = ['Teilen', 'Zum Home-Bildschirm', 'Als Web-App öffnen', '⋮', 'App installieren', 'Zum Startbildschirm hinzufügen', '⋯', 'Nicht stören', 'Raum 5', 'wiederherstellen', 'Individuell', '+2'];
+  const fremd = ['Teilen', 'Zum Home-Bildschirm', 'Als Web-App öffnen', '⋮', 'App installieren', 'Zum Startbildschirm hinzufügen', '⋯', 'Nicht stören', 'Raum 5', 'wiederherstellen', 'Individuell', '+2', 'Apps', 'Chrome', 'Akku', 'Nicht eingeschränkt'];
   for (const [id, , ...inhalt] of abschnitte) for (const [, wort] of text([...inhalt]).matchAll(/„([^“]+)“/g)) assert.ok(fremd.includes(wort) || app.includes(wort), `${id}: „${wort}“ steht nirgends in der App`);
 });
 

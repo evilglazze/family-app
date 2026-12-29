@@ -47,7 +47,7 @@ function wiederholungWahl(w, datum, beiAenderung) {
   const mehr = h('div', { class: 'stapel' },
     h('label', { class: 'feld' }, feldName('Abstand'), h('span', { class: 'abstand' }, h('span', {}, 'Alle'), abstand, abstandText)),
     wochenFeld,
-    h('label', { class: 'feld' }, feldName('Endet am'), bis, h('small', {}, 'Leer lassen für „ohne Ende“.')));
+    mitLeeren(h('label', { class: 'feld' }, feldName('Endet am'), bis, h('small', {}, 'Leer lassen für „ohne Ende“.')), 'Ohne Ende'));
   return {
     feld, mehr, serie: () => serie,
     werte: () => (serie ? { unit: serie, every: Number(abstand.value), days: serie === 'week' ? tage : [], until: bis.value } : null),
@@ -99,6 +99,18 @@ function liegtZurueck(code, due, dueTime, eigenTag, eigenZeit) {
   else z = code === 'm1440' ? zeit(plusTage(due, -1), dueTime) : new Date(zeit(due, dueTime) - Number(code.slice(1)) * 60000);
   return z < Date.now() - 60000;
 }
+
+// Die Datumsauswahl von Android kennt kein Leeren. Darum steht dort ein eigener Knopf, solange das Feld leer sein darf.
+function datumLeeren(eingabe, text = 'Datum entfernen') {
+  if (!istAndroid) return null;
+  const knopf = h('button', { class: 'knopf text datumleeren', type: 'button', onclick: () => { eingabe.value = ''; eingabe.dispatchEvent(new Event('input', { bubbles: true })); eingabe.dispatchEvent(new Event('change', { bubbles: true })); } }, text);
+  const stelleEin = () => { knopf.hidden = !eingabe.value || eingabe.required; };
+  for (const art of ['input', 'change']) eingabe.addEventListener(art, () => setTimeout(stelleEin));
+  new MutationObserver(stelleEin).observe(eingabe, { attributes: true, attributeFilter: ['required'] });
+  stelleEin();
+  return knopf;
+}
+const mitLeeren = (el, text) => { const knopf = datumLeeren(el.querySelector('input'), text); return knopf ? h('div', { class: 'gruppe' }, el, knopf) : el; };
 
 // Felder fuer eine Erinnerung. "t" liefert remind, repeat, due und seriesDue des bisherigen Eintrags.
 // "standard" nennt die Vorgabe mit und ohne Uhrzeit, wenn die bisherige nicht mehr passt.

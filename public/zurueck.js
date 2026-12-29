@@ -83,12 +83,26 @@ new MutationObserver(gleicheVerlaufAn).observe(document.body, { childList: true 
 const eingabenVon = (d) => JSON.stringify([[...d.querySelectorAll('form :is(input, select, textarea)')].filter((x) => !['password', 'search', 'file'].includes(x.type))
   .map((x) => [x.name, x.type, ['checkbox', 'radio'].includes(x.type) ? x.checked : x.value]), [...d.querySelectorAll('.anhang')].map((x) => x.textContent), [...d.querySelectorAll('.reihenfolge li')].map((x) => x.textContent)]);
 // Verglichen wird mit dem Stand vor der ersten Beruehrung, denn manches Feld fuellt sich erst nach dem Oeffnen.
+// Chrome auf Android schliesst ein Fenster nach mehrfachem Zurueck auch ohne zu fragen ("cancel" laesst sich dann nicht verhindern).
+// Hat nicht die App selbst geschlossen und steht noch etwas darin, geht es deshalb wieder auf.
+const bleibtOffen = (d) => Boolean(d.wiederAuf?.());
 function bewacheEingaben(d) {
   let anfang = null;
+  let selbst = false;
+  let offeneFrage = null;
+  const schliesse = d.close.bind(d);
+  d.close = (...x) => { selbst = true; schliesse(...x); };
   for (const art of ['pointerdown', 'keydown', 'beforeinput', 'change']) d.addEventListener(art, () => { anfang ??= eingabenVon(d); }, { capture: true });
   const geaendert = () => anfang !== null && Boolean(d.querySelector('form')) && eingabenVon(d) !== anfang;
+  d.wiederAuf = () => {
+    if (selbst || !geaendert()) return false;
+    offeneFrage?.close();
+    d.showModal();
+    frage();
+    return true;
+  };
   const frage = () => {
-    const f = dialog('Eingaben verwerfen?', [h('p', {}, 'Was du hier geändert hast, ist noch nicht gespeichert.'),
+    const f = offeneFrage = dialog('Eingaben verwerfen?', [h('p', {}, 'Was du hier geändert hast, ist noch nicht gespeichert.'),
       h('button', { class: 'knopf haupt breit', type: 'button', autofocus: true, onclick: () => f.close() }, 'Weiter bearbeiten'),
       h('button', { class: 'knopf gefahr breit', type: 'button', onclick: () => { f.close(); d.close(); } }, 'Verwerfen')], 'Schließen');
   };

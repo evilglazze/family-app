@@ -82,7 +82,8 @@
 /* ---------- Grundlage ---------- */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* Nach unten ziehen laedt die App auf Android sonst neu, samt allem, was gerade eingegeben wird. */
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.375rem Inter, system-ui, -apple-system, "Segoe UI", sans-serif; hyphens: auto; overflow-wrap: break-word; }
 /* Als App auf dem Home-Bildschirm reicht die Seite bis unter Uhrzeit und Kamera. Beim Blaettern soll dort nichts durchscheinen. */
 body::before { content: ''; position: fixed; z-index: 1; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
@@ -592,6 +593,10 @@ button.wochenkopf { min-height: 2.75rem; border: 1px solid var(--line-strong); b
 .webname { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .anhaenge { display: flex; flex-direction: column; gap: .5rem; }
 .anhang { display: flex; align-items: center; }
+/* Pack- und Einkaufslisten im Termin */
+.terminlisten > li > .schalterzeile { padding: .25rem 1rem .5rem; min-height: 2.75rem; font-weight: 400; }
+.terminlisten > li + li { border-top: 1px solid var(--line); }
+.terminlisten small { display: block; }
 .anhang + .anhang { border-top: 1px solid var(--line); }
 .anhang .liste { flex: 1; min-width: 0; }
 .anhang + .anhang > .liste { border-top: 0; }

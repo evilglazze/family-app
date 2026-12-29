@@ -8,6 +8,7 @@ async function passkeyAufruf(art, optionen) {
   try { return await navigator.credentials[art]({ publicKey: optionen }); } catch (err) {
     if (err.name === 'InvalidStateError') throw new Error('Auf diesem Gerät gibt es schon einen Passkey für dich.');
     if (err.name === 'NotAllowedError' || err.name === 'AbortError') throw new Error('Abgebrochen oder nicht erkannt. Es wurde nichts geändert.');
+    if (['NotReadableError', 'TimeoutError', 'UnknownError', 'OperationError'].includes(err.name)) throw new Error('Das Gerät hat nicht rechtzeitig geantwortet. Es wurde nichts geändert, versuche es noch einmal.');
     throw new Error(`Dieses Gerät kann hier keinen Passkey benutzen (${err.name}).`);
   }
 }
@@ -18,6 +19,9 @@ const passkeyIds = (ids) => ids.map((id) => ({ type: 'public-key', id: bytes(id)
 const lokalePasskeys = () => { try { const l = JSON.parse(localStorage.getItem('passkeys-hier')); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; } catch { return []; } };
 const merkePasskeys = (liste) => { try { if (liste.length) localStorage.setItem('passkeys-hier', JSON.stringify(liste.slice(-10))); else localStorage.removeItem('passkeys-hier'); } catch { /* dann ohne */ } };
 let ohneListe = false; // nach einem Fehlschlag darf das Geraet beim naechsten Mal selbst suchen
+
+// Android kennt kein Face ID.
+const biometrie = () => (istAndroid ? 'Fingerabdruck, Gesicht oder Gerätecode' : 'Face ID, Fingerabdruck oder Gerätecode');
 
 // Laesst das Geraet unterschreiben. "login" oder "confirm".
 async function unterschreibe(zweck) {
@@ -52,7 +56,7 @@ function passkeyAnmeldung() {
     knopf.disabled = true;
     try { await anmeldenMitPasskey(); await starte(); bieteEinfuehrungAn(); } catch (err) { fehler.textContent = err.message; } finally { knopf.disabled = false; }
   } }, symbol('schloss'), 'Mit Passkey anmelden');
-  return h('div', { class: 'gruppe' }, knopf, h('small', {}, 'Mit Face ID, Fingerabdruck oder Gerätecode.'), fehler);
+  return h('div', { class: 'gruppe' }, knopf, h('small', {}, `Mit ${biometrie()}.`), fehler);
 }
 
 // Feld fuer das eigene Passwort. Wer einen Passkey hat, kann stattdessen damit bestaetigen.
@@ -91,7 +95,7 @@ function passkeyEinrichten(danach) {
   // Ohne Google- oder Samsung-Konto bietet Android sonst nur einen Sicherheitsschluessel ueber NFC oder USB an.
   const nurHier = istAndroid && h('div', { class: 'karte zugang' }, schalterzeile({ name: 'local' }, 'Nur auf diesem Gerät speichern', 'Einschalten, wenn das Handy nach einem Sicherheitsschlüssel fragt. Geht ohne Google- oder Samsung-Konto. Auf einem neuen Handy richtest du den Passkey neu ein.'));
   const d = dialog('Passkey einrichten', formular([
-    h('p', { class: 'leise' }, 'Danach meldest du dich mit Face ID, Fingerabdruck oder Gerätecode an. Dein Passwort gilt weiter.'),
+    h('p', { class: 'leise' }, `Danach meldest du dich mit ${biometrie()} an. Dein Passwort gilt weiter.`),
     h('p', { class: 'meldung warnung' }, 'Wer den Code deines Geräts kennt, kommt damit auch in dein Konto.'), passwort, nurHier,
   ].filter(Boolean), senden('Passkey einrichten'), async (f) => {
     const { challenge, ids, user } = await api('POST', 'passkeys/options', { purpose: 'register', ...passwort.nimm() });
@@ -116,7 +120,7 @@ function bereichPasskeys() {
   const datum = (ms) => vollesDatum(alsTag(new Date(ms)));
   async function zeichne() {
     let liste;
-    try { liste = (await api('GET', 'passkeys')).passkeys; } catch (err) { return ersetze(inhalt, h('p', { class: 'leise' }, err.message)); }
+    try { liste = (await api('GET', 'passkeys')).passkeys; } catch (err) { return ersetze(inhalt, h('p', { class: 'leise' }, err.message), h('button', { class: 'knopf breit', type: 'button', onclick: () => { ersetze(inhalt, h('p', { class: 'leise' }, 'Wird geladen …')); zeichne(); } }, 'Noch einmal versuchen')); }
     zustand.me.hasPasskey = liste.length > 0;
     if (liste.length) zustand.passkeys = true;
     const loesche = async (p) => {
@@ -128,7 +132,7 @@ function bereichPasskeys() {
       liste.length > 0 ? h('ul', { class: 'zeilen' }, liste.map((p) => h('li', { class: 'anhang' },
         h('div', { class: 'liste' }, symbol('schloss'), h('span', { class: 'eintrag' }, h('b', {}, p.name), h('small', {}, p.lastUsed ? `Zuletzt benutzt: ${datum(p.lastUsed)}` : `Eingerichtet: ${datum(p.createdAt)}`))),
         h('button', { class: 'mehr', type: 'button', 'aria-label': `Passkey ${p.name} löschen`, onclick: () => loesche(p) }, symbol('weg')))))
-        : h('p', {}, 'Melde dich mit Face ID, Fingerabdruck oder Gerätecode an, ohne dein Passwort zu tippen.'),
+        : h('p', {}, `Melde dich mit ${biometrie()} an, ohne dein Passwort zu tippen.`),
       kannPasskey() ? h('button', { class: 'knopf breit', type: 'button', id: 'passkey-neu', onclick: () => passkeyEinrichten(zeichne) }, 'Passkey einrichten')
         : h('p', { class: 'leise' }, 'Auf diesem Gerät oder ohne HTTPS geht das nicht.'));
   }

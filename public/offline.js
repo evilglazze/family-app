@@ -22,6 +22,7 @@ function vergiss() {
   offline.vorrat = null;
   offline.stand = 0;
   offline.haken.clear();
+  ohneAntwort.clear();
   return speicher(() => caches.delete(SPEICHER));
 }
 
@@ -122,10 +123,22 @@ function geheOffline() {
   pruefUhr = null;
   if (offline.an || !zustand.me) return;
   offline.an = true;
+  probiereWeiter(5000);
   zeichneOffline();
   zustand.neuZeichnen();
   lade('events');
   lade('timetable');
+}
+
+// Solange die App zu sehen und offline ist, fragt sie selbst nach: die erste Minute alle 5 Sekunden, danach alle 15.
+let probeUhr = null;
+function probiereWeiter(ms, seit = Date.now()) {
+  clearTimeout(probeUhr);
+  probeUhr = setTimeout(async () => {
+    if (!offline.an) return;
+    if (!document.hidden && navigator.onLine && await erreichbar() && zustand.me && leitung?.readyState !== WebSocket.OPEN) verbinde();
+    if (offline.an) probiereWeiter(Date.now() - seit < 60000 ? 5000 : 15000, seit);
+  }, ms);
 }
 
 // Ein kurzer Aussetzer soll noch keinen Hinweis ausloesen. Nach dem Aufwachen meldet sich das WLAN oft erst nach ein paar

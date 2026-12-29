@@ -396,7 +396,7 @@ function tafelTerminDetail({ id, start }) {
     ? [angabe('Geburtstag', langerTag(e.start)), angabe('Notiz', e.note)]
     : [angabe('Beginn', zeit(e.start, e.startTime)), (e.end !== e.start || e.endTime) && angabe('Ende', zeit(e.end, e.endTime)),
       e.repeat && angabe('Wiederholung', satz([wiederholungText(e.repeat)])), angabe('Ort', e.place), tafelRoute(e.place), wetterAngabe(e), angabe('Für', namen(e.members)), angabe('Abholen', abholText(e)),
-      angabe('Kategorie', e.category), angabe('Notiz', e.note), e.files > 0 && h('p', { class: 'leise' }, e.files === 1 ? 'Dazu gibt es einen Anhang. Du findest ihn in der App.' : `Dazu gibt es ${e.files} Anhänge. Du findest sie in der App.`)]));
+      angabe('Kategorie', e.category), e.lists?.length > 0 && angabe(e.lists.length === 1 ? 'Einkaufsliste' : 'Einkaufslisten', e.lists.map((l) => l.name).join(', ')), angabe('Notiz', e.note), e.files > 0 && h('p', { class: 'leise' }, e.files === 1 ? 'Dazu gibt es einen Anhang. Du findest ihn in der App.' : `Dazu gibt es ${e.files} Anhänge. Du findest sie in der App.`)]));
 }
 function tafelAufgabeDetail({ id }) {
   tafelDetail(() => { const t = tafel.daten.todos.find((x) => x.id === id); return t && { t, leute: zustand.members }; }, ({ t }) => t.title, ({ t }) => [

@@ -4,6 +4,8 @@
 // Aufbau eines Abschnitts: [Kennung, Titel, ...Inhalt]. Text ist ein Absatz, eine Liste eine Aufzaehlung
 // (Eintraege als Text oder [Stichwort, Text]), { schritte: [...] } eine nummerierte Anleitung.
 
+// Wird vor app.js geladen, darum hier selbst nachgesehen.
+const HILFE_ANDROID = /Android/.test(globalThis.navigator?.userAgent || '');
 const HILFE = [
   ['Erste Schritte', [
     ['h-anmelden', 'Anmelden',
@@ -18,8 +20,8 @@ const HILFE = [
       [['Verschlüsselte Backups', 'Gehen genauso. Hast du das Passwort von damals nicht mehr, hilft „Stattdessen Notfallcode benutzen“.'],
         ['Die anderen', 'Melden sich mit ihrem bisherigen Passwort neu an und schalten die Benachrichtigungen wieder ein. Eine Familientafel verbindest du neu. Passkeys gelten weiter, wenn die Adresse der App gleich bleibt.'],
         ['Bitte bedenken', 'Es geht nur, solange die neue App leer ist. Was nach dem Backup eingetragen wurde, fehlt. Stoppe die alte App, sonst kommen Erinnerungen doppelt.']]],
-    ['h-passkey', 'Mit Face ID oder Fingerabdruck anmelden',
-      'Dafür richtest du einen Passkey ein. Das ist ein Schlüssel, den dein Gerät verwahrt und erst nach Face ID, Fingerabdruck oder Gerätecode benutzt. Dein Gesicht oder Fingerabdruck verlässt das Gerät nie.',
+    ['h-passkey', HILFE_ANDROID ? 'Mit Fingerabdruck oder Gesicht anmelden' : 'Mit Face ID oder Fingerabdruck anmelden',
+      `Dafür richtest du einen Passkey ein. Das ist ein Schlüssel, den dein Gerät verwahrt und erst nach ${HILFE_ANDROID ? 'Fingerabdruck, Gesicht' : 'Face ID, Fingerabdruck'} oder Gerätecode benutzt. Dein Gesicht oder Fingerabdruck verlässt das Gerät nie.`,
       [['Einrichten', 'Unter „Ich“, „Passkeys“ auf „Passkey einrichten“ tippen und einmal dein Passwort eingeben.'],
         ['Anmelden', 'Unter der Anmeldung auf „Mit Passkey anmelden“ tippen. Dein Passwort gilt weiter. Steht dort „Die App ist gesperrt“, geht es zuerst nur mit Passwort.'],
         ['Statt Passwort', 'Fragt die App zur Bestätigung nach deinem Passwort, geht meist auch „Statt Passwort: Passkey benutzen“, zum Beispiel bei Backups, „Meine Daten herunterladen“ und beim Löschen des Safes.'],
@@ -71,6 +73,7 @@ const HILFE = [
       'Ohne Verbindung zeigt die App den letzten Stand und oben einen Hinweis. Du kannst alles ansehen, aber nichts ändern.',
       [['Ausnahme Einkauf', 'Artikel lassen sich auch ohne Verbindung abhaken. Die Haken werden nachgereicht, sobald du wieder verbunden bist.'],
         ['Was fehlt', 'Fotos, PDF und die Verwaltung gehen nur mit Verbindung.'],
+        ['Langsame Verbindung', 'Dauert das Speichern, sagt dir die App Bescheid. Kommt keine Antwort, tippe noch einmal auf „Speichern“, doppelt wird dabei nichts angelegt.'],
         ['Damit es klappt', 'Die App muss auf dem Gerät vorher einmal einige Sekunden mit Verbindung offen gewesen sein.']]],
   ]],
   ['Kalender', [
@@ -88,7 +91,7 @@ const HILFE = [
       'Tippe auf „Neu“. Zum Ändern tippst du den Termin an und dann auf „Bearbeiten“.',
       [['Für wen?', 'Alle Ausgewählten sehen den Termin, werden erinnert und bekommen eine Nachricht, wenn du sie neu einträgst.'],
         ['Ganztägig', 'Ohne Uhrzeit. Ein Termin kann auch über mehrere Tage gehen.'],
-        ['Mehr Angaben', 'Darunter stehen Kategorie, Ort, Erinnerung, Wiederholung, Notiz, Anhänge, Abholen, Packliste, Privat und Farbe. Was schon eingetragen ist, siehst du auch zugeklappt.'],
+        ['Mehr Angaben', 'Darunter stehen Kategorie, Ort, Erinnerung, Wiederholung, Notiz, Anhänge, Abholen, Listen, Privat und Farbe. Was schon eingetragen ist, siehst du auch zugeklappt.'],
         ['Farbe', '„Automatisch“ nimmt die Farbe der Person, bei mehreren die gemeinsame Farbe. Beide lassen sich in der Verwaltung ändern, die Termine wechseln dann mit. Oder du wählst eine eigene Farbe oder „Keine Farbe“. Alle sehen dieselbe.'],
         ['Ort', 'Mit „Route anzeigen“ öffnest du die Navigation.'],
         ['Wer holt ab?', 'Ein Familienmitglied oder jemand anderes, zum Beispiel Oma. Wer abholt, sieht den Termin und wird erinnert.'],
@@ -138,6 +141,8 @@ const HILFE = [
       [['Eintragen', 'Artikel und, wenn du magst, eine Menge. Enter fügt ihn hinzu.'],
         ['Abhaken', 'Der Artikel wandert nach „Im Wagen“. Das geht auch ohne Empfang im Laden.'],
         ['Aufräumen', '„Abgehakte entfernen“ leert den Wagen.'],
+        ['Am Termin', 'Hänge Einkaufslisten an einen Termin, zum Beispiel an den Grillabend: beim Termin unter „Mehr Angaben“, „Listen“ oder in der Liste unter „Bearbeiten“, „An einen Termin hängen“. Es bleibt dieselbe Liste, sie kann an mehreren Terminen hängen.'],
+        ['Erinnerung', 'Schaltest du am Termin „Am Vorabend erinnern“ ein, bekommen die Eingetragenen um 18 Uhr eine Nachricht, wenn auf der Liste noch etwas offen ist.'],
         ['Auf dem Tablet', 'Gibt es eine Familientafel, zeigst du die Liste dort mit „Bearbeiten“, „Auf der Familientafel zeigen“.'],
         ['Liste löschen', 'Das kann nur, wer die Familie verwaltet.']]],
     ['h-packlisten', 'Packlisten',
@@ -145,10 +150,10 @@ const HILFE = [
       [['Wer packt was?', 'Wähle neben dem Feld eine Person. „Gemeinsam“ gilt für Sachen, die nur einmal mitmüssen. „Alle einzeln“ legt den Eintrag für jede Person an.'],
         ['Vorlagen', 'Für alles, was ihr immer wieder braucht. „Packen starten“ macht daraus eine neue Liste, die Vorlage bleibt, wie sie ist. Vorlagen ändern nur Erwachsene.'],
         ['Etwas vergessen?', 'Trag es in die Liste ein und tippe auf „Auch in die Vorlage“, dann steht es beim nächsten Mal gleich drin.'],
-        ['Am Termin', 'Beim Termin wählst du unter „Mehr Angaben“, „Packliste“ eine vorhandene Liste oder legst eine neue an, leer oder aus einer Vorlage. Am Termin steht dann, wie viel gepackt ist. Darfst du einen Termin nur ansehen, wählst du die Packliste direkt dort.'],
+        ['Am Termin', 'Beim Termin fügst du unter „Mehr Angaben“, „Listen“ beliebig viele Packlisten hinzu, vorhandene oder neue, leer oder aus einer Vorlage. Am Termin steht dann, wie viel gepackt ist. Darfst du einen Termin nur ansehen, geht das direkt dort. Eine Packliste hängt immer nur an einem Termin.'],
         ['Termine, die sich wiederholen', 'Eine Liste gilt für jeden Termin, zum Beispiel für den Schwimmkurs. Die Haken gelten bis zum nächsten: Am Tag danach ist alles wieder offen. Änderst du nur einen einzelnen Termin, bekommt er eine eigene Kopie der Liste.'],
         ['Alles gepackt!', 'Hakt nach einer Rückfrage alles ab, was noch offen ist, und zwar für alle.'],
-        ['Erinnerung', 'Fehlt am Vorabend um 18 Uhr noch etwas, bekommen die Eingetragenen eine Nachricht. Gemeinsames und die Sachen von allen ohne Benachrichtigungen stehen bei den Erwachsenen.'],
+        ['Erinnerung', 'Fehlt am Vorabend um 18 Uhr noch etwas, bekommen die Eingetragenen eine Nachricht. Am Termin schaltest du das je Liste ein oder aus. Gemeinsames und die Sachen von allen ohne Benachrichtigungen stehen bei den Erwachsenen.'],
         ['Ohne Internet', 'Du kannst die Listen ansehen, aber nicht abhaken.']]],
   ]],
   ['Familie', [
@@ -179,7 +184,7 @@ const HILFE = [
       [['Einrichten', 'Das macht, wer die Familie verwaltet. Der Safe bekommt ein eigenes Passwort und einen Notfallcode, den die App nur einmal zeigt. Lege ihn auf Papier zu euren Unterlagen.'],
         ['Jemanden einladen', 'Safe öffnen, „Zugang verwalten“, „Einladen“. Der Code gilt 24 Stunden und einmal. Kinder können keinen Zugang bekommen.'],
         ['Gültig bis', 'Freiwillig, zum Beispiel für den Reisepass. Alle mit Zugang werden 3 Monate und 1 Monat vorher um 8 Uhr erinnert, wenn du es so einstellst. Die Nachricht nennt das Dokument nicht. Der Server kennt nur das Datum.'],
-        ['Mit Face ID öffnen', 'Safe öffnen, „Künftig mit Passkey öffnen“ antippen und einmal dein Safe-Passwort eingeben. Ausschalten kannst du es unter „Zugang verwalten“. Achtung: Wer den Code deines Geräts kennt, kann dann auch den Safe öffnen. Nicht jedes Gerät kann das, das Safe-Passwort geht immer.'],
+        [HILFE_ANDROID ? 'Mit Fingerabdruck öffnen' : 'Mit Face ID öffnen', 'Safe öffnen, „Künftig mit Passkey öffnen“ antippen und einmal dein Safe-Passwort eingeben. Ausschalten kannst du es unter „Zugang verwalten“. Achtung: Wer den Code deines Geräts kennt, kann dann auch den Safe öffnen. Nicht jedes Gerät kann das, das Safe-Passwort geht immer.'],
         ['Schließen', 'Von selbst nach 3 Minuten ohne Tippen, nach 1 Minute im Hintergrund und wenn die App neu lädt. Was du gerade eingibst und noch nicht gespeichert hast, geht dabei verloren.'],
         ['Safe-Passwort vergessen', 'Mit „Mit Notfallcode öffnen“ setzt du ein neues. Die Dokumente bleiben erhalten.'],
         ['Teilen oder sichern', 'Dabei entsteht eine unverschlüsselte Kopie außerhalb des Safes.'],
@@ -204,11 +209,12 @@ const HILFE = [
       'Schließt du ein Formular mit neuen Eingaben, fragt die App nach. „Weiter bearbeiten“ behält alles, „Verwerfen“ schließt ohne zu speichern.'],
     ['h-benachrichtigungen', 'Benachrichtigungen',
       'Du schaltest sie auf jedem Gerät einmal unter „Ich“ ein. Auf iPhone und iPad muss die App dafür auf dem Home-Bildschirm liegen und von dort geöffnet sein.',
-      [['Was kommt an?', 'Erinnerungen an Termine, Aufgaben, Wartung und Geburtstage, neue oder verschobene Termine, bei denen du eingetragen bist, und Zettel mit „Alle benachrichtigen“. Dazu am Vorabend, was auf einer Packliste noch fehlt, und wenn ein Dokument im Safe bald abläuft.'],
+      [['Was kommt an?', 'Erinnerungen an Termine, Aufgaben, Wartung und Geburtstage, neue oder verschobene Termine, bei denen du eingetragen bist, und Zettel mit „Alle benachrichtigen“. Dazu am Vorabend, was auf einer Pack- oder Einkaufsliste zu einem Termin noch fehlt, und wenn ein Dokument im Safe bald abläuft.'],
         ['Wenn du die Familie verwaltest', 'Erfährst du auch, wenn das Backup oder die Kopie auf dem NAS nicht klappt und wenn jemand ein Backup zurückgespielt hat.'],
         ['Testen', '„In 10 Sekunden testen“ gibt dir Zeit, das Handy zu sperren.']],
       'Es kommt nichts an?',
-      { schritte: ['Prüfe unter „Ich“, ob „Auf diesem Gerät eingeschaltet“ steht.', 'Prüfe in den Einstellungen des Handys die Mitteilungen der App.', 'Schalte „Nicht stören“ oder den Fokus aus.', 'Schalte die Benachrichtigungen unter „Ich“ einmal aus und wieder ein.'] }],
+      { schritte: ['Prüfe unter „Ich“, ob „Auf diesem Gerät eingeschaltet“ steht.', 'Prüfe in den Einstellungen des Handys die Mitteilungen der App.', 'Schalte „Nicht stören“ oder den Fokus aus.', 'Schalte die Benachrichtigungen unter „Ich“ einmal aus und wieder ein.'] },
+      [['Android: kommt zu spät', 'Liegt das Handy länger still, hält Android Nachrichten zurück. Nimm Chrome davon aus: in den Einstellungen des Handys unter „Apps“, „Chrome“, „Akku“ die Option „Nicht eingeschränkt“ wählen. Die Bezeichnungen sind je nach Handy etwas anders.']]],
   ]],
   ['Familientafel', [
     ['h-tafel', 'Tablet als Familientafel',

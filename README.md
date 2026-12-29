@@ -17,7 +17,7 @@ Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
 ## Was sie kann
 
 - **Kalender** mit Serien, Erinnerungen, Anhängen, „Wer holt ab?“, Geburtstagen, Feiertagen und Schulferien. Private Termine sehen nur die Eingetragenen. Einzelne Termine lassen sich als Kalenderdatei an Menschen ohne die App schicken.
-- **Listen:** Einkauf (abhaken geht auch ohne Empfang) und Packlisten mit Vorlagen
+- **Listen:** Einkauf (abhaken geht auch ohne Empfang) und Packlisten mit Vorlagen, auch direkt am Termin
 - **Aufgaben**, die sich wiederholen und reihum wechseln
 - **Stundenpläne** mit Vertretung, Ausfall und „Mitbringen“
 - **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter mit Vorhersage, Suche

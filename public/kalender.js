@@ -333,7 +333,7 @@ function terminKarte(e, tag) {
     : [e.category !== 0 && kategorieName(e.category), allein && e.private ? 'Nur für dich' : leute.map((m) => m.name).join(', '), e.private && !allein && 'Privat', e.place, abholText(e)]);
   return h('button', { class: `termin${farbe ? '' : ' neutral'}`, 'data-farbe': farbe, type: 'button', id: `termin-${e.id}-${e.start}`, onclick: () => terminAnsicht(e, tag) },
     h('span', { class: 'zeit' }, oben, unten && h('small', {}, unten)),
-    h('span', { class: 'eintrag' }, h('b', {}, e.title), h('small', {}, zeile), packText(e) && h('small', {}, packText(e)), wetterZeile(e, tag)),
+    h('span', { class: 'eintrag' }, h('b', {}, e.title), h('small', {}, zeile), listenText(e) && h('small', {}, listenText(e)), wetterZeile(e, tag)),
     e.files.length > 0 && h('span', { class: 'klammer', role: 'img', 'aria-label': e.files.length === 1 ? '1 Anhang' : `${e.files.length} Anhänge` }, symbol('klammer')),
     leute.length > (e.color ? 0 : 1) && h('span', { class: 'personen' }, (leute.length > 3 ? leute.slice(0, 2) : leute).map(kreis), leute.length > 3 && h('span', { class: 'weitere' }, `+${leute.length - 2}`)));
 }
@@ -356,7 +356,6 @@ function terminAnsicht(e, tag = e.start) {
   const mehrtaegig = e.end !== e.start;
   const zeit = (tag, uhr) => [langerTag(tag), uhr && `${uhr} Uhr`].filter(Boolean).join(', ');
   const uhr = !e.startTime ? 'Ganztägig' : `${e.endTime && e.endTime !== e.startTime ? `${e.startTime} bis ${e.endTime}` : e.startTime} Uhr`;
-  const packs = packsAm(e);
   d = dialog(e.title, [
     h('div', { class: 'wann' }, h('b', {}, mehrtaegig ? `${zeit(e.start, e.startTime)} bis` : langerTag(e.start)), mehrtaegig ? h('b', {}, zeit(e.end, e.endTime)) : h('span', {}, uhr),
       e.repeat && h('small', {}, satz([wiederholungText(e.repeat)]))),
@@ -365,9 +364,8 @@ function terminAnsicht(e, tag = e.start) {
     angabe('Abholen', abholText(e)), angabe('Notiz', e.note),
     e.files.length > 0 && h('div', { class: 'anhaenge' }, h('p', { class: 'name' }, 'Anhänge'), h('ul', { class: 'zeilen' }, e.files.map((f) => anhangZeile(f)))),
     e.remind && angabe('Erinnerung', e.remind === 'm0' ? 'Zu Beginn' : erinnerungText({ remind: e.remind, repeat: e.repeat, due: e.start, seriesDue: e.start })),
-    // Wer nicht aendern darf, ordnet die Packliste hier zu, alle anderen ueber "Bearbeiten".
-    !e.canEdit ? packBlock(e, () => d.close()) : packs.length > 0 && h('div', { class: 'anhaenge' }, h('p', { class: 'name' }, 'Packliste'), h('ul', { class: 'zeilen' }, packs.map((p) =>
-      h('li', {}, h('button', { class: 'liste', type: 'button', onclick: () => { d.close(); oeffnePack(p.id); } }, h('span', { class: 'eintrag' }, h('b', {}, `„${p.name}“ öffnen`), p.event.date === e.start && h('small', {}, packStand(p))), symbol('rechts')))))),
+    // Wer nicht aendern darf, ordnet Listen hier zu, alle anderen ueber "Bearbeiten".
+    e.canEdit ? listenBlock(e, () => d.close()) : listenZuordnen(e, () => d.close()),
     h('button', { class: 'knopf breit', type: 'button', id: 'termin-teilen', onclick: () => teilenDialog(e) }, symbol('teilen'), 'Termin teilen'),
     !e.canEdit && h('p', { class: 'meldung' }, 'Diesen Termin kannst du ansehen, aber nicht ändern.'), fuss(terminDialog),
   ].filter(Boolean), 'Schließen', 'h-sichtbar');
@@ -508,11 +506,7 @@ function terminDialog(e, vorgabe = {}) {
   const umfangFeld = serieVorher && h('fieldset', {}, h('legend', {}, 'Änderung gilt für'),
     h('div', { class: 'auswahl' }, waehle('radio', 'scope', [['one', 'Nur diesen Termin'], ['all', 'Alle Termine']], (x) => x === umfang, (x) => { umfang = x; stelleEin(); })));
 
-  const packliste = packFeld(e, { titel: () => (privat.an() ? '' : titel.querySelector('input').value.trim()), beiWahl: () => stelleEin(), verlasse: () => {
-    if (stand() !== unveraendert && !confirm('Änderungen an diesem Termin verwerfen?')) return false;
-    d.close();
-    return true;
-  } });
+  const listen = listenFeld(e, { titel: () => (privat.an() ? '' : titel.querySelector('input').value.trim()), beiWahl: () => stelleEin() });
 
   function stelleEin() {
     const nurEiner = serieVorher && umfang === 'one';
@@ -526,7 +520,7 @@ function terminDialog(e, vorgabe = {}) {
     wiederholung.stelleEin(nurEiner);
     const alle = [...new Set([...gruppe, ...(Number(abholer) ? [Number(abholer)] : [])])];
     erinnerung.stelleEin({ tag: start.value, zeit: ganztag.checked ? '' : startTime.value, serie: nurEiner ? '' : wiederholung.serie(), gruppe: alle });
-    packliste?.stelleEin({ serie: Boolean(wiederholung.serie()), nurEiner });
+    listen?.stelleEin({ serie: Boolean(wiederholung.serie()), nurEiner });
     hinweis.textContent = zustand.me.role === 'child' && (!e || e.createdBy === zustand.me.id) ? 'Deine Eltern können deine Termine auch sehen.' : '';
     warnung.textContent = !gruppe.length ? 'Wähle aus, für wen der Termin ist.' : sichtWarnung(alle, privat.an(), 'Termin');
     mehr.erneuere();
@@ -539,12 +533,12 @@ function terminDialog(e, vorgabe = {}) {
     h('label', { class: 'feld' }, feldName('Kategorie'), kategorie), ort, routeKnopf(ort.querySelector('input')), wetterAngabe(e),
     erinnerungFeld, erinnerungEigen, erinnerungHinweis, wiederholung.feld, wiederholung.mehr,
     h('label', { class: 'feld' }, feldName('Notiz'), notiz), anhaenge.feld,
-    h('label', { class: 'feld' }, feldName('Wer holt ab?'), abholWahl), abholName, packliste?.feld, privat.feld, farbe.feld,
+    h('label', { class: 'feld' }, feldName('Wer holt ab?'), abholWahl), abholName, listen?.feld, privat.feld, farbe.feld,
   ], () => {
     const wahl = erinnerungFeld.querySelector('select');
     return [Number(kategorie.value) !== 0 && kategorieName(Number(kategorie.value)), ort.querySelector('input').value.trim() && 'Ort',
       wahl.value && `Erinnerung ${wahl.selectedOptions[0].textContent}`, wiederholung.serie() && 'Wiederholung', notiz.value.trim() && 'Notiz',
-      anhaenge.feld.querySelector('.anhang') && 'Anhänge', abholer && 'Abholen', packliste?.feld.querySelector('select').value && 'Packliste',
+      anhaenge.feld.querySelector('.anhang') && 'Anhänge', abholer && 'Abholen', listen?.anzahl() > 0 && 'Listen',
       privat.an() && 'Privat', farbe.wert() && 'Farbe'];
   });
 
@@ -580,16 +574,18 @@ function terminDialog(e, vorgabe = {}) {
       const { id } = await api(e ? 'PUT' : 'POST', e ? `events/${e.id}` : 'events', {
         files, title: f.title, category: Number(f.category), start: f.start, startTime: ganztag.checked ? '' : f.startTime, end: f.end, endTime: ganztag.checked ? '' : f.endTime,
         members: gruppe, pickupMember: Number(abholer) || null, pickupText: abholer === 'text' ? f.pickupText : '', place: f.place, note: f.note, private: privat.an(), hideOnBoard: privat.ausgeblendet(), color: farbe.wert(),
-        repeat: wiederholung.werte(), ...erinnerung.werte(), ...(e && { scope: umfang, occurrence: e.start }), ...(nurEiner && packliste?.geaendert() && { copyPacks: false }),
+        repeat: wiederholung.werte(), ...erinnerung.werte(), ...(e && { scope: umfang, occurrence: e.start }), ...(nurEiner && listen && { copyPacks: listen.kopien() }),
       });
-      // Der Termin ist gespeichert. Klappt die Packliste nicht, darf der Dialog ihn nicht ein zweites Mal anlegen.
-      try { await packliste?.speichere(id, nurEiner); } catch (err) { melde(`Termin gespeichert, Packliste nicht: ${err.message}`); }
+      // Der Termin ist gespeichert. Klappen die Listen nicht, darf der Dialog ihn nicht ein zweites Mal anlegen.
+      let problem = '';
+      try { await listen?.speichere(id, nurEiner); } catch (err) { problem = `Der Termin ist gespeichert, die Listen nicht: ${err.message}`; }
       d.close();
       // Ein Filter soll den gerade gespeicherten Termin nicht verstecken.
       if (zustand.nurKategorie !== Number(f.category)) zustand.nurKategorie = null;
       if (![...gruppe, Number(abholer)].includes(zustand.nurPerson)) zustand.nurPerson = null;
       zeigeTag(f.start);
-      await Promise.all([lade('events'), lade('packs')]);
+      await Promise.all([lade('events'), ladeListen()]);
+      if (problem) melde(problem);
     }),
     e && !serieVorher && loeschen('Termin löschen', 'all', `„${e.title}“ löschen?`),
     serieVorher && h('div', {},
@@ -597,6 +593,4 @@ function terminDialog(e, vorgabe = {}) {
       loeschen('Alle Termine löschen', 'all', `„${e.title}“ mit allen Wiederholungen löschen, auch den vergangenen?`)),
   ].filter(Boolean), undefined, 'h-termin');
   d.addEventListener('close', anhaenge.raeumeAuf);
-  const stand = () => JSON.stringify([[...new FormData(d.querySelector('form'))].filter(([, w]) => typeof w === 'string'), gruppe, d.querySelectorAll('.anhang').length]);
-  const unveraendert = stand();
 }

@@ -9,7 +9,7 @@ const { CHIFFRAT } = require('./safe.js');
 const { ZONE, icalText, utc, falte, wann, regelText } = require('./termindatei.js');
 
 // Was nie hinausgeht: Passwoerter, Schluessel, Anmeldungen, Geraete, Safe und reine Technik.
-const TABELLEN = ['members', 'event_categories', 'events', 'event_members', 'event_exceptions', 'event_files', 'todos', 'todo_assignees', 'todo_completions', 'shopping_lists', 'shopping_items', 'pack_lists', 'pack_items',
+const TABELLEN = ['members', 'event_categories', 'events', 'event_members', 'event_exceptions', 'event_files', 'event_lists', 'todos', 'todo_assignees', 'todo_completions', 'shopping_lists', 'shopping_items', 'pack_lists', 'pack_items',
   'notes', 'note_options', 'note_votes', 'note_files', 'contacts', 'contact_files', 'clothing_sizes', 'upkeep', 'timetables', 'timetable_periods', 'timetable_lessons', 'lesson_changes', 'files'];
 const GEHEIM = ['password', 'key_wrap', 'stored', 'import_uid'];
 
@@ -56,7 +56,7 @@ function nurFuer(db, a, ich) {
   const dateien = new Set([...a.event_files, ...a.note_files].map((z) => z.file_id));
   behalte('files', (f) => dateien.has(f.id));
   a.members = a.members.map((m) => (m.id === ich.id ? m : { id: m.id, name: m.name }));
-  delete a.shopping_lists; delete a.shopping_items; delete a.contacts; delete a.contact_files; // gemeinsam, nicht persoenlich
+  delete a.event_lists; delete a.shopping_lists; delete a.shopping_items; delete a.contacts; delete a.contact_files; // gemeinsam, nicht persoenlich
   a.passkeys = db.prepare('SELECT name, created_at, last_used FROM passkeys WHERE member_id = ? ORDER BY id').all(ich.id).map((z) => ({ ...z }));
   a.devices = db.prepare('SELECT s.expires_at, EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_id = s.id) AS notifications FROM sessions s WHERE s.member_id = ? AND s.expires_at > ? ORDER BY s.id').all(ich.id, Date.now()).map((z) => ({ ...z }));
 }
@@ -119,10 +119,10 @@ function uebersicht(d, titel, einleitung, pfade) {
   const rolle = (m) => (m.role ? (m.role === 'admin' ? 'Verwaltet die Familie' : m.is_child ? 'Kind' : 'Erwachsen') : '');
   const teile = [
     tabelle('Mitglieder', ['Name', 'Rolle', 'Benutzername', 'Geboren'], d.members.map((m) => [m.name, rolle(m), m.username, tagText(m.birth_date)])),
-    tabelle('Termine', ['Datum', 'Uhrzeit', 'Titel', 'Ort', 'Eingetragen', 'Wer holt ab', 'Wiederholung', 'Kategorie', 'Privat', 'Notiz', 'Anhänge'], [...d.events].sort(nach('start_date', 'start_time')).map((e) => [
+    tabelle('Termine', ['Datum', 'Uhrzeit', 'Titel', 'Ort', 'Eingetragen', 'Wer holt ab', 'Wiederholung', 'Kategorie', 'Privat', 'Listen', 'Notiz', 'Anhänge'], [...d.events].sort(nach('start_date', 'start_time')).map((e) => [
       e.birth_year !== null ? (e.birth_year === 0 ? tagText(e.start_date).slice(0, 6) : tagText(e.start_date)) : tagText(e.start_date) + (e.end_date > e.start_date ? ` bis ${tagText(e.end_date)}` : ''),
       e.start_time ? e.start_time + (e.end_time ? ` bis ${e.end_time}` : '') : '', e.birth_year !== null ? `Geburtstag von ${e.title}` : e.title, e.place, namen(von('event_members', 'event_id', e.id)),
-      e.pickup_member ? person.get(e.pickup_member) : e.pickup_text, wiederholt(e), kategorie.get(e.category_id), e.private ? 'ja' : '', e.note, links(von('event_files', 'event_id', e.id))])),
+      e.pickup_member ? person.get(e.pickup_member) : e.pickup_text, wiederholt(e), kategorie.get(e.category_id), e.private ? 'ja' : '', [...von('pack_lists', 'event_id', e.id), ...von('event_lists', 'event_id', e.id).map((l) => d.shopping_lists.find((x) => x.id === l.list_id))].filter(Boolean).map((l) => l.name).join(', '), e.note, links(von('event_files', 'event_id', e.id))])),
     tabelle('Aufgaben', ['Aufgabe', 'Fällig', 'Uhrzeit', 'Zuständig', 'Wiederholung', 'Erledigt', 'Notiz'], [...d.todos].sort(nach('due_date', 'due_time')).map((t) => [t.title, tagText(t.due_date), t.due_time, namen(von('todo_assignees', 'todo_id', t.id)), wiederholt(t),
       [t.done_at && `${zeitText(t.done_at)} ${person.get(t.done_by) || ''}`, ...von('todo_completions', 'todo_id', t.id).map((c) => `${tagText(c.occurrence)} ${person.get(c.done_by) || ''}`)].filter(Boolean).join('\n'), t.note])),
     ...(d.shopping_lists || []).map((l) => tabelle(`Einkaufsliste ${l.name}`, ['Artikel', 'Menge', 'Im Wagen'], von('shopping_items', 'list_id', l.id).map((i) => [i.text, i.amount, i.done_at ? 'ja' : '']))),

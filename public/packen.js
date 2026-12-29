@@ -213,61 +213,112 @@ function packDialog(p, vorgabe = {}) {
 }
 
 // ---------- Am Termin ----------
-// Bei einer Serie gilt die Liste fuer jeden Termin, die Haken nur fuer den, der gerade dran ist (p.event.date).
+// Bei einer Serie gilt eine Liste fuer jeden Termin. Haken auf Packlisten zaehlen nur fuer den, der gerade dran ist (p.event.date).
+// Einkaufslisten sind dieselben wie unter "Listen" und duerfen an mehreren Terminen haengen.
 const packsAm = (e) => (e.birthday ? [] : (zustand.packs || []).filter((p) => p.event?.id === e.id));
+const einkaufAm = (e) => (e.birthday ? [] : (zustand.lists || []).filter((l) => l.events?.some((x) => x.id === e.id)));
 const packStandAm = (p, e) => (p.event.date === e.start ? packStand(p) : p.name);
-const packText = (e) => (e.repeat && e.end < alsTag(new Date()) ? '' : packsAm(e).map((p) => `Packliste: ${packStandAm(p, e)}`).join(' · '));
+const einkaufStand = (l) => { const n = l.items.filter((i) => !i.done).length; return n ? `Noch ${n} Artikel` : l.items.length ? 'Alles im Wagen' : 'Leer'; };
+const listenText = (e) => (e.repeat && e.end < alsTag(new Date()) ? '' : [...packsAm(e).map((p) => `Packliste: ${packStandAm(p, e)}`), ...einkaufAm(e).map((l) => `Einkauf: ${l.name}`)].join(' · '));
+const oeffneEinkauf = (id) => { Object.assign(zustand, { ansicht: 'einkauf', einkaufArt: null }); oeffneListe(id); };
 
-// Packliste direkt im Termin zuordnen. "e" fehlt bei einem neuen Termin. "verlasse" schliesst den Dialog
-// und liefert false, wenn man doch bleiben will. "titel" liefert den Namen fuer eine neue Liste.
-function packFeld(e, { verlasse, titel, beiWahl = () => {} }) {
-  const bisher = e ? packsAm(e) : [];
-  if (e && !e.repeat && !bisher.length && e.end < alsTag(new Date())) return null;
-  const anfang = bisher.length > 1 ? 'mehrere' : bisher.length ? `liste-${bisher[0].id}` : '';
-  const option = ([wert, text]) => h('option', { value: wert, selected: wert === anfang }, text);
-  const gruppe = (label, werte) => werte.length > 0 && h('optgroup', { label }, werte.map(option));
-  const wahl = h('select', { name: 'pack', 'aria-label': 'Packliste', onchange: () => beiWahl() }, [
-    option(['', 'Keine']), bisher.length > 1 && option(['mehrere', `${bisher.length} Packlisten`]),
-    gruppe('Neu anlegen', [...vorlagen().map((v) => [`vorlage-${v.id}`, `Neu aus Vorlage: ${v.name}`]), ['leer', 'Neue, leere Packliste']]),
-    gruppe('Vorhandene', packListen().sort((a, b) => b.id - a.id).map((p) => [`liste-${p.id}`, p.event && p.event.id !== e?.id ? `${p.name}, ${tagText(p.event.date)}` : p.name])),
-  ]);
-  const hinweis = h('small', { role: 'status' });
-  const nummer = (art) => (wahl.value.startsWith(`${art}-`) ? Number(wahl.value.slice(art.length + 1)) : null);
-  const geaendert = () => wahl.value !== anfang;
-  const weg = (aktion) => () => { if (verlasse()) aktion(); };
-  function stelleEin({ serie = false, nurEiner = false } = {}) {
-    const liste = zustand.packs.find((p) => p.id === nummer('liste'));
-    const gilt = nurEiner ? (geaendert() ? 'Gilt nur für diesen Termin.' : 'Beim Speichern bekommt dieser Termin eine eigene Kopie der Packliste.') : serie && 'Gilt für jeden Termin der Serie. Am Tag danach sind die Haken wieder offen.';
-    hinweis.textContent = !wahl.value ? (!geaendert() ? '' : nurEiner ? 'Dieser Termin bekommt keine Packliste, die anderen behalten ihre.' : 'Die Packliste bleibt unter „Listen“ erhalten.')
-      : [geaendert() && liste?.event && `Hängt gerade an „${liste.event.title}“ und zieht hierher um.`, gilt || (geaendert() && 'Fehlt am Vorabend noch etwas, werden die Eingetragenen erinnert.')].filter(Boolean).join(' ');
-    hinweis.hidden = !hinweis.textContent;
-  }
-  // Nach dem Speichern des Termins. Ein geloester Einzeltermin laesst die Listen der Serie in Ruhe.
-  async function speichere(id, nurEiner) {
-    if (!geaendert()) return;
-    const ziel = nummer('liste');
-    if (!nurEiner) for (const p of bisher) if (p.id !== ziel) await api('PUT', `packs/${p.id}`, { name: p.name, event: null });
-    if (ziel) await api('PUT', `packs/${ziel}`, { name: zustand.packs.find((p) => p.id === ziel).name, event: { id }, remind: true });
-    else if (wahl.value) {
-      const vorlage = nummer('vorlage');
-      const name = titel() || vorlagen().find((v) => v.id === vorlage)?.name || 'Packliste';
-      const neu = await api('POST', 'packs', { name: name.slice(0, 40).trim(), template: false, from: vorlage, event: { id }, remind: true });
-      melde('Packliste angelegt.', () => oeffnePack(neu.id), 'Öffnen');
-    }
-  }
-  const feld = h('div', { class: 'feld' }, feldName('Packliste'), wahl, hinweis,
-    bisher.length > 0 && h('ul', { class: 'zeilen' }, bisher.map((p) => h('li', {}, h('button', { class: 'liste', type: 'button', onclick: weg(() => oeffnePack(p.id)) }, h('span', { class: 'eintrag' }, h('b', {}, `„${p.name}“ öffnen`), p.event.date === e.start && h('small', {}, packStand(p))), symbol('rechts'))))));
-  stelleEin({ serie: Boolean(e?.repeat) });
-  return { feld, stelleEin, speichere, geaendert };
+// Alle Listen eines Termins zum Oeffnen.
+function listenBlock(e, schliesse) {
+  const zeile = (name, zusatz, ziel) => h('li', {}, h('button', { class: 'liste', type: 'button', onclick: () => { schliesse(); ziel(); } }, h('span', { class: 'eintrag' }, h('b', {}, `„${name}“ öffnen`), h('small', {}, zusatz)), symbol('rechts')));
+  const zeilen = [...packsAm(e).map((p) => zeile(p.name, satz(['Packliste', p.event.date === e.start && packStand(p)]), () => oeffnePack(p.id))),
+    ...einkaufAm(e).map((l) => zeile(l.name, satz(['Einkaufsliste', einkaufStand(l)]), () => oeffneEinkauf(l.id)))];
+  return zeilen.length > 0 && h('div', { class: 'anhaenge' }, h('p', { class: 'name' }, 'Listen'), h('ul', { class: 'zeilen' }, zeilen));
 }
 
-// Fuer Termine, die man nur lesen darf: Die Packliste ordnen trotzdem alle zu.
-function packBlock(e, schliesse) {
-  const f = packFeld(e, { verlasse: () => { schliesse(); return true; }, titel: () => (e.private ? '' : e.title), beiWahl: () => { f.stelleEin({ serie: Boolean(e.repeat) }); knopf.hidden = !f.geaendert(); } });
+// Pack- und Einkaufslisten im Termin zuordnen, beliebig viele. "e" fehlt bei einem neuen Termin.
+// "titel" liefert den Namen fuer neue Listen.
+function listenFeld(e, { titel, beiWahl = () => {} }) {
+  const alte = e ? [...packsAm(e).map((p) => ({ art: 'pack', id: p.id, name: p.name, remind: p.remind, warRemind: p.remind, war: true })),
+    ...einkaufAm(e).map((l) => { const remind = l.events.find((x) => x.id === e.id).remind; return { art: 'einkauf', id: l.id, name: l.name, remind, warRemind: remind, war: true }; })] : [];
+  if (e && !e.repeat && !alte.length && e.end < alsTag(new Date())) return null;
+  let zeilen = alte.map((z) => ({ ...z }));
+  let lage = { serie: Boolean(e?.repeat), nurEiner: false };
+  const liste = h('ul', { class: 'zeilen terminlisten' });
+  const hinweis = h('small', { role: 'status' });
+  const hat = (art, id) => zeilen.some((z) => z.art === art && z.id === id);
+  const wahl = h('select', { name: 'listeDazu', 'aria-label': 'Liste hinzufügen', onchange: () => {
+    const [art, id] = wahl.value.split('-');
+    const nr = Number(id);
+    const neu = { vorlage: () => ({ art: 'pack', vorlage: nr, name: vorlagen().find((v) => v.id === nr).name, remind: true }), leer: () => ({ art: 'pack', name: 'Neue Packliste', remind: true }),
+      pack: () => ({ art: 'pack', id: nr, name: zustand.packs.find((p) => p.id === nr).name, remind: true }), einkauf: () => ({ art: 'einkauf', id: nr, name: zustand.lists.find((l) => l.id === nr).name, remind: false }),
+      einkaufneu: () => ({ art: 'einkauf', name: 'Neue Einkaufsliste', remind: false }) }[art]?.();
+    if (!neu) return;
+    // Wieder hinzugefuegt, was eben noch da war: Dann gilt der alte Eintrag.
+    zeilen.push((neu.id && alte.find((z) => z.art === neu.art && z.id === neu.id && { ...z })) || neu);
+    zeichne();
+    beiWahl();
+  } });
+  const packFrei = () => packListen().filter((p) => !hat('pack', p.id)).sort((a, b) => b.id - a.id);
+  function zeichne() {
+    const option = ([wert, text]) => h('option', { value: wert }, text);
+    const gruppe = (label, werte) => werte.length > 0 && h('optgroup', { label }, werte.map(option));
+    wahl.replaceChildren(...[option(['', zeilen.length ? 'Weitere hinzufügen …' : 'Hinzufügen …']),
+      gruppe('Einkaufslisten', [...zustand.lists.filter((l) => !hat('einkauf', l.id)).map((l) => [`einkauf-${l.id}`, l.name]), ['einkaufneu', 'Neue Einkaufsliste']]),
+      gruppe('Packliste neu anlegen', [...vorlagen().map((v) => [`vorlage-${v.id}`, `Aus Vorlage: ${v.name}`]), ['leer', 'Neue, leere Packliste']]),
+      gruppe('Vorhandene Packlisten', packFrei().map((p) => [`pack-${p.id}`, p.event && p.event.id !== e?.id ? `${p.name}, ${tagText(p.event.date)}` : p.name]))].filter(Boolean));
+    liste.hidden = !zeilen.length;
+    liste.replaceChildren(...zeilen.map((z) => {
+      const woanders = z.art === 'pack' && z.id && !z.war && zustand.packs.find((p) => p.id === z.id)?.event;
+      const zusatz = [z.art === 'pack' ? 'Packliste' : 'Einkaufsliste', !z.id && (z.vorlage ? 'neu aus der Vorlage' : 'heißt dann wie der Termin'), woanders && `hängt gerade an „${woanders.title}“ und zieht hierher um`].filter(Boolean).join(', ');
+      return h('li', {}, h('div', { class: 'anhang' }, h('div', { class: 'liste' }, h('span', { class: 'eintrag' }, h('b', {}, z.name), h('small', {}, zusatz))),
+        h('button', { class: 'mehr', type: 'button', 'aria-label': `${z.name} vom Termin entfernen`, onclick: () => { zeilen = zeilen.filter((x) => x !== z); zeichne(); wahl.focus(); beiWahl(); } }, symbol('weg'))),
+      schalterzeile({ checked: z.remind, onchange: (ev) => { z.remind = ev.target.checked; beiWahl(); } }, 'Am Vorabend erinnern'));
+    }));
+    stelleEin();
+  }
+  const geaendert = () => zeilen.length !== alte.length || zeilen.some((z) => !z.war || z.remind !== z.warRemind);
+  function stelleEin(neu = {}) {
+    lage = { ...lage, ...neu };
+    const weg = alte.some((z) => !hat(z.art, z.id));
+    hinweis.textContent = [zeilen.some((z) => z.remind) && 'Erinnert wird um 18 Uhr, wenn noch etwas fehlt, und nur wer beim Termin eingetragen ist.',
+      lage.nurEiner ? (zeilen.some((z) => z.art === 'pack') && 'Packlisten bekommt dieser Termin als eigene Kopie.') : lage.serie && zeilen.length > 0 && 'Gilt für jeden Termin der Serie.',
+      weg && (lage.nurEiner ? 'Die anderen Termine behalten ihre Listen.' : 'Entfernte Listen bleiben unter „Listen“ erhalten.')].filter(Boolean).join(' ');
+    hinweis.hidden = !hinweis.textContent;
+  }
+  // Nach dem Speichern des Termins. Ein geloester Einzeltermin hat Kopien der genannten Packlisten schon bekommen (kopien()).
+  async function speichere(id, nurEiner) {
+    // Neue Listen heissen wie der Termin, eine zweite derselben Art wie ihre Vorlage, sonst mit Nummer.
+    const namen = new Set();
+    const neuerName = (art, sonst) => {
+      const [erster, ...weitere] = [titel(), sonst].filter(Boolean).map((x) => x.slice(0, 37).trim());
+      let name = [erster, ...weitere].find((x) => !namen.has(art + x));
+      for (let i = 2; !name; i++) if (!namen.has(`${art}${erster} ${i}`)) name = `${erster} ${i}`;
+      namen.add(art + name);
+      return name;
+    };
+    const angelegt = [];
+    if (!nurEiner) for (const z of alte) if (z.art === 'pack' && !hat('pack', z.id)) await api('PUT', `packs/${z.id}`, { name: z.name, event: null });
+    const add = [];
+    for (const z of zeilen) {
+      if (z.war && z.remind === z.warRemind) continue;
+      if (z.art === 'pack') {
+        if (z.war) { if (!nurEiner) await api('PUT', `packs/${z.id}`, { name: z.name, remind: z.remind }); }
+        else if (z.id) await api('PUT', `packs/${z.id}`, { name: z.name, event: { id }, remind: z.remind });
+        else angelegt.push((await api('POST', 'packs', { name: neuerName('pack', z.vorlage ? z.name : 'Packliste'), template: false, from: z.vorlage || null, event: { id }, remind: z.remind })).id && 'pack');
+      } else add.push({ id: z.id || (angelegt.push('einkauf'), (await api('POST', 'shopping/lists', { name: neuerName('einkauf', 'Einkaufsliste') })).id), remind: z.remind });
+    }
+    const remove = alte.filter((z) => z.art === 'einkauf' && !hat('einkauf', z.id)).map((z) => z.id);
+    if (add.length || remove.length) await api('PUT', `events/${id}/lists`, { add, remove });
+    if (angelegt.length) melde(angelegt.length === 1 ? (angelegt[0] === 'pack' ? 'Packliste angelegt.' : 'Einkaufsliste angelegt.') : `${angelegt.length} Listen angelegt.`);
+  }
+  zeichne();
+  return { feld: h('div', { class: 'feld' }, feldName('Listen'), liste, wahl, hinweis), stelleEin, speichere, geaendert, anzahl: () => zeilen.length,
+    kopien: () => zeilen.filter((z) => z.art === 'pack' && z.war).map((z) => ({ id: z.id, remind: z.remind })) };
+}
+const ladeListen = () => Promise.all([lade('packs'), lade('shopping')]);
+
+// Fuer Termine, die man nur lesen darf: Listen ordnen trotzdem alle zu.
+function listenZuordnen(e, schliesse) {
+  const f = listenFeld(e, { titel: () => (e.private ? '' : e.title), beiWahl: () => { f.stelleEin(); knopf.hidden = !f.geaendert(); } });
   const knopf = h('button', { class: 'knopf breit', type: 'button', hidden: true, onclick: async () => {
     knopf.disabled = true;
     try { await f.speichere(e.id, false); schliesse(); } catch (err) { knopf.disabled = false; melde(err.message); }
-    await lade('packs');
-  } }, 'Packliste speichern');
-  return f && h('div', { class: 'stapel' }, f.feld, knopf);
+    await ladeListen();
+  } }, 'Listen speichern');
+  return f && h('div', { class: 'stapel' }, listenBlock(e, schliesse), f.feld, knopf);
 }

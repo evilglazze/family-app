@@ -41,11 +41,14 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
 
   // Nur diese Felder eines Termins verlassen den Server. Von Anhaengen geht nur die Anzahl hinaus.
   function terminAusgabe() {
+    const listen = rufe('GET /api/shopping').lists.filter((l) => l.onBoard);
     const kategorien = new Map(rufe('GET /api/categories').categories.map((k) => [k.id, k.name]));
     return (e) => ({
       id: e.id, title: e.title, birthday: e.birthday ? { member: e.birthday.member ?? null } : null, start: e.start, startTime: e.startTime, end: e.end, endTime: e.endTime,
       place: e.place, members: e.members, pickupMember: e.pickupMember, pickupText: e.pickupText,
       category: e.birthday || !e.category ? null : kategorien.get(e.category) ?? null, color: e.color, note: e.note, repeat: e.repeat, files: e.files.length,
+      // Nur Einkaufslisten, die selbst auf der Tafel stehen.
+      lists: listen.filter((l) => l.events.some((x) => x.id === e.id)).map((l) => ({ id: l.id, name: l.name })),
     });
   }
 

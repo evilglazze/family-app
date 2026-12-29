@@ -5,7 +5,7 @@ const { tagNummer, letzteNummer, nummerVon, ausrichten } = require('./wiederholu
 const { geburtsdatum, alterAm, geburtstagText, geburtstageZwischen, JAHR_UNBEKANNT } = require('./geburtstage.js');
 const { feiertage } = require('./feiertage.js');
 const { regelVon, leseWiederholung, leseErinnerung } = require('./regeln.js');
-const { packKopie } = require('./packtag.js');
+const { packKopie, verknuepfungKopie } = require('./packtag.js');
 const { leseWorte, passt, naechsterTag, dauerVon } = require('./suche.js');
 const { terminDatei, dateiName } = require('./termindatei.js');
 
@@ -367,13 +367,17 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
           return schreibe(alt.id, { ...f, remind_since: zeitGeaendert || f.remind !== alt.remind ? Date.now() : alt.remind_since }, neu.personen);
         }
         // Ein einzelner Termin loest sich aus der Serie und ist danach eigenstaendig.
-        // Nicht, wenn die App ihm gleich eine andere zuordnet.
-        const kopierePackliste = ctx.daten.copyPacks === false ? () => false : packKopie(db, alt, tag, ctx.sitzung.member.id);
+        // Packlisten kommen als Kopie mit: alle, die genannten oder (aeltere, noch geoeffnete Apps) keine.
+        const { copyPacks } = ctx.daten;
+        const nur = Array.isArray(copyPacks) ? new Map(copyPacks.filter((p) => Number.isInteger(p?.id)).map((p) => [p.id, p.remind === true])) : undefined;
+        const kopierePackliste = copyPacks === false ? () => false : packKopie(db, alt, tag, ctx.sitzung.member.id, nur);
+        const verknuepfe = verknuepfungKopie(db, alt.id);
         db.prepare('INSERT INTO event_exceptions (event_id, occurrence) VALUES (?, ?)').run(alt.id, tag);
         // Der geloeste Termin verweist auf dieselben Dateien, sie werden nicht kopiert.
         const neueId = schreibe(null, { ...f, remind_since: Date.now(), created_by: alt.created_by, import_id: alt.import_id }, neu.personen);
         anhaenge.setze(neueId, dateien);
         if (kopierePackliste(neueId)) live.melde('packs');
+        if (verknuepfe(neueId)) live.melde('shopping');
         return neueId;
       });
       anhaenge.loescheUnbenutzte(entfernt);
