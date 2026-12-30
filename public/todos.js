@@ -60,7 +60,7 @@ function todoZeile(t, gruppe, oeffne = () => todoDialog(t)) {
   }
   if (t.done) wann = fertigVon ? `Erledigt von ${fertigVon.name}` : 'Erledigt';
   const zusatz = satz([wann, !t.done && t.repeat && wiederholungText(t.repeat, t.rotate)]);
-  return hakenzeile({
+  const zeile = hakenzeile({
     id: `todo-${t.id}-${t.repeat ? t.due : ''}`, done: t.done, titel: t.title, hoch: Boolean(zusatz),
     zusatz: [
       zusatz && h('small', { class: gruppe === 'ueberfaellig' ? 'ueberfaellig' : null }, zusatz),
@@ -72,6 +72,54 @@ function todoZeile(t, gruppe, oeffne = () => todoDialog(t)) {
     umschalten: (an) => haken('todos', t, `todos/${t.id}`, an, t.repeat ? { date: t.due } : {}),
     bearbeiten: oeffne, nurKreis: true,
   });
+  // Eigene Zeile je Einkaufsliste, damit ein Tipp gleich in die Liste fuehrt.
+  return t.done ? zeile : [zeile, listenDer(t).map((l) => h('li', { class: 'anliste' }, h('button', { type: 'button', id: `todo-${t.id}-liste-${l.id}`, 'aria-label': `Einkaufsliste ${l.name} öffnen, ${einkaufStand(l)}`, onclick: () => oeffneEinkauf(l.id) },
+    symbol('einkauf'), h('span', { class: 'eintrag' }, l.name, h('small', {}, einkaufStand(l))), symbol('rechts'))))];
+}
+
+// ---------- Einkaufslisten an Aufgaben ----------
+const listenDer = (t) => zustand.lists.filter((l) => t.lists?.includes(l.id));
+// Von einer Serie nur die Zeile, die gerade offen ist.
+const aufgabenDer = (l) => zustand.todos.filter((t) => !t.done && t.lists?.includes(l.id));
+
+// Hoechstens 40 Zeichen, moeglichst an einer Wortgrenze.
+const listenName = (t) => (t.length <= 40 ? t : (t.slice(0, 41).replace(/\s+\S*$/, '') || t).slice(0, 40).trim());
+
+// Zuordnen im Dialog. Gespeichert wird zusammen mit der Aufgabe.
+function aufgabenListen(t) {
+  const alte = t ? listenDer(t) : [];
+  let zeilen = [...alte];
+  const NEU = { id: 0, name: 'Neue Einkaufsliste' };
+  const liste = h('ul', { class: 'zeilen terminlisten' });
+  const hinweis = h('small', { role: 'status' });
+  const wahl = h('select', { name: 'listeDazu', 'aria-label': 'Einkaufsliste hinzufügen', onchange: () => {
+    const dazu = wahl.value === 'neu' ? NEU : zustand.lists.find((l) => l.id === Number(wahl.value));
+    if (!dazu) return;
+    zeilen.push(dazu);
+    zeichne();
+  } });
+  const hat = (l) => zeilen.some((z) => z.id === l.id);
+  function zeichne() {
+    wahl.replaceChildren(...[['', zeilen.length ? 'Weitere hinzufügen …' : 'Hinzufügen …'], ...zustand.lists.filter((l) => !hat(l)).map((l) => [l.id, l.name]), !hat(NEU) && ['neu', NEU.name]]
+      .filter(Boolean).map(([wert, text]) => h('option', { value: wert }, text)));
+    liste.hidden = !zeilen.length;
+    liste.replaceChildren(...zeilen.map((z) => h('li', {}, h('div', { class: 'anhang' }, h('div', { class: 'liste' }, h('span', { class: 'eintrag' }, h('b', {}, z.name), h('small', {}, z === NEU ? 'heißt dann wie die Aufgabe' : einkaufStand(z)))),
+      h('button', { class: 'mehr', type: 'button', 'aria-label': `${z.name} von der Aufgabe entfernen`, onclick: () => { zeilen = zeilen.filter((x) => x !== z); zeichne(); wahl.focus(); } }, symbol('weg'))))));
+    hinweis.textContent = alte.some((l) => !hat(l)) ? 'Entfernte Listen bleiben unter „Listen“ erhalten.' : '';
+    hinweis.hidden = !hinweis.textContent;
+  }
+  zeichne();
+  return { feld: h('div', { class: 'feld' }, feldName('Einkaufslisten'), liste, wahl, hinweis),
+    werte: (titel) => ({ add: zeilen.filter((z) => z !== NEU && !alte.includes(z)).map((z) => z.id), remove: alte.filter((l) => !hat(l)).map((l) => l.id), create: hat(NEU) ? [listenName(titel.trim())] : [] }) };
+}
+
+// Von der Liste aus: eine offene Aufgabe aussuchen.
+function aufgabeWaehlen(liste, beiWahl) {
+  const offen = zustand.todos.filter((t) => !t.done && !t.lists?.includes(liste.id));
+  const d = dialog('Aufgabe auswählen', [offen.length
+    ? h('ul', { class: 'zeilen' }, offen.map((t) => h('li', {}, h('button', { class: 'liste', type: 'button', onclick: () => { d.close(); beiWahl(t); } },
+      h('span', { class: 'eintrag' }, h('b', {}, t.title), h('small', {}, satz([t.due ? tagText(t.due) : 'Ohne Datum', t.dueTime, t.repeat && 'Wiederholt sich', personen(t.assignees).map((m) => m.name).join(', ')])))))))
+    : h('p', { class: 'leise' }, 'Es gibt keine weitere offene Aufgabe.')], 'Schließen');
 }
 
 // ---------- Dialog ----------
@@ -91,6 +139,7 @@ function todoDialog(t) {
 
   const wiederholung = wiederholungWahl(w, () => due.value, () => stelleEin());
   const erinnerung = erinnerungWahl(t, () => stelleEin());
+  const listen = aufgabenListen(t);
 
   function stelleEin() {
     wiederholung.stelleEin();
@@ -113,15 +162,16 @@ function todoDialog(t) {
       h('div', { class: 'zwei' },
         h('label', { class: 'feld' }, datumName, due), h('label', { class: 'feld' }, feldName('Uhrzeit'), dueTime),
         h('small', {}, w ? 'Ein anderes Datum startet die Wiederholung dort neu.' : 'Die Uhrzeit kann leer bleiben, ohne Wiederholung auch das Datum.')), datumLeeren(due),
-      wiederholung.feld, wiederholung.mehr, personenFeld, wechselFeld, erinnerung.felder,
+      wiederholung.feld, wiederholung.mehr, personenFeld, wechselFeld, erinnerung.felder, listen.feld,
       h('label', { class: 'feld' }, feldName('Notiz'), h('textarea', { name: 'note', rows: 3, maxlength: 1000 }, t?.note || '')),
     ], senden('Speichern'), async (f) => {
+      const lists = listen.werte(f.title);
       await api(t ? 'PUT' : 'POST', t ? `todos/${t.id}` : 'todos', {
         title: f.title, note: f.note, due: f.due, dueTime: f.dueTime, assignees: gruppe,
-        repeat: wiederholung.werte(), rotate: wechsel === '1', ...erinnerung.werte(),
+        repeat: wiederholung.werte(), rotate: wechsel === '1', ...erinnerung.werte(), lists,
       });
       d.close();
-      await lade('todos');
+      await Promise.all([lade('todos'), lists.create.length > 0 && lade('shopping')]);
     }),
     t && loeschKnopf(w ? 'Aufgabe mit allen Wiederholungen löschen' : 'Aufgabe löschen', w ? `„${t.title}“ mit allen Wiederholungen löschen?` : `„${t.title}“ löschen?`, `todos/${t.id}`, 'todos', () => d),
   ].filter(Boolean), undefined, 'h-aufgabe-serie');

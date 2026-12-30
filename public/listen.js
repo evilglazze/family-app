@@ -112,8 +112,11 @@ function ansichtListe() {
     // Die naechsten Termine, an denen die Liste haengt.
     const heute = alsTag(new Date());
     const termine = (liste.events || []).filter((x) => x.date >= heute).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-    ersetze(oben, termine.length > 0 && h('ul', { class: 'zeilen' }, termine.map((x) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `liste-termin-${x.id}`, onclick: () => wechsleZu('kalender', x.date) }, symbol('kalender'),
-      h('span', { class: 'eintrag' }, h('b', {}, x.title), h('small', {}, satz([tagTitel(x.date), x.series && 'Gilt für jeden Termin', x.remind && 'Erinnerung am Vorabend']))), symbol('rechts'))))));
+    const aufgaben = aufgabenDer(liste).slice(0, 3);
+    ersetze(oben, termine.length + aufgaben.length > 0 && h('ul', { class: 'zeilen' }, termine.map((x) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `liste-termin-${x.id}`, onclick: () => wechsleZu('kalender', x.date) }, symbol('kalender'),
+      h('span', { class: 'eintrag' }, h('b', {}, x.title), h('small', {}, satz([tagTitel(x.date), x.series && 'Gilt für jeden Termin', x.remind && 'Erinnerung am Vorabend']))), symbol('rechts')))),
+    aufgaben.map((t) => h('li', {}, h('button', { class: 'liste', type: 'button', id: `liste-aufgabe-${t.id}`, onclick: () => zeigeAufgabe(t) }, symbol('aufgaben'),
+      h('span', { class: 'eintrag' }, h('b', {}, t.title), h('small', {}, satz([t.due ? tagText(t.due) : 'Aufgabe', t.dueTime, personen(t.assignees).map((m) => m.name).join(', ')]))), symbol('rechts'))))));
     ersetze(eintraege,
       !liste.items.length && h('p', { class: 'leise' }, 'Noch keine Artikel. Trage den ersten ein.'),
       liste.items.length > 0 && !offen.length && h('p', { class: 'leise' }, 'Alles im Wagen.'),
@@ -161,6 +164,10 @@ function listeDialog(liste) {
       try { await api('PUT', `events/${t.id}/lists`, { add: [{ id: liste.id }], remove: [] }); d.close(); melde(`Hängt jetzt an „${t.title}“.`); } catch (err) { melde(err.message); }
       await lade('shopping');
     }) }, 'An einen Termin hängen'),
+    liste && h('button', { class: 'knopf breit', type: 'button', id: 'liste-aufgabe', onclick: () => aufgabeWaehlen(liste, async (t) => {
+      try { await api('PUT', `todos/${t.id}/lists`, { add: [liste.id], remove: [] }); d.close(); melde(`Hängt jetzt an „${t.title}“.`); } catch (err) { melde(err.message); }
+      await lade('todos');
+    }) }, 'An eine Aufgabe hängen'),
     liste && zustand.me.role === 'admin' && loeschKnopf('Liste löschen',
       `„${liste.name}“ mit allen Artikeln löschen? Das lässt sich nicht rückgängig machen.`, `shopping/lists/${liste.id}`, 'shopping', () => d),
   ].filter(Boolean));

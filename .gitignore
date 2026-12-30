@@ -15,6 +15,7 @@ backup/
 # Demo
 demo/bau/
 demo/privat.txt
+demo/recht/
 __pycache__/
 # Pakete
 /paket/

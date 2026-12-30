@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.62.3
+**Stand:** Version 0.63.0
 
 ## 1. Überblick
 
@@ -755,6 +755,18 @@ Bedingungen:
 - **Erinnerung:** je Verknüpfung einschaltbar, voreingestellt aus. Am Vorabend um 18 Uhr an alle beim Termin Eingetragenen, wenn mindestens ein Artikel offen ist. Nennt die Liste, nicht den Termin. Hängt dieselbe Liste an zwei Terminen am selben Tag, kommt eine Nachricht.
 - Familientafel: Am Termin stehen nur Namen von Listen mit `on_board`.
 
+### Einkaufslisten an Aufgaben (seit 0.63.0)
+
+- `todo_lists` verknüpft Aufgabe und Einkaufsliste, höchstens 20 je Aufgabe. Es bleibt dieselbe Liste, sie darf an mehreren Aufgaben und Terminen hängen. Packlisten gehen nicht, gepackt wird für Termine.
+- Zuordnen dürfen alle, weil alle alle Aufgaben und Listen sehen: in der Aufgabe unter „Einkaufslisten“ (`aufgabenListen()` in `public/todos.js`) oder in der Liste unter „Bearbeiten“, „An eine Aufgabe hängen“.
+- `POST` und `PUT /api/todos` nehmen `lists: { add: [id], remove: [id], create: [Name] }`, alles in einer Transaktion mit der Aufgabe. Es kommen nur Änderungen. Fehlt `lists` (ältere, noch geöffnete Apps), bleiben die Listen, wie sie sind. `create` legt eine Liste an, außer an der Aufgabe hängt schon eine mit diesem Namen, damit wiederholtes Speichern nichts doppelt anlegt.
+- `GET /api/todos` nennt je Aufgabe die Nummern der Listen (`lists`). Namen und offene Artikel nimmt die Oberfläche aus `GET /api/shopping`.
+- Unter jeder offenen Aufgabe steht je Liste eine eigene Zeile, ein Tipp öffnet die Liste, auch auf „Heute“.
+- Aufgabe und Liste sind unabhängig: Eine leere Liste hakt die Aufgabe nicht ab und umgekehrt. Bei Serien hängt immer dieselbe Liste an jeder Ausführung.
+- Keine eigene Erinnerung, die Aufgabe erinnert schon.
+- Wird Aufgabe oder Liste gelöscht, verschwindet nur die Verknüpfung.
+- Familientafel: In den Einzelheiten der Aufgabe stehen nur Namen von Listen mit `on_board`.
+
 ### Suche (seit 0.34.0)
 
 - Auf dem Handy über die Lupe auf „Heute“, ab 1100 px als eigener Punkt links.
@@ -834,6 +846,7 @@ Datei `data/family.db`. Im Betrieb kommen `family.db-wal` und `family.db-shm` da
 | `push_subscriptions` | Zustelladresse und Schlüssel je Sitzung |
 | `shopping_lists`, `shopping_items` | Einkaufslisten und ihre Artikel |
 | `todos`, `todo_assignees` | ToDos mit Wiederholung und Erinnerung, zuständige Mitglieder mit Reihenfolge |
+| `todo_lists` | Einkaufslisten an Aufgaben |
 | `todo_completions` | Erledigte Ausführungen von Serien |
 | `events`, `event_members` | Termine mit Wiederholung und Erinnerung, ausgewählte Mitglieder |
 | `event_categories` | Terminkategorien, feste mit Merkmal `fixed` |
@@ -1009,6 +1022,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `PUT` und `DELETE /api/shopping/items/:id`, `PUT .../done` | angemeldet | Artikel ändern, löschen, abhaken |
 | `GET` und `POST /api/todos` | angemeldet | ToDos lesen, anlegen |
 | `PUT` und `DELETE /api/todos/:id`, `PUT .../done` | angemeldet | ToDo ändern, löschen, abhaken. Bei Serien nennt `date` die Ausführung |
+| `PUT /api/todos/:id/lists` | angemeldet | Einkaufslisten zuordnen und lösen: `add: [id]`, `remove: [id]` |
 | `GET /api/categories` | angemeldet | Terminkategorien lesen |
 | `POST /api/categories`, `PUT` und `DELETE /api/categories/:id` | `admin` | Eigene Kategorien verwalten |
 | `GET /api/events?from=…&to=…` | angemeldet, gefiltert | Termine, Geburtstage, Feiertage und Ferien im Zeitraum. `canEdit` und `readAlong` nennen die eigenen Rechte |
@@ -1086,6 +1100,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.63.0 | Einkaufslisten auch an Aufgaben, mit eigener Zeile zum Öffnen. Datenbankstand 30 |
 | 0.62.3 | Große Handyschrift: Überschriften und untere Leiste bleiben lesbar, Obergrenze 150 %. Kein Hinweis auf eine langsame Verbindung mehr, während das Gerät auf den Fingerabdruck wartet. Datenbank unverändert |
 | 0.62.2 | Mehrere Pack- und Einkaufslisten je Termin, Erinnerung am Vorabend auch für Einkaufslisten. Nichts wird mehr doppelt gespeichert, wenn die Antwort verloren geht. Rückmeldung bei langsamer Verbindung, Zeitgrenze für Schreiben und Live-Aufbau, schneller wieder online. Android: Eingaben bleiben nach mehrfachem Zurück, Ziehen lädt nicht neu, Datum lässt sich leeren, Schriftgröße des Handys gilt, klarere Meldungen bei Passkeys. Datenbankstand 29 |
 | 0.62.1 | Monat wischen auch in der breiten Ansicht. Behoben: Beim Zurückholen der App erschien der Offline-Hinweis zu früh. Android: Passkey „Nur auf diesem Gerät speichern“ ohne Google- oder Samsung-Konto. Datenbank unverändert |

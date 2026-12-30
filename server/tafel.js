@@ -150,15 +150,17 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
       const { events, holidays, vacations } = rufe('GET /api/events', { from: tag, to: plusTage(tag, FREI_TAGE) });
       const bisGeburtstag = plusTage(tag, GEBURTSTAGE_TAGE);
       const bisTermin = plusTage(tag, TERMINE_TAGE);
+      const aufDerTafel = rufe('GET /api/shopping').lists.filter((l) => l.onBoard);
       return {
         board: { id: ctx.tafel.id, name: ctx.tafel.name }, today: tag, sharedColor: gemeinsameFarbe(db), familyName: familienname(db), routeStart: startadresse(db),
         members: db.prepare('SELECT id, name, color FROM members ORDER BY id').all(),
         events: events.filter((e) => sichtbar(e) && e.start <= (e.birthday ? bisGeburtstag : bisTermin)).map(terminAusgabe()),
         holidays, vacations,
         school: rufe('GET /api/timetable', { from: tag, to: morgen }).school,
-        todos: rufe('GET /api/todos').todos.filter((t) => !t.done && t.due && t.due <= tag).map((t) => ({ id: t.id, title: t.title, due: t.due, dueTime: t.dueTime, assignees: t.assignees, note: t.note, repeat: t.repeat, rotate: Boolean(t.rotate) })),
+        todos: rufe('GET /api/todos').todos.filter((t) => !t.done && t.due && t.due <= tag).map((t) => ({ id: t.id, title: t.title, due: t.due, dueTime: t.dueTime, assignees: t.assignees, note: t.note, repeat: t.repeat, rotate: Boolean(t.rotate),
+          lists: aufDerTafel.filter((l) => t.lists.includes(l.id)).map((l) => ({ id: l.id, name: l.name })) })),
         notes: rufe('GET /api/notes').notes.slice(0, 50).map((n) => ({ id: n.id, text: n.text, author: n.author, createdAt: n.createdAt, changedAt: n.changedAt, expires: n.expires, pinned: n.pinned, poll: n.poll, files: n.files })),
-        lists: rufe('GET /api/shopping').lists.filter((l) => l.onBoard).map((l) => ({ id: l.id, name: l.name, items: l.items })),
+        lists: aufDerTafel.map((l) => ({ id: l.id, name: l.name, items: l.items })),
         // Nur, wenn es fuer diese Tafel eingeschaltet ist, sonst null. "Nur fuer Erwachsene" nie.
         contacts: ctx.tafel.show_contacts ? rufe('GET /api/infos').infos.contacts.filter((k) => !k.adultsOnly).map((k) => ({ id: k.id, name: k.name, phone: k.phone, phone2: k.phone2, email: k.email, address: k.address, website: k.website, note: k.note, files: k.files })) : null,
       };

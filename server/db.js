@@ -422,6 +422,13 @@ const MIGRATIONEN = [
      member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
      PRIMARY KEY (link_id, occurrence, remind_at, member_id)
    );`,
+  // Einkaufslisten an Aufgaben. Keine eigene Erinnerung, die Aufgabe erinnert schon.
+  `CREATE TABLE todo_lists (
+     todo_id INTEGER NOT NULL REFERENCES todos(id) ON DELETE CASCADE,
+     list_id INTEGER NOT NULL REFERENCES shopping_lists(id) ON DELETE CASCADE,
+     PRIMARY KEY (todo_id, list_id)
+   );
+   CREATE INDEX todo_lists_list ON todo_lists(list_id);`,
 ];
 
 function oeffneDb(home) {

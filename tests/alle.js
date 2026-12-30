@@ -4,7 +4,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const IMMER = ['api', 'todos', 'termine', 'geburtstage', 'anhaenge', 'stundenplan', 'backup', 'einspielen', 'aufraeumen', 'pinnwand', 'infos', 'import', 'suche', 'packlisten', 'terminlisten', 'safe', 'passkeys', 'rechte', 'anmeldung', 'schutz', 'einrichten', 'export'];
+const IMMER = ['api', 'todos', 'termine', 'geburtstage', 'anhaenge', 'stundenplan', 'backup', 'einspielen', 'aufraeumen', 'pinnwand', 'infos', 'import', 'suche', 'packlisten', 'terminlisten', 'aufgabenlisten', 'safe', 'passkeys', 'rechte', 'anmeldung', 'schutz', 'einrichten', 'export'];
 const NUR_EINMAL = ['bausteine', 'nas', 'wetter', 'hilfe', 'tresor', 'verwaltung', 'updatesuche', 'laeufer', 'gruss', 'helfer'];
 // Eine vergessene Datei liefe sonst nie mit.
 const fehlt = fs.readdirSync(__dirname).filter((n) => n.endsWith('.test.js')).map((n) => n.slice(0, -8)).filter((n) => ![...IMMER, ...NUR_EINMAL].includes(n));

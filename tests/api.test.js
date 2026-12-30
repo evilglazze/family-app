@@ -433,6 +433,11 @@ test('Familientafel: nur freigegebene Listen aendern, nur Dateien der Pinnwand',
   assert.equal((await tafel('DELETE', `/api/board/items/${(await liste(a)).items[0].id}`, {})).status, 200);
   assert.deepEqual((await liste(a)).items, []);
 
+  // An einer Aufgabe nennt die Tafel nur freigegebene Listen, auch das Zuordnen geht dort nicht.
+  const aufgabe = (await mama('POST', '/api/todos', { title: 'Einkaufen fuer die Tafel', due: '2020-01-01', lists: { add: [a, zu] } })).id;
+  assert.deepEqual((await tafel('GET', '/api/board')).todos.find((x) => x.id === aufgabe).lists, [{ id: a, name: 'Supermarkt 2' }]);
+  assert.equal((await tafel('PUT', `/api/todos/${aufgabe}/lists`, { remove: [a] })).status, 401);
+
   // Nicht freigegeben: weder sehen noch aendern. Listen selbst aendert die Tafel nie.
   assert.doesNotMatch(JSON.stringify(await tafel('GET', '/api/board')), /NICHT-ZEIGEN|Geschenk/);
   for (const [m, p, d] of [['POST', `lists/${zu}/items`, { text: 'X' }], ['POST', `lists/${zu}/clear`, {}], ['PUT', `items/${geschenk}`, { text: 'X' }], ['PUT', `items/${geschenk}/done`, { done: true }], ['DELETE', `items/${geschenk}`, {}], ['PUT', `lists/${a}`, { name: 'X' }], ['DELETE', `lists/${a}`, {}]]) {

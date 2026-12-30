@@ -16,4 +16,6 @@ Danach liegt die fertige Website in `demo/bau` und braucht nur einen einfachen W
 - `bau.mjs`: baut alles zusammen und bricht ab, wenn eine angepasste Stelle der App sich geändert hat
 - `pruef.py`, `bilder.py`: Prüfung und Bilder mit Playwright
 
+Wer die Website öffentlich betreibt, legt ein eigenes `impressum.html` und `datenschutz.html` nach `demo/recht`, Gestaltung in `seite/recht.css`. Der Ordner wird nicht eingecheckt, der Bau warnt, wenn die Dateien fehlen.
+
 Private Suchmuster können in `demo/privat.txt` stehen, eines je Zeile. Der Bau meldet dann Funde. Die Datei wird nicht eingecheckt.

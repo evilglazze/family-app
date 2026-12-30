@@ -1,0 +1,14 @@
+/* Impressum und Datenschutz */
+.recht { background: #fff; }
+.recht header { background: var(--lila); color: #fff; padding: max(1.25rem, env(safe-area-inset-top)) 0 1.25rem; }
+.recht .marke { margin: 0; width: fit-content; text-decoration: none; }
+.recht main { padding: clamp(2rem, 6vw, 4rem) 0; }
+.recht article { display: grid; gap: 1rem; max-width: 46rem; hyphens: auto; }
+.recht h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; margin-bottom: .5rem; hyphens: manual; }
+.recht h2 { font-size: 1.375rem; line-height: 1.3; margin-top: 1.5rem; hyphens: manual; }
+.recht p, .recht li { max-width: 68ch; }
+.recht ul { padding-left: 1.25rem; display: grid; gap: .375rem; }
+.recht address { font-style: normal; }
+.recht a { overflow-wrap: anywhere; }
+.recht .wichtig { padding: 1rem 1.25rem; border-radius: .75rem; background: var(--gelb); }
+.recht footer { border-top: 1px solid #e4e0da; }

@@ -4,6 +4,7 @@ const { ortszeit } = require('./zeit.js');
 const { regelVon, leseWiederholung, leseErinnerung } = require('./regeln.js');
 const { nummerVon, ausrichten, aktuelle } = require('./wiederholung.js');
 
+const LISTEN_HOECHSTENS = 20;
 const ERLEDIGT_SICHTBAR_MS = 14 * 24 * 3600 * 1000;
 
 // Wer fuer eine Ausfuehrung zustaendig ist. Im Wechsel zaehlt die Nummer in der Serie.
@@ -25,6 +26,28 @@ function todoRouten({ db, live }) {
   };
   const erledigtAm = db.prepare('SELECT 1 FROM todo_completions WHERE todo_id = ? AND occurrence = ?');
   const aktuellerTag = (t) => aktuelle(regelVon(t), ortszeit(Date.now()).tag, (tag) => Boolean(erledigtAm.get(t.id, tag)));
+
+  // Einkaufslisten an der Aufgabe. Verknuepft wird die Liste selbst, sie darf an mehreren Aufgaben haengen.
+  // Kommt nur, was sich aendert, damit niemand eine Zuordnung verliert, die jemand anderes gerade angelegt hat.
+  function ordneListen(id, listen) {
+    if (listen === undefined) return; // aeltere, noch geoeffnete Apps
+    const { add = [], remove = [], create = [] } = listen || {};
+    if (![add, remove, create].every(Array.isArray) || add.length + create.length > LISTEN_HOECHSTENS || remove.length > 1000 || ![...add, ...remove].every(Number.isInteger)) throw new ApiFehler(400, 'Ungültige Daten.');
+    const haenge = db.prepare('INSERT OR IGNORE INTO todo_lists (todo_id, list_id) VALUES (?, ?)');
+    for (const l of remove) db.prepare('DELETE FROM todo_lists WHERE todo_id = ? AND list_id = ?').run(id, l);
+    for (const l of add) {
+      if (!db.prepare('SELECT 1 FROM shopping_lists WHERE id = ?').get(l)) throw new ApiFehler(404, 'Diese Einkaufsliste gibt es nicht mehr.');
+      haenge.run(id, l);
+    }
+    for (const n of create) {
+      const name = pflichttext(n, 40, 'einen Namen');
+      // Ging nur die Antwort verloren und jemand speichert noch einmal, haengt die neue Liste schon da.
+      if (db.prepare('SELECT 1 FROM todo_lists t JOIN shopping_lists s ON s.id = t.list_id WHERE t.todo_id = ? AND s.name = ?').get(id, name)) continue;
+      haenge.run(id, db.prepare('INSERT INTO shopping_lists (name) VALUES (?)').run(name).lastInsertRowid);
+    }
+    if (db.prepare('SELECT count(*) AS n FROM todo_lists WHERE todo_id = ?').get(id).n > LISTEN_HOECHSTENS) throw new ApiFehler(400, `Mehr als ${LISTEN_HOECHSTENS} Einkaufslisten passen nicht an eine Aufgabe.`);
+  }
+  const gespeichert = (d) => { if (d.lists?.create?.length) live.melde('shopping'); return geaendert(); };
 
   function speichere(d, alt) {
     const titel = pflichttext(d.title, 120, 'einen Titel');
@@ -85,6 +108,8 @@ function todoRouten({ db, live }) {
     }
     db.prepare('DELETE FROM todo_assignees WHERE todo_id = ?').run(id);
     gruppe.forEach((m, i) => db.prepare('INSERT INTO todo_assignees (todo_id, member_id, position) VALUES (?, ?, ?)').run(id, m, i));
+    ordneListen(id, d.lists);
+    return id;
   }
 
   return {
@@ -97,10 +122,12 @@ function todoRouten({ db, live }) {
         if (!gruppen.has(z.todo_id)) gruppen.set(z.todo_id, []);
         gruppen.get(z.todo_id).push(z.member_id);
       }
+      const listen = new Map();
+      for (const z of db.prepare('SELECT todo_id, list_id FROM todo_lists ORDER BY list_id').all()) listen.set(z.todo_id, [...(listen.get(z.todo_id) || []), z.list_id]);
       const letzte = db.prepare('SELECT * FROM todo_completions WHERE todo_id = ? ORDER BY occurrence DESC LIMIT 1');
       for (const t of db.prepare('SELECT * FROM todos ORDER BY id').all()) {
         const gruppe = gruppen.get(t.id) || [];
-        const basis = { id: t.id, title: t.title, note: t.note, dueTime: t.due_time, remind: t.remind };
+        const basis = { id: t.id, title: t.title, note: t.note, dueTime: t.due_time, remind: t.remind, lists: listen.get(t.id) || [] };
         if (!t.repeat_unit) {
           if (t.done_at === null || t.done_at > grenze) {
             zeilen.push({ ...basis, due: t.due_date, done: t.done_at !== null, doneAt: t.done_at, doneBy: t.done_by, assignees: gruppe, repeat: null });
@@ -127,12 +154,18 @@ function todoRouten({ db, live }) {
     } },
 
     'POST /api/todos': { lauf(ctx) {
-      db.transaktion(() => speichere(ctx.daten, null));
-      return geaendert();
+      const id = db.transaktion(() => speichere(ctx.daten, null));
+      return { ...gespeichert(ctx.daten), id };
     } },
 
     'PUT /api/todos/:id': { lauf(ctx) {
       db.transaktion(() => speichere(ctx.daten, hole(ctx.id)));
+      return gespeichert(ctx.daten);
+    } },
+
+    // Von der Liste aus: nur zuordnen, die Aufgabe bleibt sonst unveraendert.
+    'PUT /api/todos/:id/lists': { lauf(ctx) {
+      db.transaktion(() => ordneListen(hole(ctx.id).id, { add: ctx.daten.add, remove: ctx.daten.remove }));
       return geaendert();
     } },
 

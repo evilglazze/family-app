@@ -94,6 +94,9 @@ async function legeAn({ db, hash, als, tafel }) {
   const teile = (await als(LENA, 'GET', 'packs')).packs.find((p) => p.id === tasche).items;
   for (const i of teile.slice(0, 3)) await als(LENA, 'PUT', `packs/items/${i.id}/done`, { done: true });
 
+  // Einkaufsliste an der Aufgabe
+  await aufgabe({ title: 'In die Drogerie', due: h, dueTime: '17:00', assignees: [JULIA], lists: { add: [drogerie] } });
+
   // Einkaufslisten am Termin
   await als(JULIA, 'PUT', `events/${essen.id}/lists`, { add: [{ id: lists[0].id, remind: true }], remove: [] });
 

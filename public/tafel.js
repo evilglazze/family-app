@@ -401,7 +401,7 @@ function tafelTerminDetail({ id, start }) {
 function tafelAufgabeDetail({ id }) {
   tafelDetail(() => { const t = tafel.daten.todos.find((x) => x.id === id); return t && { t, leute: zustand.members }; }, ({ t }) => t.title, ({ t }) => [
     angabe('Fällig', satz([tagText(t.due), t.dueTime])), angabe('Zuständig', namen(t.assignees) || 'Alle'),
-    t.repeat && angabe('Wiederholung', satz([wiederholungText(t.repeat, t.rotate)])), angabe('Notiz', t.note)]);
+    t.repeat && angabe('Wiederholung', satz([wiederholungText(t.repeat, t.rotate)])), t.lists?.length > 0 && angabe(t.lists.length === 1 ? 'Einkaufsliste' : 'Einkaufslisten', t.lists.map((l) => l.name).join(', ')), angabe('Notiz', t.note)]);
 }
 function tafelZettelDetail({ id }) {
   tafelDetail(() => { const n = tafel.daten.notes.find((x) => x.id === id); return n && { n, leute: zustand.members }; }, ({ n }) => `${n.poll ? 'Abstimmung' : 'Zettel'} von ${autorVon(n).name}`, ({ n }) => {

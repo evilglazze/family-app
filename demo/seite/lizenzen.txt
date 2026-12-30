@@ -1,9 +1,20 @@
-Diese Website enthaelt folgende fremde Bestandteile:
+Family App (die App in der Demo, ihr Quelltext und diese Website)
+Required Notice: Copyright 2026 evilglazze (https://github.com/evilglazze)
+Lizenz: PolyForm Noncommercial License 1.0.0
+https://polyformproject.org/licenses/noncommercial/1.0.0
+Private und andere nicht kommerzielle Nutzung ist erlaubt, auch veraendern und
+weitergeben. Kommerzielle Nutzung ist nicht erlaubt. Massgeblich ist der
+englische Lizenztext.
 
-Inter und Bricolage Grotesque: SIL Open Font License 1.1, https://openfontlicense.org
+Fuer die folgenden fremden Bestandteile gelten ihre eigenen Lizenzen:
+
+Inter: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter),
+  SIL Open Font License 1.1, Text siehe demo/app/schrift/LIZENZ.txt
+Bricolage Grotesque: SIL Open Font License 1.1, Text siehe unten
 sql.js: MIT, https://github.com/sql-js/sql.js (enthaelt SQLite, gemeinfrei)
 buffer, base64-js: MIT, ieee754: BSD-3-Clause, https://github.com/feross
-PDF.js: Apache 2.0, siehe demo/app/pdfjs/LIZENZ.txt
+PDF.js: Apache 2.0, siehe demo/app/pdfjs/LIZENZ.txt. Mitgelieferte Schriften, Zeichentabellen
+  und Bildformate: Lizenztexte in demo/app/pdfjs/standard_fonts, cmaps und wasm
 
 ---- sql.js ----
 MIT license

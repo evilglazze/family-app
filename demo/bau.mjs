@@ -2,6 +2,11 @@
 import fs from 'node:fs'; import path from 'node:path'; import { build } from 'esbuild';
 const APP = path.resolve(process.argv[2] || '../family-app'); const HIER = import.meta.dirname; const ZIEL = path.join(HIER, 'bau');
 fs.rmSync(ZIEL, { recursive: true, force: true }); fs.cpSync(path.join(HIER, 'seite'), ZIEL, { recursive: true });
+// Impressum und Datenschutz gehoeren zur Person, die die Website betreibt. Sie liegen in "recht" und werden nicht eingecheckt.
+for (const n of ['impressum.html', 'datenschutz.html']) {
+  if (fs.existsSync(path.join(HIER, 'recht', n))) fs.copyFileSync(path.join(HIER, 'recht', n), path.join(ZIEL, n));
+  else console.warn(`ACHTUNG: recht/${n} fehlt, der Link in der Fusszeile fuehrt ins Leere.`);
+}
 const E = (n) => path.join(HIER, 'ersatz', n);
 const NODE = { crypto: 'crypto.js', fs: 'fs.js', path: 'path.js', util: 'util.js', net: 'net.js' };
 const MODUL = { 'push.js': 'push.js', 'backup.js': 'backup.js', 'einspielen.js': 'einspielen.js', 'einrichten.js': 'einrichten.js' };
@@ -57,6 +62,8 @@ fs.copyFileSync(path.join(HIER, 'node_modules/sql.js/dist/sql-wasm-inline.js'), 
 const LISTE = path.join(HIER, 'privat.txt');
 const PRIVAT = fs.existsSync(LISTE) ? fs.readFileSync(LISTE, 'utf8').split('\n').map((z) => z.trim()).filter(Boolean).map((z) => new RegExp(z, 'i')) : [];
 const alle = fs.readdirSync(ZIEL, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
-for (const p of alle) if (/\.(js|html|css|txt)$/.test(p)) { const t = fs.readFileSync(p, 'utf8'); for (const w of PRIVAT) if (w.test(t)) throw new Error(`Privates in ${p}`); }
+// Impressum und Datenschutz muessen Name und Anschrift nennen, alles andere nie.
+const RECHT = ['impressum.html', 'datenschutz.html'].map((n) => path.join(ZIEL, n));
+for (const p of alle) if (/\.(js|html|css|txt)$/.test(p) && !RECHT.includes(p)) { const t = fs.readFileSync(p, 'utf8'); for (const w of PRIVAT) if (w.test(t)) throw new Error(`Privates in ${p}`); }
 for (const n of ['hilfe.js', 'einfuehrung.js']) { const t = fs.readFileSync(path.join(D, n), 'utf8'); console.log(n, 'nennt noch Passkeys:', (t.match(/[^\n]*Passkey[^\n]*/g) || []).map((z) => z.trim().slice(0, 60))); }
 console.log(alle.length, 'Dateien', (alle.reduce((s, p) => s + fs.statSync(p).size, 0) / 1e6).toFixed(1), 'MB');
