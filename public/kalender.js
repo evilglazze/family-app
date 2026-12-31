@@ -70,7 +70,7 @@ function ansichtKalender() {
   const inhalt = h('div', { class: 'stapel' });
   const titel = h('h1', { 'aria-live': 'polite' });
   const blaettern = h('div', { class: 'blaettern' });
-  const heuteKnopf = h('button', { class: 'knopf', type: 'button', onclick: () => zeigeTag(alsTag(new Date())) }, 'Heute');
+  const knoepfe = h('div', { class: 'kopfknoepfe' });
   // Auswahlfelder bleiben bestehen und werden nur aktualisiert. Ein neu gebautes Feld klappt
   // auf dem iPhone zu oder, sobald es den Fokus bekommt, von selbst wieder auf.
   const waehler = (name, beiWahl) => {
@@ -86,6 +86,14 @@ function ansichtKalender() {
   };
   const personFeld = waehler('Person', (w) => { zustand.nurPerson = Number(w) || null; });
   const kategorieFeld = waehler('Kategorie', (w) => { zustand.nurKategorie = w === '' ? null : Number(w); });
+  // Am Computer stehen die Darstellungen als Knoepfe ueber dem Kalender, am Handy in einem Menue.
+  const arten = () => [
+    ['art-monat', 'Monat', 'kalender', !zustand.alsListe && !zustand.alsPlan, () => { zustand.alsListe = zustand.alsPlan = false; }],
+    ['art-liste', 'Liste', 'einkauf', Boolean(zustand.alsListe && !zustand.alsPlan), () => { zustand.alsListe = true; zustand.alsPlan = false; }],
+    ['art-plan', 'Stundenplan', 'dokument', Boolean(zustand.alsPlan), () => { zustand.alsPlan = true; lade('timetable'); }],
+  ];
+  const hilfeZiel = () => (zustand.alsPlan ? 'h-stundenplan' : 'h-kalender');
+  const rund = (id, text, bild, aktion, mehr = {}) => h('button', { class: 'ichknopf', type: 'button', id, 'aria-label': text, onclick: aktion, ...mehr }, symbol(bild));
   const knopf = (id, text, an, aktion) => h('button', { class: 'chip', type: 'button', id, 'aria-pressed': String(an), onclick: () => { aktion(); zustand.neuZeichnen(); lade('events'); } }, text);
 
   zustand.neuZeichnen = () => {
@@ -94,16 +102,17 @@ function ansichtKalender() {
     const nur = [zustand.members.find((m) => m.id === zustand.nurPerson)?.name, zustand.categories.find((k) => k.id === zustand.nurKategorie)?.name].filter(Boolean);
     filter.hidden = Boolean(zustand.alsPlan) || (!desktop.matches && !filterOffen);
     ersetze(filterStand, !desktop.matches && !zustand.alsPlan && nur.length > 0 && !filterOffen && [h('span', {}, `Nur ${nur.join(', ')}`), h('button', { class: 'knopf text', type: 'button', id: 'filter-weg', onclick: () => { zustand.nurPerson = zustand.nurKategorie = null; zustand.neuZeichnen(); } }, 'Alle zeigen')]);
-    const monatBreit = desktop.matches && !zustand.alsPlan && !zustand.alsListe;
-    heuteKnopf.hidden = zustand.alsPlan || zustand.alsListe || (!desktop.matches && zustand.tag === alsTag(new Date()));
-    const name = monatBreit ? monatsName() : 'Kalender';
-    if (titel.textContent !== name) ersetze(titel, monatBreit ? monatsKnopf() : name);
-    ersetze(blaettern, monatBreit && monatsPfeile());
-    ersetze(art, 
-      knopf('art-monat', 'Monat', !zustand.alsListe && !zustand.alsPlan, () => { zustand.alsListe = zustand.alsPlan = false; }),
-      knopf('art-liste', 'Liste', Boolean(zustand.alsListe && !zustand.alsPlan), () => { zustand.alsListe = true; zustand.alsPlan = false; }),
-      knopf('art-plan', 'Stundenplan', Boolean(zustand.alsPlan), () => { zustand.alsPlan = true; lade('timetable'); }),
-      !desktop.matches && !zustand.alsPlan && h('button', { class: `chip filterknopf${nur.length ? ' an' : ''}`, type: 'button', id: 'filter-auf', 'aria-label': 'Filter', 'aria-expanded': String(filterOffen), onclick: () => { filterOffen = !filterOffen; zustand.neuZeichnen(); } }, symbol('filter')));
+    const breit = desktop.matches;
+    const monat = !zustand.alsPlan && !zustand.alsListe;
+    const [, artName, artBild] = arten().find(([, , , an]) => an);
+    const name = monat ? monatsName() : breit ? 'Kalender' : artName;
+    if (titel.textContent !== name) ersetze(titel, monat ? monatsKnopf() : name);
+    ersetze(blaettern, breit && monat && monatsPfeile());
+    ersetze(art, breit && arten().map(([id, text, , an, aktion]) => knopf(id, text, an, aktion)));
+    ersetze(knoepfe, breit ? [monat && heuteKnopf(), kopfKnopf('Neu', 'haupt', () => terminDialog())] : [
+      rund('kalender-art', `Darstellung: ${artName}`, artBild, (e) => artMenue(e.currentTarget, arten(), hilfeZiel()), { 'aria-haspopup': 'dialog' }),
+      !zustand.alsPlan && rund('filter-auf', nur.length ? `Filter, nur ${nur.join(', ')}` : 'Filter', 'filter', () => { filterOffen = !filterOffen; zustand.neuZeichnen(); }, { class: `ichknopf${nur.length ? ' an' : ''}`, 'aria-expanded': String(filterOffen) }),
+      rund('termin-neu', 'Neuer Termin', 'plus', () => terminDialog(), { class: 'ichknopf plus' })]);
     personFeld([['', 'Alle Personen'], ...zustand.members.map((m) => [m.id, m.name])], zustand.nurPerson);
     kategorieFeld([['', 'Alle Kategorien'], ...zustand.categories.map((k) => [k.id, k.name])], zustand.nurKategorie);
     const bereit = zustand.eventsVon === kalenderZeitraum().join(' ');
@@ -112,8 +121,25 @@ function ansichtKalender() {
   zustand.neuZeichnen();
   lade('events');
   if (zustand.alsPlan) lade('timetable');
-  return [h('div', { class: 'kalenderfest' }, h('header', { class: 'kopf kalenderkopf' }, mitHilfe(titel, () => (zustand.alsPlan ? 'h-stundenplan' : 'h-kalender')), blaettern, h('div', { class: 'kopfknoepfe' }, heuteKnopf, kopfKnopf('Neu', 'haupt', () => terminDialog()))),
+  return [h('div', { class: 'kalenderfest' }, h('header', { class: 'kopf kalenderkopf' }, mitHilfe(titel, hilfeZiel), blaettern, knoepfe),
     h('div', { class: 'kalenderleiste' }, art, filter)), filterStand, inhalt];
+}
+
+const heuteKnopf = (art = '') => h('button', { class: `knopf${art}`, type: 'button', id: 'zu-heute', onclick: () => zeigeTag(alsTag(new Date())) }, 'Heute');
+
+// Menue unter dem Knopf am Handy. Als Dialog schliesst es auch mit der Zurueck-Taste, ein Tipp daneben genuegt.
+function artMenue(anker, arten, hilfe) {
+  const zeile = (id, text, bild, an, aktion) => h('li', {}, h('button', { type: 'button', id: `menue-${id}`, 'aria-pressed': an === null ? null : String(an), onclick: () => { d.close(); aktion(); } }, symbol(bild), text));
+  const d = h('dialog', { class: 'menue', 'aria-label': 'Darstellung', onclick: (e) => { if (e.target === d) d.close(); }, onclose: () => d.remove() }, h('ul', {},
+    arten.map(([id, text, bild, an, aktion]) => zeile(id, text, bild, an, () => { aktion(); zustand.neuZeichnen(); lade('events'); scrollTo(0, 0); })),
+    zeile('hilfe', 'Hilfe', 'hilfe', null, () => zeigeHilfe(hilfe))));
+  const [knopf, reihe] = [anker.getBoundingClientRect(), anker.parentElement.getBoundingClientRect()];
+  d.style.setProperty('--oben', `${Math.round(knopf.bottom + 6)}px`);
+  d.style.setProperty('--rechts', `${Math.round(document.documentElement.clientWidth - reihe.right)}px`);
+  merkeWechsel(1);
+  document.body.append(d);
+  d.showModal();
+  (d.querySelector('[aria-pressed=true]') || d.querySelector('button')).focus();
 }
 
 const tagTitel = (tag) => {
@@ -243,7 +269,7 @@ function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand
     zuViel.forEach((voll, i) => {
       if (voll) balken.push(legeAuf(spuren - 1, h('span', { class: 'balken mehrzahl', 'aria-hidden': 'true' }, `+${termine.filter((t) => t.von <= i && t.bis >= i && !sichtbar(t, i)).length}`), w, i + versatz));
     });
-    // Ruhige Wochen bleiben niedriger, damit die Tagesliste nicht unnoetig weit unten steht.
+    // Auf niedrigen Bildschirmen bleiben ruhige Wochen kleiner, damit die Tagesliste nicht unnoetig weit unten steht.
     if (belegt.length >= spuren) for (const z of zellen.slice(w * 7, w * 7 + 7).flat()) z.classList.add('hoch');
   }
   return balken;
@@ -258,8 +284,6 @@ function zeigeTagesliste() {
 function monatsAnsicht(bereit) {
   const heute = alsTag(new Date());
   const breit = desktop.matches;
-  const [vor, nach] = breit ? [] : monatsPfeile();
-  const leiste = !breit && h('div', { class: 'monatsleiste' }, vor, h('h2', {}, monatsKnopf()), nach);
   const wochen = mitWochen();
   const tage = monatsRaster(zustand.monat).map((tag, i) => {
     const am = bereit ? termineAm(tag) : [];
@@ -276,8 +300,8 @@ function monatsAnsicht(bereit) {
   const balken = !breit && bereit && monatsBalken(wochen ? 1 : 0, tage);
   const am = termineAm(zustand.tag);
   const teile = [
-    h('div', { class: `karte kalender${wochen ? ' mitkw' : ''}` }, leiste, h('div', { class: 'monat' }, wochen && h('span', { class: 'wochentag', 'aria-hidden': 'true' }, 'KW'), TAGE.map((t) => h('span', { class: 'wochentag', 'aria-hidden': 'true' }, t.slice(0, 2))), tage, balken)),
-    h('section', { class: 'gruppe', id: 'tagesliste' }, h('h2', {}, tagTitel(zustand.tag)), bereit && tagesInfo(feiertagAm(zustand.tag), ferienAm(zustand.tag), zustand.tag),
+    h('div', { class: `karte kalender${wochen ? ' mitkw' : ''}` }, h('div', { class: 'monat' }, wochen && h('span', { class: 'wochentag', 'aria-hidden': 'true' }, 'KW'), TAGE.map((t) => h('span', { class: 'wochentag', 'aria-hidden': 'true' }, t.slice(0, 2))), tage, balken)),
+    h('section', { class: 'gruppe', id: 'tagesliste' }, h('div', { class: 'tageskopf' }, h('h2', {}, tagTitel(zustand.tag)), !breit && zustand.tag !== heute && heuteKnopf(' text')), bereit && tagesInfo(feiertagAm(zustand.tag), ferienAm(zustand.tag), zustand.tag),
       !bereit ? laedt() : am.length ? am.map((e) => terminKarte(e, zustand.tag)) : h('p', { class: 'leise' }, 'Keine Termine an diesem Tag.')),
   ];
   mitWischen(teile[0]); // auch breit, dort sind es Tablets

@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.63.1
+**Stand:** Version 0.64.0
 
 ## 1. Überblick
 
@@ -587,9 +587,9 @@ Bedingungen:
 - Farbwahl ist überall dieselbe Liste (`farbFeld` in `public/app.js`): am Termin, bei Mitgliedern, bei der Ersteinrichtung und für gemeinsame Termine. Sie nennt überall, welchem Mitglied eine Farbe gehört, am Termin auch die Farbe der gemeinsamen Termine.
 - „Automatisch“ speichert keine Farbe, sondern richtet sich bei jeder Anzeige nach der Person. Ändert jemand deren Farbe in der Verwaltung, wechseln ihre Termine sofort mit, auch vergangene und auf der Familientafel. Selbst gewählte Farben bleiben.
 - Alle Termine von vor 0.28.0 und importierte stehen auf „Automatisch“.
-- Handy-Monat: Termine liegen als Balken im Raster der Tage, mehrtägige laufen je Woche durch. Je Tag passen drei Zeilen, sonst steht in der dritten die Zahl der übrigen. Angetippt wird immer der Tag, danach rückt die Tagesliste in den sichtbaren Bereich. Wochen mit weniger Terminen sind niedriger. Der Monat am Computer ist unverändert, nur mit den neuen Farben.
+- Handy-Monat: Termine liegen als Balken im Raster der Tage, mehrtägige laufen je Woche durch. Je Tag passen drei Zeilen, sonst steht in der dritten die Zahl der übrigen. Angetippt wird immer der Tag, danach rückt die Tagesliste in den sichtbaren Bereich. Ab 700 px Bildschirmhöhe sind alle Wochen gleich hoch (seit 0.64.0), darunter sind Wochen mit weniger Terminen niedriger. Der Monat am Computer ist unverändert, nur mit den neuen Farben.
 - Tastatur am Handy (0.58.1): Sie verkleinert die Seite nicht. `messeTastatur()` in `app.js` liest über `visualViewport`, wie viel sie unten verdeckt, und legt es als `--tastatur` ab. Dialoge heben sich darum an und werden entsprechend niedriger. Unter 100 px zählt nichts, ebenso beim Vergrößern mit zwei Fingern.
-- Die Knöpfe über dem Kalender (`.kalenderfest`) bleiben von 340 bis 1099 px Breite beim Blättern stehen, außer bei weniger als 600 px Höhe oder wenn oben ein Hinweis steht.
+- Die Kopfzeile des Kalenders (`.kalenderfest`) bleibt von 340 bis 1099 px Breite beim Blättern stehen, außer bei weniger als 600 px Höhe oder wenn oben ein Hinweis steht.
 - Hinter der Statusleiste liegt ein fester Streifen in Hintergrundfarbe (`body::before`), so hoch wie `safe-area-inset-top`.
 
 ### Einführung
@@ -607,6 +607,7 @@ Bedingungen:
 - Der Safe ist die Ansicht `safe`. Zeilen und Reiter dorthin tragen die Klasse `nurmitsafe`, `zeigeSafeWege()` blendet sie ein, sobald `GET /api/safe` ihn für diese Person meldet. Benachrichtigungen verweisen weiter auf `?ansicht=infos&safe=1`, das führt zum Safe.
 - `neuDialog()` ist das Plus auf „Heute“. Pinnwand und Familien-Infos stehen dort nur, wenn es Zettel oder eine fällige Wartung gibt. Die Wetterkarte entfällt, wenn kein Wetter da ist.
 - `mitWischen()` blättert den Monat, seit 0.62.1 auch in der breiten Ansicht auf Tablets: ein Finger, mindestens 50 px, überwiegend waagerecht, höchstens 0,8 s. Die äußeren 30 px bleiben der Zurück-Geste des Geräts.
+- Kopfzeile des Kalenders (seit 0.64.0): Unter 1100 px steht dort der Monat (öffnet die Monatswahl) oder „Liste“ und „Stundenplan“, rechts Menü, Filter und Plus. `artMenue()` öffnet die Darstellungen samt Hilfe als Dialog mit der Klasse `menue`, damit Zurück ihn schließt. Pfeile zum Blättern gibt es nur noch ab 1100 px. „Heute“ steht neben dem gewählten Tag, sobald es ein anderer ist.
 - Filter im Kalender sind eingeklappt. Ist einer aktiv, steht er mit „Alle zeigen“ über dem Kalender.
 
 ### Zurück-Taste und ungespeicherte Eingaben (seit 0.53.0)
@@ -1100,6 +1101,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.64.0 | Handy und Tablet: Der Kalender hat oben nur noch eine Zeile mit Monat, Menü (Monat, Liste, Stundenplan, Hilfe), Filter und Plus. Wochen gleich hoch, „Heute“ neben dem gewählten Tag. Am Computer unverändert. Datenbank unverändert |
 | 0.63.1 | Schritte zum Installieren an die heutigen Menüs von iPhone und Android angepasst (Hilfe, „Ich“, Einladung). Einladung mit Link zur Anleitung mit Bildern. Nummern der Schritte auf Android ragen nicht mehr über den Kartenrand. Datenbank unverändert |
 | 0.63.0 | Einkaufslisten auch an Aufgaben, mit eigener Zeile zum Öffnen. Datenbankstand 30 |
 | 0.62.3 | Große Handyschrift: Überschriften und untere Leiste bleiben lesbar, Obergrenze 150 %. Kein Hinweis auf eine langsame Verbindung mehr, während das Gerät auf den Fingerabdruck wartet. Datenbank unverändert |

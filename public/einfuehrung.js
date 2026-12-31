@@ -3,13 +3,14 @@
 // Sie liegt als Dialog ueber der App, darunter laesst sich nichts bedienen. Angelegt oder geaendert wird nichts.
 
 const istKind = () => zustand.me.role === 'child';
+const neuWort = () => (desktop.matches ? '„Neu“' : 'dem Plus');
 // "ziel" sucht die Stelle bei jedem Ausrichten neu, weil die Seiten sich waehrenddessen neu zeichnen koennen.
 const SCHRITTE = [
   { ansicht: 'heute', ziel: () => app.querySelector('nav button'), titel: 'Heute', text: () => ['Hier beginnt dein Tag: deine Termine, Aufgaben, Schule, Wetter und ein Blick auf morgen.', desktop.matches ? 'Etwas suchen? Das geht über „Suche“ links.' : 'Etwas suchen? Das geht auf „Heute“ über die Lupe oben.', !desktop.matches && 'Mit dem Plus oben rechts trägst du etwas ein.', 'Tippe auf „Weiter“ oder auf die markierte Stelle.'].filter(Boolean) },
-  { ansicht: 'kalender', ziel: () => app.querySelector('.kalenderleiste .auswahl'), titel: 'Kalender', text: () => ['Wechsle zwischen Monat, Liste und Stundenplan. Tippe im Monat auf einen Tag, um seine Termine zu sehen.', istKind() ? 'Ein Tipp auf einen Termin zeigt alles dazu. Deine eigenen änderst du dort über „Bearbeiten“.' : 'Ein Tipp auf einen Termin zeigt alles dazu, ändern kannst du ihn dort über „Bearbeiten“. Mit „Termin teilen“ schickst du ihn an Menschen ohne die App.', !desktop.matches && 'Den Monat wechselst du mit einem Wisch nach links oder rechts.'].filter(Boolean) },
-  { ansicht: 'kalender', ziel: () => app.querySelector('.kopfknoepfe .haupt'), titel: 'Neuer Termin', text: () => (istKind()
-    ? ['Mit „Neu“ trägst du einen Termin ein. Bei „Für wen?“ wählst du, wer dabei ist.', 'Deine Eltern können deine Termine immer sehen.']
-    : ['Mit „Neu“ trägst du einen Termin ein. Alle, die du bei „Für wen?“ auswählst, sehen ihn und werden erinnert.', 'Wer die Familie verwaltet, sieht ihn auch. Mit „Privat“ unter „Mehr Angaben“ sehen ihn nur die Ausgewählten.']) },
+  { ansicht: 'kalender', ziel: () => (desktop.matches ? app.querySelector('.kalenderleiste .auswahl') : document.getElementById('kalender-art')), titel: 'Kalender', text: () => [`${desktop.matches ? 'Wechsle' : 'Mit diesem Knopf wechselst du'} zwischen Monat, Liste und Stundenplan. Tippe im Monat auf einen Tag, um seine Termine zu sehen.`, istKind() ? 'Ein Tipp auf einen Termin zeigt alles dazu. Deine eigenen änderst du dort über „Bearbeiten“.' : 'Ein Tipp auf einen Termin zeigt alles dazu, ändern kannst du ihn dort über „Bearbeiten“. Mit „Termin teilen“ schickst du ihn an Menschen ohne die App.', !desktop.matches && 'Den Monat wechselst du mit einem Wisch nach links oder rechts.'].filter(Boolean) },
+  { ansicht: 'kalender', ziel: () => app.querySelector('.kopfknoepfe .haupt') || document.getElementById('termin-neu'), titel: 'Neuer Termin', text: () => (istKind()
+    ? [`Mit ${neuWort()} trägst du einen Termin ein. Bei „Für wen?“ wählst du, wer dabei ist.`, 'Deine Eltern können deine Termine immer sehen.']
+    : [`Mit ${neuWort()} trägst du einen Termin ein. Alle, die du bei „Für wen?“ auswählst, sehen ihn und werden erinnert.`, 'Wer die Familie verwaltet, sieht ihn auch. Mit „Privat“ unter „Mehr Angaben“ sehen ihn nur die Ausgewählten.']) },
   { ansicht: 'todos', ziel: () => app.querySelector('.kopf .haupt'), titel: 'Aufgaben', text: () => ['Der Kreis hakt eine Aufgabe ab, ein Tipp auf den Text öffnet sie. Mit „Neu“ legst du eine an und wählst, wer sie erledigt.', 'Aufgaben können sich wiederholen und dabei reihum wechseln.'] },
   { ansicht: 'einkauf', ziel: () => app.querySelector('.zeilen') || app.querySelector('.kopf .knopf'), titel: 'Listen', text: () => ['Öffne eine Einkaufsliste, trage Artikel ein und hake sie im Laden ab. Das Abhaken klappt auch ohne Empfang.', 'Unter „Packlisten“ hakt ihr ab, was in den Koffer muss. Beide Arten könnt ihr an Termine hängen, Einkaufslisten auch an Aufgaben.', 'Alle in der Familie sehen dieselben Listen.'] },
   { ansicht: 'mehr', ansichtBreit: 'heute', ziel: () => (desktop.matches ? document.getElementById('zur-pinnwand')?.closest('section') : document.getElementById('mehr-pinnwand')?.closest('ul')), titel: 'Pinnwand, Infos und mehr', text: () => [
@@ -21,7 +22,7 @@ const SCHRITTE = [
     kannPasskey() && `Weiter unten kannst du die Anmeldung mit ${istAndroid ? 'Fingerabdruck oder Gesicht' : 'Face ID oder Fingerabdruck'} einrichten.`,
     !desktop.matches ? '„Ich“ öffnest du unten über „Mehr“.' : 'Auch Hell oder Dunkel stellst du hier ein.'].filter(Boolean) },
   { ansicht: 'verwaltung', wenn: () => zustand.me.role === 'admin', ziel: () => app.querySelector('.zeilen'), titel: 'Verwaltung', text: () => ['Das sehen nur du und andere, die die Familie verwalten: Mitglieder, Stundenpläne, Ferien, Backup und mehr.'] },
-  { ansicht: 'heute', ziel: () => app.querySelector('.hilfeknopf'), titel: 'Hilfe', text: () => ['Das „?“ steht auf jeder Seite und öffnet die Hilfe an der passenden Stelle. Tippe es an, um sie gleich zu lesen.', 'Diese Einführung findest du jederzeit unter „Ich“.'], letzter: true },
+  { ansicht: 'heute', ziel: () => app.querySelector('.hilfeknopf'), titel: 'Hilfe', text: () => [`Das „?“ öffnet die Hilfe an der passenden Stelle.${desktop.matches ? '' : ' Im Kalender steht sie im Menü oben.'} Tippe es an, um sie gleich zu lesen.`, 'Diese Einführung findest du jederzeit unter „Ich“.'], letzter: true },
 ];
 
 function starteEinfuehrung() {

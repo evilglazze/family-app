@@ -68,3 +68,13 @@ test('Einladung: Link mit Code und Anleitung mit Bildern, gleiche Menuenamen wie
     for (const [wo, inhalt] of Object.entries({ ergebnis, hilfe, ich })) assert.ok(inhalt.includes(`„${wort}“`), `${wo}: „${wort}“`);
   }
 });
+
+test('Kalender am Handy: eine Kopfzeile, Darstellungen und Hilfe im Menue', () => {
+  const q = lies('kalender.js');
+  for (const [id, name] of [['art-monat', 'Monat'], ['art-liste', 'Liste'], ['art-plan', 'Stundenplan']]) assert.match(q, new RegExp(`\\['${id}', '${name}', '\\w+',`));
+  assert.match(q, /zeile\('hilfe', 'Hilfe', 'hilfe', null, \(\) => zeigeHilfe\(hilfe\)\)/);
+  assert.match(q, /merkeWechsel\(1\);\s+document\.body\.append\(d\);\s+d\.showModal\(\)/); // Zurueck schliesst das Menue
+  // Die Einfuehrung zeigt auf Knoepfe, die es am Handy gibt.
+  const tour = lies('einfuehrung.js');
+  for (const id of ['kalender-art', 'termin-neu']) { assert.ok(tour.includes(`getElementById('${id}')`)); assert.ok(q.includes(`rund('${id}'`)); }
+});

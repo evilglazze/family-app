@@ -538,7 +538,7 @@ dialog.hilfe { scroll-padding: 0; }
 .filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .kopfknoepfe { display: flex; gap: .5rem; }
 .kalender { padding: .5rem; }
-/* Am Handy bleiben "Heute", "Neu" und die Auswahl der Darstellung beim Blaettern stehen. Quer oder unter einem Hinweis fehlt dafuer der Platz. */
+/* Am Handy bleibt die Zeile mit Monat und Knoepfen beim Blaettern stehen. Quer oder unter einem Hinweis fehlt dafuer der Platz. */
 .kalenderfest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 @media (min-width: 340px) and (max-width: 1099px) and (min-height: 600px) {
   body:not(:has(> .hinweis:not([hidden]))) .kalenderfest {
@@ -547,9 +547,31 @@ dialog.hilfe { scroll-padding: 0; }
     padding: calc(1rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left));
   }
 }
-@media (max-width: 379px) { .kalenderkopf h1 { font-size: 1.25rem; line-height: 1.75rem; } .kalenderkopf .knopf { padding-inline: .625rem; } }
+@media (max-width: 68.74rem) {
+  .kalenderkopf .hilfeknopf { display: none; }
+  /* Grosse Handyschrift: Knoepfe und Monat wachsen nur so weit, wie sie nebeneinander passen. */
+  .kalenderkopf h1 { font-size: min(1.375rem, max(19px, 5.75vw)); line-height: 1.275; hyphens: manual; }
+  .kalenderkopf .ichknopf { width: min(2.75rem, 48px); height: min(2.75rem, 48px); }
+  .kalenderkopf .symbol { max-width: 28px; max-height: 28px; }
+  .kalenderkopf .monatsknopf { margin-left: -.5rem; text-align: left; }
+  .kopfknoepfe { flex: none; gap: .25rem; }
+}
+@media (max-width: 379px) { .kopfknoepfe { gap: 0; } }
 .monatsleiste { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
 .monatsleiste .mehr { color: var(--text); }
+.monatsleiste h2 { text-align: center; }
+.tageskopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.tageskopf .knopf { flex: none; margin: -.625rem -.5rem -.625rem 0; padding: 0 .5rem; }
+/* Menue unter einem Knopf der Kopfzeile */
+dialog.menue { position: fixed; inset: var(--oben) var(--rechts) auto auto; width: max-content; min-width: 13.5rem; max-width: calc(100% - 2rem); max-height: calc(100dvh - var(--oben) - .5rem); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: .75rem; background: var(--surface); }
+dialog.menue::backdrop { background: none; }
+.menue ul { display: grid; padding: 0; list-style: none; }
+.menue li + li { border-top: 1px solid var(--line); }
+.menue button { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3rem; padding: .25rem 1rem; border: 0; background: none; color: var(--text); text-align: left; }
+.menue button:focus-visible { outline-offset: -3px; }
+.menue .symbol { flex: none; width: 1.25rem; height: 1.25rem; color: var(--text-muted); }
+.menue [aria-pressed=true] { background: var(--primary-soft); color: var(--primary-pressed); font-weight: 600; }
+.menue [aria-pressed=true] .symbol { color: inherit; }
 .monat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .wochentag { padding: .25rem 0; text-align: center; font-size: .875rem; line-height: 1.25rem; color: var(--text-muted); }
 .tag { display: flex; flex-direction: column; align-items: center; gap: .125rem; min-width: 0; min-height: 3.125rem; padding: .25rem 0; border: 0; border-radius: .625rem; background: none; }
@@ -563,7 +585,6 @@ dialog.hilfe { scroll-padding: 0; }
 .mitkw .wochentag:first-child { font-size: .75rem; white-space: nowrap; }
 @media (max-width: 339px) { .mitkw .monat { grid-template-columns: 1rem repeat(7, minmax(0, 1fr)); } .mitkw .wochentag:first-child { visibility: hidden; } }
 .kwzeile { font-size: .875rem; line-height: 1.25rem; font-weight: 600; color: var(--text-muted); }
-.monatsleiste h2 { text-align: center; }
 .monatsknopf { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.75rem; padding: 0 .5rem; border: 0; border-radius: .625rem; background: none; color: var(--text); font: inherit; letter-spacing: inherit; }
 .monatsknopf .symbol { flex: none; width: 1.125rem; height: 1.125rem; color: var(--primary); }
 .jahrwahl { display: flex; align-items: center; justify-content: space-between; }
@@ -651,6 +672,7 @@ dialog.ganz h2 { flex: 1; font-size: 1.0625rem; line-height: 1.5rem; }
   .kalender { margin: 0 -1rem; padding: .5rem 0; border-inline: 0; border-radius: 0; }
   .tag { justify-content: flex-start; min-height: 4.375rem; padding: .125rem 0; border-top: 1px solid var(--line); border-radius: 0; }
   .tag.hoch { min-height: 5.5rem; }
+  @media (min-height: 43.75rem) { .tag { min-height: 5.5rem; } }
   .tag .zahl { width: 1.75rem; height: 1.75rem; font-size: .9375rem; }
   .kw { border-top: 1px solid var(--line); height: 1.9375rem; }
 }
@@ -861,8 +883,7 @@ main:has(.schnell:not([hidden])) ~ #toast { bottom: calc(9.25rem + env(safe-area
 
 .ichknopf.plus { background: var(--primary); color: var(--on-primary); }
 .zeilen .liste > .symbol:first-child { color: var(--primary); }
-.filterknopf { flex: none; width: 3rem; padding: 0; }
-.filterknopf.an, .filterknopf[aria-expanded=true] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-pressed); }
+.ichknopf.an, .ichknopf[aria-expanded=true] { background: var(--primary-soft); color: var(--primary-pressed); }
 .filterstand:empty { display: none; }
 .filterstand { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 1rem; border-radius: .625rem; background: var(--primary-soft); color: var(--primary-pressed); font-weight: 600; }
 @media (max-width: 68.74rem) {
@@ -873,14 +894,12 @@ main:has(.schnell:not([hidden])) ~ #toast { bottom: calc(9.25rem + env(safe-area
   main:has(nav) > .wetter .quelle { margin-left: .375rem; white-space: nowrap; }
   main:has(nav) > .wetter small small, main:has(nav) > .wetter small { font-size: .875rem; }
   main:has(nav) > .wetter { gap: .625rem; padding-inline: .75rem; }
-  .auswahl:has(.filterknopf) .chip:not(.filterknopf) { padding-inline: .5rem; min-width: 0; }
   main:has(nav) > .wetter { min-height: 0; padding: .5rem .875rem; }
   main:has(nav) > .wetter .symbol { width: 1.5rem; height: 1.5rem; }
   main:has(nav) > .wetter.ohne { display: none; }
   main:has(nav) > .wetter .grad { font-size: 1.375rem; line-height: 1.75rem; }
   main:has(nav) > .wetter .eintrag b { font-size: 1rem; line-height: 1.25rem; }
 }
-@media (min-width: 23rem) and (max-width: 68.74rem) { .auswahl:has(.filterknopf) { flex-wrap: nowrap; } }
 
 /* Grosse Schrift am Handy: "rem" zaehlt hier in der eingestellten Schriftgroesse, 19.9rem sind also erst ab etwa 125 % erreicht. */
 @media (max-width: 19.9rem) {
