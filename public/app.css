@@ -534,6 +534,7 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
 .wochenliste > li + li { border-top: 1px solid var(--line); }
 .wochenliste > li > div { display: grid; gap: .25rem; align-content: center; }
 .wochenliste .leise { font-size: .9375rem; }
+.wferien { font-size: .875rem; line-height: 1.25rem; font-weight: 600; color: var(--text); }
 .wfeiertag { font-size: .9375rem; line-height: 1.25rem; font-weight: 600; color: var(--error); }
 .wz { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .25rem .625rem; border: 1px solid transparent; border-radius: .5rem; background: var(--person); color: var(--person-text); font: inherit; text-align: left; cursor: pointer; }
 .wz.neutral { background: var(--surface-soft); border-color: var(--line-strong); color: var(--text); }
@@ -541,8 +542,12 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
 .wz b { hyphens: auto; flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.25rem; font-weight: 600; color: var(--person-titel, var(--text)); overflow-wrap: anywhere; }
 .wz .weitere { color: inherit; }
 .wraster { --rand: 1.75rem; --schrift: .6875rem; }
-.wkopf, .wganz { display: grid; grid-template-columns: var(--rand) repeat(7, minmax(0, 1fr)); }
+.wkopf, .wganz, .wferienzeile { display: grid; grid-template-columns: var(--rand) repeat(7, minmax(0, 1fr)); }
 .wkopf .ferien { border-radius: 0; }
+.wferienzeile > * { grid-column: var(--a) / span var(--n); grid-row: 1; min-width: 0; min-height: 1.375rem; }
+.wferienzeile .ferien { border-radius: 0; }
+.wferienzeile .wferien { padding: 0 .25rem .125rem; font-size: var(--schrift); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wferienzeile .links { text-align: right; }
 .wecke { align-self: center; font-size: .75rem; text-align: center; color: var(--text-muted); }
 .wganz { gap: 2px 0; padding: .25rem 0; border-top: 1px solid var(--line); max-height: 8rem; overflow-y: auto; }
 .wg { grid-column: var(--a) / span var(--n); grid-row: var(--z); min-width: 0; min-height: 1.5rem; margin: 0 1px; padding: .125rem .25rem; border: 0; border-radius: .25rem; background: var(--person); color: var(--person-text); font: inherit; font-size: var(--schrift); line-height: 1.25rem; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }

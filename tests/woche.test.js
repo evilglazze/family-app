@@ -68,3 +68,14 @@ test('Termin ueber Mitternacht: Die Endzeit steht am ersten und am letzten Tag',
   assert.deepEqual(z(frei, '2027-01-01'), ['Ganztägig', 'bis 3.1.']);
   assert.deepEqual(z(frei, '2027-01-03'), ['Ganztägig', 'letzter Tag']);
 });
+
+test('Woche: Der Name der Ferien steht einmal je zusammenhaengendem Block', () => {
+  const k = lies('woche.js');
+  const F = vm.runInNewContext(`${k.slice(k.indexOf('function ferienBloecke('), k.indexOf('\n}', k.indexOf('function ferienBloecke(')) + 2)}\nferienBloecke`, {});
+  const tage = kopie(W.wochenTage('2026-12-21'));
+  const f = { name: 'Weihnachtsferien' };
+  const b = (frei) => kopie(F(tage, (tag) => [undefined, frei(tag)])).map((x) => [x.ferien.name, x.von, x.bis]);
+  assert.deepEqual(b((tag) => (tag >= '2026-12-23' ? f : undefined)), [['Weihnachtsferien', 2, 6]]);
+  assert.deepEqual(b(() => undefined), []);
+  assert.deepEqual(b((tag) => (tag === tage[0] || tag === tage[4] ? f : undefined)), [['Weihnachtsferien', 0, 0], ['Weihnachtsferien', 4, 4]]);
+});

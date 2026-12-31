@@ -61,14 +61,28 @@ function wochenZeit(e, tag) {
   return e.endTime && e.end === tag && e.start !== e.end ? `bis ${e.endTime}` : 'ganztags';
 }
 
+// Zusammenhaengende Ferientage einer Woche, damit der Name nur einmal dasteht.
+function ferienBloecke(tage, frei) {
+  const bloecke = [];
+  tage.forEach((tag, i) => {
+    const ferien = frei(tag)[1];
+    const letzter = bloecke.at(-1);
+    if (!ferien) return;
+    if (letzter?.ferien.name === ferien.name && letzter.bis === i - 1) letzter.bis = i;
+    else bloecke.push({ ferien, von: i, bis: i });
+  });
+  return bloecke;
+}
+
 // "frei" liefert zu einem Tag Feiertag und Ferien, "aufTermin" und "aufTag" oeffnen Einzelheiten.
 function wochenListe({ tage, events, heute, frei, aufTermin, aufTag }) {
+  const beginn = new Map(ferienBloecke(tage, frei).map((b) => [tage[b.von], b.ferien]));
   return h('ul', { class: 'karte wochenliste' }, tage.map((tag) => {
     const [feiertag, ferien] = frei(tag);
     const am = events.filter((e) => e.start <= tag && e.end >= tag);
     return h('li', { class: `${tag === heute ? 'heute' : ''}${ferien ? ' ferien' : ''}` },
       h('button', { class: `wt${feiertag ? ' feiertag' : ''}`, type: 'button', id: `w-${tag}`, 'aria-label': `${langerTag(tag)}${ferien ? `, ${ferien.name}` : ''}, im Monat zeigen`, onclick: () => aufTag(tag) }, h('small', {}, TAGE[tage.indexOf(tag)].slice(0, 2)), h('b', {}, String(Number(tag.slice(8))))),
-      h('div', {}, feiertag && h('p', { class: 'wfeiertag' }, feiertag.name),
+      h('div', {}, beginn.has(tag) && h('p', { class: 'wferien' }, ferienText(beginn.get(tag), tag)), feiertag && h('p', { class: 'wfeiertag' }, feiertag.name),
         am.map((e) => { const farbe = farbeVon(e); return h('button', { class: `wz${farbe ? '' : ' neutral'}`, type: 'button', id: `w-${tag}-${e.id}`, 'data-farbe': farbe, onclick: () => aufTermin(e, tag) }, h('span', { class: 'zeit' }, wochenZeit(e, tag)), h('b', {}, e.title), !e.birthday && wochenLeute(e.members)); }),
         !am.length && !feiertag && h('p', { class: 'leise' }, 'Keine Termine')));
   }));
@@ -80,6 +94,7 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
   const nachUhr = hier.filter((e) => !imKopf(e));
   const [ab, bis] = stundenVon(nachUhr);
   const feiertage = tage.map((tag, i) => ({ i, name: frei(tag)[0]?.name })).filter((x) => x.name);
+  const ferien = ferienBloecke(tage, frei);
   const kopf = kopfZeilen(hier.filter(imKopf), tage);
   const unter = feiertage.length ? 1 : 0;
   const text = (e) => [e.title, e.birthday && 'Geburtstag', langerTag(e.start), e.startTime && `${e.startTime}${e.end !== e.start ? ` ${endeText(e)}` : e.endTime ? ` bis ${e.endTime}` : ''} Uhr`, !e.birthday && personen(e.members).map((m) => m.name).join(', ')].filter(Boolean).join(', ');
@@ -100,6 +115,13 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
     h('div', { class: 'wkopf' }, h('span', { class: 'wecke' }, gross && `KW ${kalenderwoche(tage[0])}`), tage.map((tag, i) => {
       const [feiertag, ferien] = frei(tag);
       return h('button', { class: `wt${tag === heute ? ' heute' : ''}${feiertag ? ' feiertag' : ''}${ferien ? ' ferien' : ''}`, type: 'button', id: `w-${tag}`, 'aria-label': `${langerTag(tag)}${feiertag ? `, ${feiertag.name}` : ''}${ferien ? `, ${ferien.name}` : ''}`, onclick: () => aufTag(tag) }, h('small', {}, TAGE[i].slice(0, 2)), h('b', {}, String(Number(tag.slice(8)))));
+    })),
+    ferien.length > 0 && h('div', { class: 'wferienzeile', 'aria-hidden': 'true' }, ferien.map((b) => {
+      // Bei wenigen Tagen darf der Name neben die Schattierung ragen, am Wochenende nach links.
+      const n = ferien.length > 1 ? b.bis - b.von + 1 : Math.max(b.bis - b.von + 1, 4);
+      const links = b.von + n > 7;
+      return [mitMass(h('span', { class: 'ferien' }), { a: b.von + 2, n: b.bis - b.von + 1 }),
+        mitMass(h('span', { class: `wferien${links ? ' links' : ''}` }, ferienText(b.ferien, tage[b.von])), { a: (links ? 7 - n : b.von) + 2, n })];
     })),
     (kopf.length > 0 || unter > 0) && h('div', { class: 'wganz' },
       feiertage.map(({ i, name }) => mitMass(h('span', { class: 'wg feiertag' }, name), { a: i + 2, n: 1, z: 1 })),

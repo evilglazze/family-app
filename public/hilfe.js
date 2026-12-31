@@ -87,7 +87,7 @@ const HILFE = [
         ['Wischen', 'Auf Handy und Tablet wechselst du Monat oder Woche mit einem Wisch nach links oder rechts.'],
         ['Filter', 'Du kannst nach Person und Kategorie filtern, zum Beispiel alle Arzttermine. Auf dem Handy öffnest du die Auswahl über den Knopf mit den drei Strichen. „Alle zeigen“ hebt den Filter auf.'],
         ['Am Computer', 'Ein Doppelklick auf einen Tag legt dort einen Termin an.'],
-        ['Feiertage, Ferien und Kalenderwochen', 'Blendest du unter „Ich“ für dich ein oder aus.']]],
+        ['Feiertage, Ferien und Kalenderwochen', 'Ferientage sind farbig hinterlegt. Alle drei blendest du unter „Ich“ für dich ein oder aus.']]],
     ['h-termin', 'Termin anlegen und ändern',
       'Tippe auf „Neu“, am Handy auf das Plus oben rechts. Zum Ändern tippst du den Termin an und dann auf „Bearbeiten“.',
       [['Für wen?', 'Alle Ausgewählten sehen den Termin, werden erinnert und bekommen eine Nachricht, wenn du sie neu einträgst.'],
