@@ -8,9 +8,9 @@ Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Selbst geho
 
 | Heute | Kalender | Einkauf |
 |---|---|---|
-| ![Startseite mit Stundenplan und Terminen](demo/seite/bilder/lena.jpg) | ![Monat mit farbigen Terminen](demo/seite/bilder/kalender.jpg) | ![Einkaufsliste](demo/seite/bilder/einkauf.jpg) |
+| ![Startseite mit Stundenplan und Terminen](demo/seite/bilder/lena-780.webp) | ![Monat mit farbigen Terminen](demo/seite/bilder/kalender-780.webp) | ![Einkaufsliste](demo/seite/bilder/einkauf-780.webp) |
 
-![Familientafel auf einem Tablet](demo/seite/bilder/tafel.jpg)
+![Familientafel auf einem Tablet](demo/seite/bilder/tafel-2360.webp)
 
 Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
 

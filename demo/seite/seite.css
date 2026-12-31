@@ -61,6 +61,12 @@ a { color: inherit; }
 .technik dt { font-size: 1.25rem; line-height: 1.35; font-weight: 600; margin-bottom: .25rem; }
 .technik dd { color: #b9c2c7; max-width: 58ch; }
 
+/* ---------- Fragen ---------- */
+.fragen { padding: 0 0 clamp(3.5rem, 8vw, 6rem); }
+.fragen dl { display: grid; gap: 2rem 4rem; margin-top: 2rem; }
+.fragen dt { font-size: 1.25rem; line-height: 1.35; font-weight: 600; margin-bottom: .25rem; }
+.fragen dd { max-width: 58ch; }
+
 /* ---------- Schluss ---------- */
 .mehr { padding: clamp(3.5rem, 8vw, 6rem) 0; }
 .mehr ul { list-style: none; padding: 0; margin-top: 2rem; display: grid; gap: 1rem 4rem; }
@@ -81,7 +87,7 @@ footer .innen { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content
   .kueche { overflow: hidden; }
   .technik .innen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4rem; }
   .technik dl { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
-  .mehr ul { grid-template-columns: 1fr 1fr; }
+  .mehr ul, .fragen dl { grid-template-columns: 1fr 1fr; }
 }
 /* Beide Geraete laufen live */
 @media (min-width: 68.75rem) {

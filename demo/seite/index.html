@@ -3,23 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Family App: alles, was am Kühlschrank hing</title>
-  <meta name="description" content="Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Selbst gebaut, auf dem eigenen Server. Mit Demo zum Ausprobieren.">
-  <meta property="og:title" content="Family App">
-  <meta property="og:description" content="Termine, Einkauf, Aufgaben und Stundenpläne für die ganze Familie. Mit Demo zum Ausprobieren.">
+  <title>Family App: Familienkalender und Familienplaner zum Selbsthosten</title>
+  <meta name="description" content="Familienkalender, Einkaufslisten, Aufgaben und Stundenpläne auf dem eigenen Server. Kostenlos für private Nutzung, ohne Abo und Werbung. Mit Demo.">
+  <link rel="canonical" href="https://familyapp.pro/">
+  <meta property="og:site_name" content="Family App">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Family App: Familienkalender und Familienplaner zum Selbsthosten">
+  <meta property="og:description" content="Familienkalender, Einkaufslisten, Aufgaben und Stundenpläne auf dem eigenen Server. Kostenlos für private Nutzung, ohne Abo und Werbung. Mit Demo.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://familyapp.pro/">
   <meta property="og:image" content="https://familyapp.pro/bilder/vorschau.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Family App: Familientafel auf dem Tablet und Einkaufsliste auf dem Handy">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="robots" content="noindex">
   <meta name="theme-color" content="#3f30ad">
   <link rel="icon" href="bilder/symbol.png">
   <link rel="apple-touch-icon" href="bilder/symbol.png">
   <link rel="preload" href="schrift/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="seite.css">
   <script src="seite.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://familyapp.pro/#website", "url": "https://familyapp.pro/", "name": "Family App", "alternateName": ["Family App zum Selbsthosten", "familyapp.pro"], "inLanguage": "de"}, {"@type": "SoftwareApplication", "name": "Family App", "url": "https://familyapp.pro/", "description": "Familienkalender, Einkaufslisten, Aufgaben und Stundenpläne auf dem eigenen Server. Kostenlos für private Nutzung, ohne Abo und Werbung. Mit Demo.", "applicationCategory": "LifestyleApplication", "operatingSystem": "Windows, Linux, macOS, iOS, Android", "inLanguage": "de", "image": "https://familyapp.pro/bilder/vorschau.jpg", "downloadUrl": "https://github.com/evilglazze/family-app/releases", "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "EUR"}}]}</script>
 </head>
 <body>
   <header class="auftakt">
@@ -27,14 +31,14 @@
       <p class="marke"><img src="bilder/symbol.png" alt="" width="44" height="44">Family App</p>
       <h1>Alles, was bei uns am Kühlschrank hing.</h1>
       <div class="vorspann">
-        <p>Termine, Einkauf, Aufgaben und Stundenpläne in einer App für die ganze Familie. Selbst gebaut, und die Daten liegen auf dem eigenen Server.</p>
+        <p>Die Family App ist Familienkalender, Einkaufsliste, Aufgabenplan und Stundenplan in einem. Ihr betreibt sie selbst, und eure Daten liegen auf dem eigenen Server.</p>
         <a class="knopf" href="demo.html">Demo öffnen</a>
       </div>
       <p class="probier" id="probier" hidden>Handy und Tablet sind verbunden: Hake am Handy die Milch ab und schau aufs Tablet.</p>
     </div>
     <div class="buehne">
-      <div class="geraet tablet"><img src="bilder/tafel.jpg" width="1180" height="760" alt="Familientafel auf einem Tablet mit Uhrzeit, Terminen, Aufgaben, Einkauf und Zetteln"></div>
-      <div class="geraet handy"><img src="bilder/einkauf.jpg" width="390" height="780" alt="Einkaufsliste auf dem Handy"></div>
+      <div class="geraet tablet"><img src="bilder/tafel-1180.webp" srcset="bilder/tafel-1180.webp 1180w, bilder/tafel-2360.webp 2360w" sizes="832px" width="1180" height="760" alt="Family App als Familientafel auf einem Tablet: Uhrzeit, Termine, Aufgaben, Einkauf und Zettel"></div>
+      <div class="geraet handy"><img src="bilder/einkauf-390.webp" srcset="bilder/einkauf-390.webp 390w, bilder/einkauf-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 44vw" fetchpriority="high" width="390" height="780" alt="Gemeinsame Einkaufsliste der Family App auf dem Handy"></div>
     </div>
   </header>
 
@@ -45,7 +49,7 @@
           <h2><time>6:45</time> In der Küche steht schon, was heute los ist.</h2>
           <p>Ein Dienstag bei Familie Sommer. Ein altes Tablet an der Wand reicht: Die Familientafel zeigt Termine, Aufgaben, Wetter und Zettel für alle, ohne dass sich jemand anmeldet, und begrüßt die Familie passend zur Tageszeit. Was privat ist, erscheint dort nicht.</p>
         </div>
-        <div class="geraet tablet"><img src="bilder/tafel.jpg" width="1180" height="760" loading="lazy" alt="Familientafel mit den Terminen des Tages"></div>
+        <div class="geraet tablet"><img src="bilder/tafel-1180.webp" srcset="bilder/tafel-1180.webp 1180w, bilder/tafel-2360.webp 2360w" sizes="(min-width: 56rem) 900px, 100vw" width="1180" height="760" loading="lazy" alt="Familientafel an der Küchenwand mit den Terminen des Tages"></div>
       </div>
     </section>
 
@@ -56,7 +60,7 @@
           <p>Ihre Startseite zeigt den Stundenplan und was sie einpacken muss. Dass in der fünften Stunde Herr Kern vertritt, hat Julia gestern Abend eingetragen.</p>
           <p>Kinder sehen ihre eigene Ansicht. Wer noch kein Handy hat, ist trotzdem dabei: Bens Termine und Aufgaben verwalten die Eltern.</p>
         </div>
-        <div class="geraet handy"><img src="bilder/lena.jpg" width="390" height="780" loading="lazy" alt="Lenas Startseite mit Stundenplan und Sportzeug"></div>
+        <div class="geraet handy"><img src="bilder/lena-390.webp" srcset="bilder/lena-390.webp 390w, bilder/lena-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 80vw" width="390" height="780" loading="lazy" alt="Startseite eines Schulkinds mit Stundenplan, Vertretung und Sportzeug"></div>
       </div>
     </section>
 
@@ -67,7 +71,7 @@
           <p>Jede Person hat ihre Farbe. Am Termin steht, für wen er ist, wo er stattfindet und wer abholt. Ein Tipp darauf zeigt alles auf einen Blick, geändert wird erst mit „Bearbeiten“. Das Handy erinnert rechtzeitig alle, die eingetragen sind.</p>
           <p>Zettel aus der Schule hängen als Foto oder PDF gleich am Termin. Private Termine sieht nur, wer dazugehört.</p>
         </div>
-        <div class="geraet handy"><img src="bilder/kalender.jpg" width="390" height="780" loading="lazy" alt="Kalender mit farbigen Terminen"></div>
+        <div class="geraet handy"><img src="bilder/kalender-390.webp" srcset="bilder/kalender-390.webp 390w, bilder/kalender-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 80vw" width="390" height="780" loading="lazy" alt="Familienkalender mit einer Farbe für jede Person"></div>
       </div>
     </section>
 
@@ -77,7 +81,7 @@
           <h2><time>17:15</time> Markus steht im Supermarkt.</h2>
           <p>Was Julia zu Hause noch dazuschreibt, steht sofort auf seiner Liste. Was er abhakt, sehen die anderen. Hat das Handy keinen Empfang, hakt er trotzdem ab, und die App reicht es später nach.</p>
         </div>
-        <div class="geraet handy"><img src="bilder/einkauf.jpg" width="390" height="780" loading="lazy" alt="Einkaufsliste mit abgehakten Artikeln"></div>
+        <div class="geraet handy"><img src="bilder/einkauf-390.webp" srcset="bilder/einkauf-390.webp 390w, bilder/einkauf-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 80vw" width="390" height="780" loading="lazy" alt="Einkaufsliste mit abgehakten Artikeln"></div>
       </div>
     </section>
 
@@ -87,7 +91,7 @@
           <h2><time>19:30</time> Noch drei Tage bis zur Klassenfahrt.</h2>
           <p>Aus einer Vorlage wird mit zwei Fingertipps Lenas Packliste. Sie hängt am Termin, und am Abend vorher erinnert die App an alles, was noch fehlt.</p>
         </div>
-        <div class="geraet handy"><img src="bilder/packliste.jpg" width="390" height="780" loading="lazy" alt="Packliste für die Klassenfahrt"></div>
+        <div class="geraet handy"><img src="bilder/packliste-390.webp" srcset="bilder/packliste-390.webp 390w, bilder/packliste-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 80vw" width="390" height="780" loading="lazy" alt="Packliste für die Klassenfahrt mit abgehakten Sachen"></div>
       </div>
     </section>
 
@@ -97,7 +101,7 @@
           <h2><time>22:00</time> Die Ausweise liegen im Safe.</h2>
           <p>Ausweise, Verträge und Zeugnisse verschlüsselt schon das Handy. Auf dem Server kommt nur Unlesbares an. Ohne Safe-Passwort oder Notfallcode öffnet den Safe niemand, auch nicht, wer den Server betreibt.</p>
         </div>
-        <div class="geraet handy"><img src="bilder/safe.jpg" width="390" height="780" loading="lazy" alt="Dokumentensafe im Dunkelmodus"></div>
+        <div class="geraet handy"><img src="bilder/safe-390.webp" srcset="bilder/safe-390.webp 390w, bilder/safe-780.webp 780w" sizes="(min-width: 68.75rem) 304px, (min-width: 56rem) 320px, 80vw" width="390" height="780" loading="lazy" alt="Verschlüsselter Dokumentensafe mit Ausweisen und Verträgen im Dunkelmodus"></div>
       </div>
     </section>
 
@@ -105,7 +109,7 @@
       <div class="innen">
         <div>
           <h2>Und wo läuft das?</h2>
-          <p>Auf dem eigenen Server. Es gibt keinen Anbieter, kein Abo und keine Werbung. Dafür muss sich jemand um den Betrieb kümmern. Das gehört dazu:</p>
+          <p>Auf dem eigenen Server. Die Family App ist ein Familienplaner zum Selbsthosten. Es gibt keinen Anbieter, kein Abo und keine Werbung. Dafür muss sich jemand um den Betrieb kümmern. Das gehört dazu:</p>
         </div>
         <dl>
           <div><dt>Ein Rechner, der immer läuft</dt><dd>Windows, Linux oder macOS mit Node.js. Die App startet mit einem Doppelklick, Docker ist nicht nötig.</dd></div>
@@ -133,6 +137,19 @@
           <li>Jede Person kann ihre eigenen Daten zum Lesen herunterladen.</li>
           <li>Hell, dunkel oder wie das Handy gerade eingestellt ist.</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="fragen">
+      <div class="innen">
+        <h2>Häufige Fragen</h2>
+        <dl>
+          <div><dt>Was kostet die Family App?</dt><dd>Nichts. Für private Nutzung ist sie kostenlos, ohne Abo und ohne Werbung. Bezahlen müsst ihr nur, was ihr für den Betrieb braucht, etwa Strom und eine eigene Adresse im Internet.</dd></div>
+          <div><dt>Läuft sie auf iPhone und Android?</dt><dd>Ja. Ihr öffnet sie im Browser und legt sie auf den Home-Bildschirm, danach startet sie wie jede andere App. Erinnerungen kommen als Benachrichtigung aufs Handy. Im App Store und bei Google Play gibt es sie nicht.</dd></div>
+          <div><dt>Brauche ich Docker oder einen eigenen Server?</dt><dd>Docker nicht. Ein Rechner, der immer läuft, genügt: ein kleiner PC zu Hause oder ein gemieteter Server mit Windows, Linux oder macOS.</dd></div>
+          <div><dt>Wo liegen unsere Daten?</dt><dd>In einer Datenbank auf eurem Server, nicht bei einem Anbieter. Nur für einzelne Funktionen wie Wetter, Schulferien und Benachrichtigungen nutzt die App Dienste im Internet.</dd></div>
+          <div><dt>Können wir unseren bisherigen Familienkalender mitnehmen?</dt><dd>Ja, wenn er sich als Kalenderdatei (iCal) ausgeben lässt. Aus FamilyWall geht es auch über einen Link. Vor dem Übernehmen seht ihr, welche Termine dazukommen.</dd></div>
+        </dl>
       </div>
     </section>
 

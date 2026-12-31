@@ -15,13 +15,12 @@ with sync_playwright() as p:
         for _ in range(8): g.wait_for_timeout(200);g.clock.run_for(500)
         if tun: tun(f,g)
         for _ in range(4): g.wait_for_timeout(150);g.clock.run_for(2500)
-        Image.open(io.BytesIO(g.screenshot())).convert('RGB').save(Z+name+'.jpg',quality=84,optimize=False);c.close()
-    def tiefer(f,g):
-        for _ in range(3): g.wait_for_timeout(200);g.clock.run_for(600)
-        next(x for x in g.frames if x.name=='foto').evaluate("scrollTo(0,120)")
+        Image.open(io.BytesIO(g.screenshot())).convert('RGB').save('/tmp/bild.png');i=Image.open('/tmp/bild.png')
+        for w in (masse[0],masse[0]*2): (i if w==i.width else i.resize(masse,Image.LANCZOS)).save(f'{Z}{name}-{w}.webp',quality=80,method=6)
+        c.close()
     bild('tafel','tafel','',(6,45),masse=(1180,760))
     bild('lena',3,'?ansicht=heute',(7,20))
-    bild('kalender',1,'?ansicht=kalender',(12,40),tiefer)
+    bild('kalender',1,'?ansicht=kalender',(12,40))
     bild('einkauf',1,'?ansicht=einkauf&liste=1',(17,15))
     bild('packliste',3,'?ansicht=einkauf&packliste=2',(19,30))
     def safe(f,g):

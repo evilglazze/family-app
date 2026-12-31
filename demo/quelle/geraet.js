@@ -2,7 +2,7 @@
 // Laeuft in der App-Ansicht vor allem anderen. Verbindet sie mit dem Server der Demo im Fenster darueber
 // und haelt sie von echtem Speicher, Netz und Benachrichtigungen fern.
 const demo = parent !== window && parent.Familie;
-if (!demo) location.replace('../demo.html');
+if (!demo) location.replace('../../demo.html');
 const GERAET = window.name || 'geraet';
 const DEMO_ADRESSE = location.pathname;
 const demoDatei = (() => { const merke = new Map(); return (id) => { if (!merke.has(id)) merke.set(id, demo.datei(id)); return merke.get(id); }; })();
