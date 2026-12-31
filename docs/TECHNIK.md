@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.67.0
+**Stand:** Version 0.67.1
 
 ## 1. Überblick
 
@@ -1108,6 +1108,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.67.1 | Woche mit Uhrzeiten: Ist ein Wortteil breiter als die Spalte, wird die Schrift nur dieses Titels kleiner, statt ihn abzuschneiden (`passeTitelAn()` in `public/woche.js`). Datenbank unverändert |
 | 0.67.0 | Neue Passwörter werden überall zweimal eingegeben: Ersteinrichtung, „Passwort ändern“, Mitglieder, Notfallcode, Einrichten aus einem Backup. `neuesPasswort()` liefert beide Felder, `formular()` vergleicht sie vor dem Absenden und schickt die Wiederholung (`password2`) nie mit. Datenbank und API unverändert |
 | 0.66.3 | Wochenansichten: Der Name der Ferien steht an der Schattierung, einmal je zusammenhängendem Block (`ferienBloecke()` in `public/woche.js`). Datenbank unverändert |
 | 0.66.2 | Beim Blättern springt der Kalender nicht mehr: Der Platz für „Heute“ bleibt in der App und auf der Familientafel immer frei (`.tageskopf`, `.t-haltplatz`). Termine über Mitternacht oder mehrere Tage zeigen überall ihre Endzeit (`endeText()`, `zeitraum()`), auch unter „Morgen“. Datenbank unverändert |

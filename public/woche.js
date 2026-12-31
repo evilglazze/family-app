@@ -88,6 +88,22 @@ function wochenListe({ tage, events, heute, frei, aufTermin, aufTag }) {
   }));
 }
 
+// Ist ein Wortteil breiter als die Spalte, rueckt nur dieser Titel zusammen und wird kleiner, hoechstens um gut ein Viertel.
+// Reicht das nicht, bricht das Wort ohne Trennstrich um. Abgeschnitten wird nichts.
+function passeTitelAn(raster) {
+  const zuBreit = (b) => b.scrollWidth > b.clientWidth;
+  const titel = [...raster.querySelectorAll('.wb:not(.kurz) b, .wraster:not(.gross) .wb b')];
+  for (const b of titel) { b.style.fontSize = ''; b.classList.remove('eng', 'hart'); }
+  for (const b of titel.filter(zuBreit)) {
+    const voll = parseFloat(getComputedStyle(b).fontSize);
+    b.classList.add('eng');
+    for (let px = voll - .25; px >= voll * .72 && zuBreit(b); px -= .25) b.style.fontSize = `${px}px`;
+    if (zuBreit(b)) { b.style.fontSize = ''; b.classList.replace('eng', 'hart'); }
+  }
+}
+// Meldet sich vor dem ersten Zeichnen und wenn sich die Breite aendert, etwa beim Drehen.
+const titelWaechter = () => new ResizeObserver((eintraege) => { for (const { target } of eintraege) passeTitelAn(target); });
+
 // "zeilen" ist die Zahl der Textzeilen, die in eine Stunde passen. "gross" zeigt dazu, wer dabei ist.
 function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeilen, gross }) {
   const hier = events.filter((e) => e.start <= tage[6] && e.end >= tage[0]);
@@ -111,7 +127,7 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
     { d, a: t.von / 60 - ab, l: Math.min(dauer, bis * 60 - t.von) / 60, n: t.breite, k: t.platz, z: mitZeit ? Math.max(platz - 1, 1) : platz });
   };
   const jetzt = uhr && tage.includes(heute) ? minuten(uhr) / 60 : -1;
-  return h('div', { class: `karte wraster${gross ? ' gross' : ''}` },
+  const raster = h('div', { class: `karte wraster${gross ? ' gross' : ''}` },
     h('div', { class: 'wkopf' }, h('span', { class: 'wecke' }, gross && `KW ${kalenderwoche(tage[0])}`), tage.map((tag, i) => {
       const [feiertag, ferien] = frei(tag);
       return h('button', { class: `wt${tag === heute ? ' heute' : ''}${feiertag ? ' feiertag' : ''}${ferien ? ' ferien' : ''}`, type: 'button', id: `w-${tag}`, 'aria-label': `${langerTag(tag)}${feiertag ? `, ${feiertag.name}` : ''}${ferien ? `, ${ferien.name}` : ''}`, onclick: () => aufTag(tag) }, h('small', {}, TAGE[i].slice(0, 2)), h('b', {}, String(Number(tag.slice(8)))));
@@ -131,4 +147,6 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
       tage.map((tag, d) => mitMass(h('span', { class: `wspalte${tag === heute ? ' heute' : ''}`, 'aria-hidden': 'true' }), { d })),
       tage.map((tag, d) => nebeneinander(nachUhr.filter((e) => e.start === tag)).map((t) => block(t, d))),
       jetzt >= ab && jetzt <= bis && mitMass(h('span', { class: 'wjetzt', 'aria-hidden': 'true' }), { a: jetzt - ab, d: tage.indexOf(heute) })), { h: bis - ab }));
+  titelWaechter().observe(raster);
+  return raster;
 }
