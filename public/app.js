@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.64.0';
+const VERSION = '0.66.0';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -57,6 +57,8 @@ const SYMBOLE = {
   regen: 'M7 14h10a4 4 0 0 0 .5-8 5.500 5.500 0 0 0-10.700 1A3.500 3.500 0 0 0 7 14M8 17.500l-1 3M12.500 17.500l-1 3M17 17.500l-1 3',
   schnee: 'M7 14h10a4 4 0 0 0 .5-8 5.500 5.500 0 0 0-10.700 1A3.500 3.500 0 0 0 7 14M8 18h.01M12 18h.01M16 18h.01M10 21.500h.01M14 21.500h.01',
   gewitter: 'M7 14h1.500M16 14h1a4 4 0 0 0 .5-8 5.500 5.500 0 0 0-10.700 1A3.500 3.500 0 0 0 7 14M13 11l-3 5h4l-3 5',
+  tage: 'M4 5h3v3H4zM4 10.500h3v3H4zM4 16h3v3H4zM11 6.500h9M11 12h9M11 17.500h9',
+  uhr: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3.500 2',
   kalender: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4M16 3v4',
 };
 function symbol(name) {
@@ -647,7 +649,7 @@ async function starte() {
   // Ziel aus einer angetippten Benachrichtigung
   const suche = new URLSearchParams(location.search);
   const ziel = suche.get('ansicht');
-  if (/^\d{4}-\d\d-\d\d$/.test(suche.get('tag') || '')) { zustand.tag = suche.get('tag'); zustand.monat = null; zustand.alsListe = zustand.alsPlan = false; }
+  if (/^\d{4}-\d\d-\d\d$/.test(suche.get('tag') || '')) { zustand.tag = suche.get('tag'); zustand.monat = null; zustand.alsListe = zustand.alsPlan = false; zustand.alsWoche = null; }
   if (ziel) history.replaceState(history.state, '', '/');
   if (Object.hasOwn(ANSICHTEN, ziel)) zustand.ansicht = ziel;
   if (/^\d+$/.test(suche.get('packliste') || '')) Object.assign(zustand, { einkaufArt: 'packen', packId: Number(suche.get('packliste')) });

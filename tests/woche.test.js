@@ -1,0 +1,51 @@
+'use strict';
+// Rechnet mit den echten Funktionen aus public/woche.js.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const lies = (n) => fs.readFileSync(path.join(__dirname, '../public', n), 'utf8');
+const zeile = (n, anfang) => lies(n).split('\n').find((z) => z.startsWith(anfang));
+const W = vm.runInNewContext([zeile('regeln.js', 'const alsTag ='), zeile('regeln.js', 'const plusTage ='), zeile('kalender.js', 'const monatVon ='), zeile('kalender.js', 'const alsDatum ='), zeile('stundenplan.js', 'const montagVon ='), lies('woche.js'),
+  '({ wochenTage, wochenName, nebeneinander, kopfZeilen, stundenVon, imKopf, monatVon, plusTage })'].join('\n'), { Intl, Date });
+const kopie = (x) => JSON.parse(JSON.stringify(x));
+const t = (id, startTime, endTime) => ({ id, start: '2026-12-31', end: '2026-12-31', startTime, endTime });
+
+test('Woche: Montag bis Sonntag, auch ueber den Jahreswechsel', () => {
+  assert.deepEqual(kopie(W.wochenTage('2027-01-03')), ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+  assert.equal(W.wochenName('2027-03-09'), '8. bis 14. März');
+  assert.equal(W.wochenName('2027-03-09', true), '8. bis 14. März 2027');
+  assert.equal(W.wochenName('2026-12-31'), '28.12. bis 3.1.');
+  assert.equal(W.wochenName('2026-12-31', true), '28.12. bis 3.1.2027');
+  assert.equal(W.wochenName('2027-09-22', true), '20. bis 26. September 2027');
+});
+
+test('Woche: Die Daten des Monats, in dem der Montag liegt, reichen bis zum Sonntag', () => {
+  // Der Server liefert der Tafel vom Ersten minus 6 bis plus 36 Tage.
+  for (let montag = '2026-01-05'; montag < '2028-12-31'; montag = W.plusTage(montag, 7)) assert.ok(W.plusTage(montag, 6) <= W.plusTage(`${W.monatVon(montag)}-01`, 36), montag);
+});
+
+test('Woche: Ueberschneidungen stehen nebeneinander, was danach kommt wieder allein', () => {
+  const lage = kopie(W.nebeneinander([t(1, '10:00', '12:00'), t(2, '11:00', '13:00'), t(3, '12:00', '12:30'), t(4, '15:00', '16:00')]).map((x) => [x.e.id, x.platz, x.breite]));
+  assert.deepEqual(lage, [[1, 0, 2], [2, 1, 2], [3, 0, 2], [4, 0, 1]]);
+  // Am Handy ueberlappen sie versetzt, aber nur, wenn sie mindestens 45 Minuten auseinander beginnen.
+  assert.deepEqual(kopie(W.nebeneinander([t(1, '18:00', '20:15'), t(2, '20:00', '21:30')]).map((x) => x.versetzt)), [true, true]);
+  assert.deepEqual(kopie(W.nebeneinander([t(1, '18:00', '20:15'), t(2, '18:30', '21:30')]).map((x) => x.versetzt)), [false, false]);
+  // Ohne Ende gilt eine Stunde, sehr kurze zaehlen als halbe.
+  assert.deepEqual(kopie(W.nebeneinander([t(1, '08:00', null), t(2, '08:59', '09:10')]).map((x) => [x.bis - x.von, x.breite])), [[60, 2], [30, 2]]);
+  assert.deepEqual(kopie(W.nebeneinander([])), []);
+});
+
+test('Woche: Ganztaegiges und Mehrtaegiges steht im Kopf, das Raster waechst nur bei Bedarf', () => {
+  const lang = { id: 5, start: '2026-12-31', end: '2027-01-01', startTime: '20:00', endTime: '01:00' };
+  assert.equal(W.imKopf(lang), true);
+  assert.equal(W.imKopf(t(1, null, null)), true);
+  assert.equal(W.imKopf(t(1, '10:00', null)), false);
+  const tage = W.wochenTage('2026-12-31');
+  const zeilen = kopie(W.kopfZeilen([lang, { id: 6, start: '2026-12-20', end: '2027-01-10' }, { id: 7, start: '2027-01-02', end: '2027-01-02' }], tage).map((x) => [x.e.id, x.von, x.bis, x.zeile]));
+  assert.deepEqual(zeilen, [[6, 0, 6, 0], [5, 3, 4, 1], [7, 5, 5, 1]]);
+  assert.deepEqual(kopie(W.stundenVon([])), [7, 21]);
+  assert.deepEqual(kopie(W.stundenVon([t(1, '05:30', '06:00'), t(2, '23:30', null)])), [5, 24]);
+});

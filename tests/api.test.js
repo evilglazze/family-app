@@ -542,14 +542,29 @@ test('Familientafel: Code, nur die Uebersicht, nichts Privates, trennen', async 
   const termin = { title: 'Offen', start: heute, startTime: '10:00', members: [1], private: false, note: 'Notiz am Termin', place: 'Köln' };
   for (const d of [termin, { ...termin, title: 'PRIVAT', note: 'GEHEIM', private: true }, { ...termin, title: 'VERSTECKT', hideOnBoard: true }, { ...termin, title: 'Morgen', start: plusTage(heute, 1) }, { ...termin, title: 'InSieben', start: plusTage(heute, 7) }, { ...termin, title: 'SPAETER', start: plusTage(heute, 8) }]) assert.equal((await mama('POST', '/api/events', d)).status, 200);
   await mama('POST', '/api/todos', { title: 'Muell', note: 'Notiz an der Aufgabe', due: heute, assignees: [1] });
-  await mama('POST', '/api/todos', { title: 'OHNE-DATUM', assignees: [] });
+  await mama('POST', '/api/todos', { title: 'Ohne Datum', assignees: [] });
+  await mama('POST', '/api/todos', { title: 'In drei Wochen', due: plusTage(heute, 21), assignees: [1] });
+  const { id: verborgen } = await mama('POST', '/api/todos', { title: 'VERBORGEN', due: heute, assignees: [1], hideOnBoard: true });
+  const { id: taeglich } = await mama('POST', '/api/todos', { title: 'Taeglich', due: heute, assignees: [1], repeat: { unit: 'day', every: 1 } });
+  await mama('PUT', `/api/todos/${taeglich}/done`, { done: true, date: heute });
+  const { id: einmal } = await mama('POST', '/api/todos', { title: 'Einmal', assignees: [] });
+  await mama('PUT', `/api/todos/${einmal}/done`, { done: true });
   const b = await tafel('GET', '/api/board');
   assert.deepEqual(b.events.map((e) => e.title).filter((x) => ['Offen', 'Morgen', 'InSieben'].includes(x)), ['Offen', 'Morgen', 'InSieben']);
   assert.equal(b.events.find((e) => e.title === 'Offen').note, 'Notiz am Termin');
   assert.equal(b.todos.find((x) => x.title === 'Muell').note, 'Notiz an der Aufgabe');
-  assert.doesNotMatch(JSON.stringify(b), /PRIVAT|VERSTECKT|SPAETER|GEHEIM|OHNE-DATUM|username|birthDate|mama|remind|createdBy/);
+  assert.doesNotMatch(JSON.stringify(b), /PRIVAT|VERSTECKT|VERBORGEN|SPAETER|GEHEIM|username|birthDate|mama|remind|createdBy|doneBy|hideOnBoard/);
   assert.deepEqual(Object.keys(b.members[0]), ['id', 'name', 'color']);
   assert.equal(b.sharedColor, 'hellblau');
+  // Aufgaben auch im Voraus und ohne Datum. Heute Abgehaktes steht getrennt, die naechste Wiederholung erscheint erst morgen.
+  assert.ok(['Ohne Datum', 'In drei Wochen'].every((x) => b.todos.some((t) => t.title === x)));
+  assert.ok(b.todos.every((t) => !['Taeglich', 'Einmal'].includes(t.title)));
+  assert.deepEqual(b.todosDone.map((t) => t.title).filter((x) => ['Einmal', 'Taeglich', 'VERBORGEN'].includes(x)).sort(), ['Einmal', 'Taeglich']);
+  // Aeltere Apps schicken das Feld nicht mit, dann bleibt die Aufgabe ausgeblendet. Abhaken kann die Tafel nicht.
+  await mama('PUT', `/api/todos/${verborgen}`, { title: 'VERBORGEN', due: heute, assignees: [1] });
+  assert.equal((await mama('GET', '/api/todos')).todos.find((t) => t.id === verborgen).hideOnBoard, true);
+  assert.doesNotMatch(JSON.stringify(await tafel('GET', '/api/board')), /VERBORGEN/);
+  assert.equal((await tafel('PUT', `/api/todos/${einmal}/done`, { done: false })).status, 401);
   // Kalender: der ganze Monat, aber dieselben Grenzen
   const monat = heute.slice(0, 7);
   const kal = await tafel('GET', `/api/board/calendar?month=${monat}`);

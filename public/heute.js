@@ -4,7 +4,7 @@
 function wechsleZu(ansicht, tag) {
   zustand.ueberMehr = zustand.ansicht === 'mehr';
   zustand.ansicht = ansicht;
-  if (tag) Object.assign(zustand, { tag, monat: monatVon(tag), alsListe: false, alsPlan: false, nurPerson: null, nurKategorie: null });
+  if (tag) Object.assign(zustand, { tag, monat: monatVon(tag), alsListe: false, alsPlan: false, alsWoche: null, nurPerson: null, nurKategorie: null });
   zeige();
   scrollTo(0, 0);
 }

@@ -3,7 +3,7 @@
 // aendern lassen sich nur Artikel auf freigegebenen Einkaufslisten.
 // Dazu das Verbinden per Code und die Pflege in der Verwaltung.
 
-const tafel = { daten: null, wetter: null, stand: 0, ws: null, pause: 1000, uhren: [], laedt: null, sperre: null, offen: new Set(), ruhe: null, monat: null, kontakte: false, kalender: null };
+const tafel = { daten: null, wetter: null, stand: 0, ws: null, pause: 1000, uhren: [], laedt: null, sperre: null, offen: new Set(), ruhe: null, monat: null, woche: null, kontakte: false, aufgaben: false, kalender: null };
 const TAFEL_ALLE_MS = 5 * 60 * 1000;
 const STAND_ALT_MS = 2 * 60 * 1000;
 const RUHE_MS = 2 * 60 * 1000;
@@ -22,6 +22,10 @@ function merkeTafel(daten) { try { if (daten) localStorage.setItem('tafel', JSON
 // Kalenderwochen im Monat der Tafel, je Geraet.
 const tafelWochen = () => { try { return localStorage.getItem('tafel-kw') === '1'; } catch { return tafel.wochen === true; } };
 function setzeTafelWochen(an) { tafel.wochen = an; try { localStorage.setItem('tafel-kw', an ? '1' : '0'); } catch { /* gilt dann bis zum Neuladen */ } }
+
+// Ob der Kalender der Tafel zuletzt die Woche zeigte, je Geraet.
+const tafelAlsWoche = () => { try { return localStorage.getItem('tafel-woche') === '1'; } catch { return tafel.alsWoche === true; } };
+function setzeTafelAlsWoche(an) { tafel.alsWoche = an; try { localStorage.setItem('tafel-woche', an ? '1' : '0'); } catch { /* gilt dann bis zum Neuladen */ } }
 
 // ---------- Verbinden ----------
 function tafelDialog() {
@@ -42,10 +46,11 @@ function zeigeTafel(gemerkt) {
   const gruss = h('div', { class: 't-gruss' });
   const hinweis = h('p', { class: 'meldung warnung t-hinweis', role: 'status' });
   const inhalt = h('div', { class: 't-inhalt' });
-  // tafel.monat ist nur im Kalender gesetzt, tafel.kontakte nur bei den Kontakten.
+  // tafel.monat ist nur im Kalender gesetzt, tafel.woche nur in dessen Wochenansicht, tafel.aufgaben und tafel.kontakte nur dort.
   const wahl = h('div', { class: 't-wahl', role: 'group', 'aria-label': 'Ansicht' });
-  const kopfzeile = h('header', { class: 't-kopf' }, h('div', { class: 't-zeit' }, uhr, datum), wahl, wetterEl);
-  const grusszeile = h('div', { class: 't-zeile' }, gruss);
+  const kopfzeile = h('header', { class: 't-kopf' }, h('div', { class: 't-zeit' }, uhr, datum), wetterEl);
+  // Neben Uhr und Wetter haben die Knoepfe keinen Platz.
+  const grusszeile = h('div', { class: 't-zeile' }, gruss, wahl);
   const rahmen = h('div', { class: 'tafel' }, kopfzeile, grusszeile, hinweis, inhalt);
   app.replaceChildren(rahmen);
 
@@ -63,25 +68,21 @@ function zeigeTafel(gemerkt) {
     terminWetter.daten = new Map((w?.events || []).map((x) => [`${x.id} ${x.start}`, x]));
     ersetze(wetterEl, w?.weather && Date.now() - w.weather.at < 3 * 3600 * 1000 && tafelWetter(w));
     if (!d.contacts) tafel.kontakte = false; // in der Verwaltung ausgeschaltet
-    const ansichten = [['Übersicht', 'aufgaben', !tafel.monat && !tafel.kontakte, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat), () => zeigeTafelMonat(tafel.monat || monatVon(heute))],
+    const ansichten = [['Übersicht', 'heute', !tafel.monat && !tafel.kontakte && !tafel.aufgaben, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat), () => { if (!tafel.monat) zeigeTafelKalender(heute); }],
+      ['Aufgaben', 'aufgaben', tafel.aufgaben, zeigeTafelAufgaben],
       ...(d.contacts ? [['Kontakte', 'telefon', tafel.kontakte, zeigeTafelKontakte]] : [])];
-    ersetze(wahl, ansichten.map(([text, bild, an, onclick]) => h('button', { class: 'chip', type: 'button', id: `t-${bild}`, 'aria-pressed': String(an), onclick }, symbol(bild), text)));
-    // Drei Knoepfe haben neben Uhr und Wetter keinen Platz.
-    const drei = ansichten.length > 2;
-    grusszeile.classList.toggle('drei', drei);
-    if (drei && wahl.parentNode !== grusszeile) grusszeile.append(wahl);
-    if (!drei && wahl.parentNode !== kopfzeile) kopfzeile.insertBefore(wahl, wetterEl);
+    ersetze(wahl, ansichten.map(([text, bild, an, onclick]) => h('button', { class: 'chip', type: 'button', id: `t-ansicht-${bild}`, 'aria-pressed': String(an), onclick }, symbol(bild), text)));
     rahmen.classList.toggle('mitkontakten', tafel.kontakte);
     rahmen.classList.toggle('mitkalender', Boolean(tafel.monat));
     const kinder = d.events.filter((e) => e.birthday?.member && e.start === heute).map((e) => personen([e.birthday.member])[0]?.name).filter(Boolean);
     // Nur, was auf der Tafel steht. Private Termine verraten sich auch nicht ueber den Spruch.
     const [anrede, satzDazu] = begruesse(familienName(d.familyName), lageVon({ jetzt, wir: true, geburtstag: kinder, feiertag: feiertagAm(heute)?.name, ferien: ferienAm,
       schule: (tag) => d.school.members.some((id) => schultag(id, tag)?.lessons.some((s) => s.change?.kind !== 'cancelled')), schueler: d.school.members.length > 0,
-      termine: d.events.filter((e) => !e.birthday && e.start <= heute && e.end >= heute).length, aufgaben: d.todos.length, wetter: wetterGilt(w) }));
+      termine: d.events.filter((e) => !e.birthday && e.start <= heute && e.end >= heute).length, aufgaben: d.todos.filter((t) => t.due && t.due <= heute).length, wetter: wetterGilt(w) }));
     ersetze(gruss, h('h1', {}, anrede), h('p', { class: 'leise' }, satzDazu));
     // Auch im Kalender noetig, dort greifen die Dialoge der Uebersicht auf ihre Zeilen zu.
     const spalten = tafelSpalten(d, heute, `${uhr.textContent}`);
-    if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : spalten);
+    if (tafel.woche) tafelWoche(inhalt, heute, uhr.textContent); else if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : tafel.aufgaben ? tafelAufgaben(d, heute, uhr.textContent) : spalten);
     for (const pruefe of [...tafel.offen]) pruefe();
   };
   tafel.zeichne();
@@ -104,7 +105,7 @@ function beendeTafel() {
   tafel.ws = null;
   ws?.close();
   tafel.sperre?.release().catch(() => {});
-  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, kontakte: false, kalender: null });
+  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, woche: null, kontakte: false, aufgaben: false, kalender: null });
 }
 async function trenneTafel() {
   beendeTafel();
@@ -164,7 +165,7 @@ function regung() {
   tafel.ruhe = setTimeout(() => {
     if (!tafel.zeichne) return;
     schliesseTafelDialoge();
-    if (tafel.monat || tafel.kontakte) zeigeTafelMonat(null);
+    if (tafel.monat || tafel.kontakte || tafel.aufgaben) zeigeTafelMonat(null);
   }, document.querySelector('dialog .kartenrahmen') ? RUHE_KARTE_MS : RUHE_MS);
 }
 for (const art of ['pointerdown', 'keydown', 'input', 'scroll']) document.addEventListener(art, regung, { capture: true, passive: true });
@@ -225,8 +226,9 @@ function tafelSpalten(d, heute, uhr) {
     i.anders && h('small', { class: 'aenderung' }, i.anders), i.bring && h('small', {}, `Mitbringen: ${i.bring}`))));
   const schulTitel = schulTag === heute ? 'Schule' : 'Schule morgen';
 
-  const spaet = (t) => t.due < heute || Boolean(t.dueTime && t.dueTime < uhr);
-  const aufgaben = () => d.todos.filter((t) => t.due <= heute).sort((a, b) => spaet(b) - spaet(a)).map((t) => tafelZeile(() => tafelAufgabeDetail(t), t.assignees.length > 0 && tafelLeute(t.assignees), h('span', { class: 'eintrag' }, h('b', {}, t.title),
+  const spaet = (t) => tafelSpaet(t, heute, uhr);
+  const spaeter = d.todos.filter((t) => !t.due || t.due > heute).length;
+  const aufgaben = () => d.todos.filter((t) => t.due && t.due <= heute).sort((a, b) => spaet(b) - spaet(a)).map((t) => tafelZeile(() => tafelAufgabeDetail(t), t.assignees.length > 0 && tafelLeute(t.assignees), h('span', { class: 'eintrag' }, h('b', {}, t.title),
     spaet(t) ? h('small', { class: 'ueberfaellig' }, ueberfaelligSeit(t, heute)) : t.dueTime && h('small', {}, `bis ${t.dueTime}`))));
 
   const morgens = () => am(morgen).map((e) => bunt(e, tafelZeile(() => tafelTerminDetail(e), h('span', { class: 'zeit' }, zeitraum(e, morgen)[0]), h('span', { class: 'eintrag' }, h('b', {}, e.title), !e.birthday && h('small', {}, namen(e.members))), wetterSymbol(e, morgen))));
@@ -259,7 +261,8 @@ function tafelSpalten(d, heute, uhr) {
       termine.length > zeigbar.length && tafelRest('Heute', termine.length - zeigbar.length)),
     am(morgen).length > 0 && tafelTeil('Morgen', tafelListe('Morgen', morgens, 4))),
     spalte(!schulfrei && tafelTeil(schulTitel, tafelListe(schulTitel, schulZeilen, 6)),
-      tafelTeil('Aufgaben', aufgaben().length ? tafelListe('Aufgaben', aufgaben, einkauf.length ? 5 : 6) : h('p', { class: 'leise' }, 'Für heute ist nichts offen.')),
+      tafelTeil('Aufgaben', aufgaben().length ? tafelListe('Aufgaben', aufgaben, einkauf.length ? 5 : 6) : h('p', { class: 'leise' }, 'Für heute ist nichts offen.'),
+        spaeter > 0 && h('button', { class: 't-mehr', type: 'button', id: 't-alle-aufgaben', onclick: zeigeTafelAufgaben }, spaeter === 1 ? 'Alle Aufgaben, 1 weitere' : `Alle Aufgaben, ${spaeter} weitere`)),
       einkauf.length > 0 && tafelTeil('Einkauf', h('ul', { class: 't-liste' }, einkauf)), schulfrei && pinnwand),
     spalte(bald().length > 0 && tafelTeil('Demnächst', tafelListe('Demnächst', bald, schulfrei ? 8 : 8 - Math.min(d.notes.length, 3))), !schulfrei && pinnwand),
   ];
@@ -272,14 +275,58 @@ function wetterSymbol(e, tag) {
   return d && h('span', { class: 't-klein', role: 'img', 'aria-label': `Vorhersage: ${wetterlage(d.code, d.day)[0]}, ${wetterWerte(d)}` }, symbol(wetterlage(d.code, d.day)[1]), grad(d.max));
 }
 
+// ---------- Aufgaben ----------
+const tafelSpaet = (t, heute, uhr) => Boolean(t.due) && (t.due < heute || (t.due === heute && Boolean(t.dueTime) && t.dueTime < uhr));
+function zeigeTafelAufgaben() {
+  Object.assign(tafel, { monat: null, woche: null, kontakte: false, aufgaben: true });
+  merkeWechsel();
+  tafel.zeichne();
+  scrollTo(0, 0);
+}
+// Eine Spalte je Person, dazu eine fuer Aufgaben ohne Zustaendige. Nur zum Ansehen, abgehakt wird in der App.
+function tafelAufgaben(d, heute, uhr) {
+  const sonntag = plusTage(montagVon(heute), 6);
+  const GRUPPEN = [['ueberfaellig', 'Überfällig'], ['heute', 'Heute'], ['woche', 'Diese Woche'], ['spaeter', 'Später'], ['ohne', 'Ohne Datum'], ['erledigt', 'Heute erledigt']];
+  const gruppe = (t) => (tafelSpaet(t, heute, uhr) ? 'ueberfaellig' : !t.due ? 'ohne' : t.due === heute ? 'heute' : t.due <= sonntag ? 'woche' : 'spaeter');
+  const wann = (t, g) => (g === 'ueberfaellig' ? `seit ${t.due === heute ? t.dueTime : tagText(t.due).replace('Gestern', 'gestern')}` : g === 'erledigt' ? '' : satz([g !== 'heute' && t.due && tagText(t.due), t.dueTime && `${t.due === heute ? 'bis ' : ''}${t.dueTime}`, t.repeat && wiederholungText(t.repeat)]));
+  const spalte = (id, titel, wer, farbe) => {
+    const meine = (t) => (id ? t.assignees.includes(id) : !t.assignees.length);
+    const [offen, fertig] = [d.todos.filter(meine), (d.todosDone || []).filter(meine)];
+    if (!id && !offen.length && !fertig.length) return null;
+    const alle = offen.filter((t) => t.due && t.due <= heute).length + fertig.length;
+    const zeile = (t, g) => h('li', {}, h('button', { type: 'button', id: `t-aufgabe-${id}-${t.id}${g === 'erledigt' ? '-fertig' : ''}`, onclick: () => tafelAufgabeDetail(t) }, g === 'erledigt' && symbol('aufgaben'), h('span', { class: 'eintrag' }, h('b', {}, t.title), wann(t, g) && h('small', {}, wann(t, g)))));
+    return h('section', { class: 't-person', 'aria-label': `Aufgaben: ${titel}` }, h('header', { 'data-farbe': farbe }, wer, h('h2', {}, titel), alle > 0 && h('small', { 'aria-label': `Heute ${fertig.length} von ${alle} erledigt` }, `${fertig.length} von ${alle}`)),
+      GRUPPEN.map(([g, name]) => {
+        const zeilen = (g === 'erledigt' ? fertig : offen.filter((t) => gruppe(t) === g)).map((t) => zeile(t, g));
+        return zeilen.length > 0 && h('div', { class: `t-${g}` }, h('h3', {}, name), h('ul', {}, zeilen));
+      }), !offen.length && h('p', { class: 'leise' }, fertig.length ? 'Alles erledigt.' : 'Nichts offen.'));
+  };
+  return h('div', { class: 't-aufgaben' }, spalte(0, 'Für alle', null, null), d.members.map((m) => spalte(m.id, m.name, kreis(m), m.color)));
+}
+
 // ---------- Kalender ----------
 const monatPlus = (monat, n) => { const [j, m] = monat.split('-').map(Number); return monatVon(alsTag(new Date(j, m - 1 + n, 1))); };
 function zeigeTafelMonat(monat) {
-  tafel.monat = monat;
-  tafel.kontakte = false;
+  Object.assign(tafel, { monat, woche: null, kontakte: false, aufgaben: false });
   merkeWechsel();
   tafel.zeichne();
   if (monat && tafel.kalender?.month !== monat) ladeTafelMonat();
+}
+// Die Woche nutzt die Daten des Monats, in dem ihr Montag liegt. Sie reichen immer bis zum Sonntag.
+function zeigeTafelWoche(tag) {
+  const montag = montagVon(tag);
+  Object.assign(tafel, { monat: monatVon(montag), woche: montag, kontakte: false, aufgaben: false });
+  merkeWechsel();
+  tafel.zeichne();
+  if (tafel.kalender?.month !== tafel.monat) ladeTafelMonat();
+}
+function zeigeTafelKalender(tag) { if (tafelAlsWoche()) zeigeTafelWoche(tag); else zeigeTafelMonat(monatVon(tag)); }
+// Umschalter zwischen Monat und Woche. Die Woche bleibt in der Naehe dessen, was gerade zu sehen ist.
+function tafelArt(heute) {
+  const knopf = (id, text, an, tun) => h('button', { class: 'chip', type: 'button', id, 'aria-pressed': String(an), onclick: () => { setzeTafelAlsWoche(id === 't-als-woche'); tun(); } }, text);
+  const mitte = tafel.woche && plusTage(tafel.woche, 3);
+  return h('div', { class: 't-art', role: 'group', 'aria-label': 'Darstellung' }, knopf('t-als-monat', 'Monat', !tafel.woche, () => zeigeTafelMonat(mitte ? monatVon(mitte) : tafel.monat)),
+    knopf('t-als-woche', 'Woche', Boolean(tafel.woche), () => zeigeTafelWoche(tafel.woche || (tafel.monat === monatVon(heute) ? heute : `${tafel.monat}-01`))));
 }
 async function ladeTafelMonat() {
   const monat = tafel.monat;
@@ -308,7 +355,7 @@ function tafelMonat(inhalt, heute) {
     h('h2', { 'aria-live': 'polite' }, new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(alsDatum(`${monat}-01`))),
     pfeil('t-nach', 'Nächster Monat', 'rechts', monatPlus(monat, 1), monat >= monatPlus(dieser, MONATE_VOR)),
     monat !== dieser && h('button', { class: 'knopf', type: 'button', id: 't-heute', onclick: () => zeigeTafelMonat(dieser) }, 'Heute'),
-    h('label', { class: 't-kwschalter' }, 'Kalenderwochen', h('input', { type: 'checkbox', role: 'switch', class: 'schieber', id: 't-kw', checked: wochen, onchange: (e) => { setzeTafelWochen(e.target.checked); tafel.zeichne(); } })));
+    h('label', { class: 't-kwschalter' }, 'Kalenderwochen', h('input', { type: 'checkbox', role: 'switch', class: 'schieber', id: 't-kw', checked: wochen, onchange: (e) => { setzeTafelWochen(e.target.checked); tafel.zeichne(); } })), tafelArt(heute));
   if (k?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, k.fehler));
   const zellen = monatsRaster(monat).map((tag, i) => {
     const [feiertag, ferien] = tafelFrei(tag);
@@ -323,6 +370,19 @@ function tafelMonat(inhalt, heute) {
   mitWischen(raster, (n) => { const ziel = monatPlus(tafel.monat, n); if (ziel < monatPlus(dieser, -MONATE_ZURUECK) || ziel > monatPlus(dieser, MONATE_VOR)) return false; zeigeTafelMonat(ziel); return true; }, () => inhalt.querySelector('.t-monat'));
   // Erst jetzt steht fest, wie hoch ein Tag ist: oben die Zahl, darunter Zeilen von 22 Pixeln.
   if (k) raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, spuren: Math.max(Math.floor((zellen[0].clientHeight - 31) / 22), 2), mitUhr: true }));
+}
+function tafelWoche(inhalt, heute, uhr) {
+  const k = tafel.kalender?.month === tafel.monat ? tafel.kalender : null;
+  const dieser = monatVon(heute);
+  const geht = (montag) => monatVon(montag) >= monatPlus(dieser, -MONATE_ZURUECK) && monatVon(montag) <= monatPlus(dieser, MONATE_VOR);
+  const pfeil = (id, text, bild, n) => h('button', { class: 'mehr', type: 'button', id, 'aria-label': text, disabled: !geht(plusTage(tafel.woche, n)), onclick: () => zeigeTafelWoche(plusTage(tafel.woche, n)) }, symbol(bild));
+  const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(tafel.woche, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
+    tafel.woche !== montagVon(heute) && h('button', { class: 'knopf', type: 'button', id: 't-heute', onclick: () => zeigeTafelWoche(heute) }, 'Heute'), tafelArt(heute));
+  if (k?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, k.fehler));
+  const raster = wochenRaster({ tage: wochenTage(tafel.woche), events: k?.events || [], heute, uhr, frei: tafelFrei, aufTermin: tafelTerminDetail, aufTag: tafelTag, zeilen: 1.7, gross: true });
+  raster.setAttribute('aria-busy', String(!k));
+  ersetze(inhalt, leiste, raster);
+  mitWischen(raster, (n) => { const ziel = plusTage(tafel.woche, 7 * n); if (!geht(ziel)) return false; zeigeTafelWoche(ziel); return true; }, () => inhalt.querySelector('.wraster'));
 }
 function tafelTag(tag) {
   const el = h('div', { class: 'stapel t-alle' });
@@ -399,8 +459,8 @@ function tafelTerminDetail({ id, start }) {
       angabe('Kategorie', e.category), e.lists?.length > 0 && angabe(e.lists.length === 1 ? 'Einkaufsliste' : 'Einkaufslisten', e.lists.map((l) => l.name).join(', ')), angabe('Notiz', e.note), e.files > 0 && h('p', { class: 'leise' }, e.files === 1 ? 'Dazu gibt es einen Anhang. Du findest ihn in der App.' : `Dazu gibt es ${e.files} Anhänge. Du findest sie in der App.`)]));
 }
 function tafelAufgabeDetail({ id }) {
-  tafelDetail(() => { const t = tafel.daten.todos.find((x) => x.id === id); return t && { t, leute: zustand.members }; }, ({ t }) => t.title, ({ t }) => [
-    angabe('Fällig', satz([tagText(t.due), t.dueTime])), angabe('Zuständig', namen(t.assignees) || 'Alle'),
+  tafelDetail(() => { const t = [...tafel.daten.todos, ...(tafel.daten.todosDone || [])].find((x) => x.id === id); return t && { t, leute: zustand.members }; }, ({ t }) => t.title, ({ t }) => [
+    angabe('Fällig', t.due ? satz([tagText(t.due), t.dueTime]) : 'Ohne Datum'), angabe('Zuständig', namen(t.assignees) || 'Alle'),
     t.repeat && angabe('Wiederholung', satz([wiederholungText(t.repeat, t.rotate)])), t.lists?.length > 0 && angabe(t.lists.length === 1 ? 'Einkaufsliste' : 'Einkaufslisten', t.lists.map((l) => l.name).join(', ')), angabe('Notiz', t.note)]);
 }
 function tafelZettelDetail({ id }) {
@@ -419,8 +479,7 @@ function tafelZettelDetail({ id }) {
 // ---------- Kontakte ----------
 // Nur, wenn es fuer diese Tafel eingeschaltet ist. Ohne Anrufknopf, eine Tafel an der Wand telefoniert nicht.
 function zeigeTafelKontakte() {
-  tafel.monat = null;
-  tafel.kontakte = true;
+  Object.assign(tafel, { monat: null, woche: null, aufgaben: false, kontakte: true });
   merkeWechsel();
   tafel.zeichne();
   scrollTo(0, 0);
@@ -494,7 +553,7 @@ function ansichtTafeln() {
     l.length > 0 && h('section', { class: 'gruppe' }, h('h2', {}, 'Für alle Tafeln'), h('ul', { class: 'zeilen' }, h('li', {}, h('button', { class: 'liste', type: 'button', id: 'startadresse', onclick: startadresseDialog },
       h('span', { class: 'eintrag' }, h('b', {}, 'Startadresse für Routen'), h('small', {}, zustand.routeStart || 'Nicht eingetragen')), symbol('rechts'))))),
     h('p', { class: 'leise' }, 'Eine Familientafel zeigt auf einem Tablet im Haus Termine, Schule, Aufgaben, Pinnwand und Wetter, ohne Anmeldung. Antippen zeigt die Einzelheiten samt Notizen.'),
-    h('p', { class: 'leise' }, 'Private Termine erscheinen dort nie. Andere kannst du am Termin mit „Nicht auf der Familientafel zeigen“ ausblenden.'),
+    h('p', { class: 'leise' }, 'Private Termine erscheinen dort nie. Andere kannst du am Termin mit „Nicht auf der Familientafel zeigen“ ausblenden, Aufgaben ebenso.'),
     h('p', { class: 'leise' }, 'Einkaufslisten erscheinen nur, wenn du sie unter „Listen“ beim Bearbeiten der Liste freigibst. Ihre Artikel kann dann jeder am Tablet ändern.'),
     h('p', { class: 'leise' }, 'Kontakte erscheinen nur, wenn du sie für eine Tafel einschaltest. Tippe dazu auf die Tafel.'));
   };

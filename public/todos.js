@@ -140,6 +140,7 @@ function todoDialog(t) {
   const wiederholung = wiederholungWahl(w, () => due.value, () => stelleEin());
   const erinnerung = erinnerungWahl(t, () => stelleEin());
   const listen = aufgabenListen(t);
+  const tafelZeile = schalterzeile({ name: 'hideOnBoard', checked: Boolean(t?.hideOnBoard) }, 'Nicht auf der Familientafel zeigen', 'Sonst steht sie auf dem Tablet im Haus');
 
   function stelleEin() {
     wiederholung.stelleEin();
@@ -164,11 +165,12 @@ function todoDialog(t) {
         h('small', {}, w ? 'Ein anderes Datum startet die Wiederholung dort neu.' : 'Die Uhrzeit kann leer bleiben, ohne Wiederholung auch das Datum.')), datumLeeren(due),
       wiederholung.feld, wiederholung.mehr, personenFeld, wechselFeld, erinnerung.felder, listen.feld,
       h('label', { class: 'feld' }, feldName('Notiz'), h('textarea', { name: 'note', rows: 3, maxlength: 1000 }, t?.note || '')),
-    ], senden('Speichern'), async (f) => {
+      (zustand.hasBoards || t?.hideOnBoard) && h('div', { class: 'karte zugang' }, tafelZeile),
+    ].filter(Boolean), senden('Speichern'), async (f) => {
       const lists = listen.werte(f.title);
       await api(t ? 'PUT' : 'POST', t ? `todos/${t.id}` : 'todos', {
         title: f.title, note: f.note, due: f.due, dueTime: f.dueTime, assignees: gruppe,
-        repeat: wiederholung.werte(), rotate: wechsel === '1', ...erinnerung.werte(), lists,
+        repeat: wiederholung.werte(), rotate: wechsel === '1', ...erinnerung.werte(), lists, hideOnBoard: tafelZeile.querySelector('input').checked,
       });
       d.close();
       await Promise.all([lade('todos'), lists.create.length > 0 && lade('shopping')]);

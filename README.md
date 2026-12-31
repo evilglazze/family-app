@@ -21,7 +21,7 @@ Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
 - **Aufgaben**, die sich wiederholen und reihum wechseln
 - **Stundenpläne** mit Vertretung, Ausfall und „Mitbringen“
 - **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter mit Vorhersage, Suche
-- **Familientafel:** Tagesübersicht für ein Tablet an der Wand, ohne Anmeldung, auf Wunsch mit Kontakten
+- **Familientafel:** Tagesübersicht für ein Tablet an der Wand, ohne Anmeldung, mit Monat, Woche, Aufgaben nach Personen und auf Wunsch Kontakten
 - **Safe** für Ausweise und Verträge, auf dem Gerät verschlüsselt
 - **Anmelden mit Passkey**, eigene Daten herunterladen, nächtliche Backups, auf Wunsch auch auf ein NAS
 - **Mehrere Familien** auf einem Server, jede für sich und auf Wunsch verschlüsselt gespeichert

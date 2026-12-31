@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.64.0
+**Stand:** Version 0.66.0
 
 ## 1. Überblick
 
@@ -106,6 +106,7 @@ iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (
 | `public/heute.js` | Oberfläche: Startseite „Heute“ |
 | `public/stundenplan.js` | Oberfläche: Stundenplan ansehen und bearbeiten |
 | `public/kalender.js` | Oberfläche: Kalender |
+| `public/woche.js` | Wochenansicht Montag bis Sonntag, für App und Familientafel |
 | `public/anhaenge.js` | Oberfläche: Anhänge auswählen, verkleinern, ansehen |
 | `public/verwaltung.js` | Oberfläche: Verwaltung, Bereiche in den Gruppen Familie, Kalender und App |
 | `public/tafel.js` | Oberfläche: Familientafel, Verbinden, Pflege in der Verwaltung |
@@ -607,7 +608,11 @@ Bedingungen:
 - Der Safe ist die Ansicht `safe`. Zeilen und Reiter dorthin tragen die Klasse `nurmitsafe`, `zeigeSafeWege()` blendet sie ein, sobald `GET /api/safe` ihn für diese Person meldet. Benachrichtigungen verweisen weiter auf `?ansicht=infos&safe=1`, das führt zum Safe.
 - `neuDialog()` ist das Plus auf „Heute“. Pinnwand und Familien-Infos stehen dort nur, wenn es Zettel oder eine fällige Wartung gibt. Die Wetterkarte entfällt, wenn kein Wetter da ist.
 - `mitWischen()` blättert den Monat, seit 0.62.1 auch in der breiten Ansicht auf Tablets: ein Finger, mindestens 50 px, überwiegend waagerecht, höchstens 0,8 s. Die äußeren 30 px bleiben der Zurück-Geste des Geräts.
-- Kopfzeile des Kalenders (seit 0.64.0): Unter 1100 px steht dort der Monat (öffnet die Monatswahl) oder „Liste“ und „Stundenplan“, rechts Menü, Filter und Plus. `artMenue()` öffnet die Darstellungen samt Hilfe als Dialog mit der Klasse `menue`, damit Zurück ihn schließt. Pfeile zum Blättern gibt es nur noch ab 1100 px. „Heute“ steht neben dem gewählten Tag, sobald es ein anderer ist.
+- **Woche (seit 0.66.0):** `public/woche.js` zeichnet Montag bis Sonntag in zwei Formen. `wochenListe()` zeigt die Tage untereinander, `wochenRaster()` ein Raster mit Uhrzeiten. Am Handy stehen beide im Menü („Woche“, „Woche mit Uhrzeiten“), ab 1100 px nur das Raster. `zustand.alsWoche` ist `tage`, `stunden` oder leer. Geladen wird wie beim Monat, denn ein Monat bringt immer ganze Wochen mit.
+  - Das Raster reicht von 7 bis 21 Uhr und wächst, wenn ein Termin früher oder später liegt. Ganztägiges, Mehrtägiges, Termine über Mitternacht und Feiertage stehen darüber. Ohne Ende gilt eine Stunde.
+  - Überschneidungen teilen sich die Breite. Am Handy liegen sie versetzt übereinander, wenn sie mindestens 45 Minuten auseinander beginnen.
+  - Ein Tipp auf den Termin öffnet ihn, ein Tipp auf den Tag zeigt ihn im Monat (auf der Tafel die Termine des Tages).
+- Kopfzeile des Kalenders (seit 0.64.0): Unter 1100 px steht dort der Monat oder die Woche (öffnet die Monatswahl), sonst „Liste“ oder „Stundenplan“, rechts Menü, Filter und Plus. `artMenue()` öffnet die Darstellungen samt Hilfe als Dialog mit der Klasse `menue`, damit Zurück ihn schließt. Pfeile zum Blättern gibt es nur noch ab 1100 px. „Heute“ steht neben dem gewählten Tag, sobald es ein anderer ist.
 - Filter im Kalender sind eingeklappt. Ist einer aktiv, steht er mit „Alle zeigen“ über dem Kalender.
 
 ### Zurück-Taste und ungespeicherte Eingaben (seit 0.53.0)
@@ -643,7 +648,9 @@ Bedingungen:
 - Live-Abgleich: Die Tafel bekommt nur `board` als Meldung, nie einen Inhalt. Zusätzlich fragt sie alle fünf Minuten nach. Nach zwei Minuten ohne Verbindung erscheint ein Hinweis mit der Zeit des letzten Stands. Dieser liegt auf dem Gerät (`localStorage`, `tafel`) und verschwindet beim Trennen.
 - Die Tafel hält den Bildschirm an, soweit der Browser es erlaubt (Wake Lock, nur über HTTPS). Verlässlicher ist die Einstellung am Gerät. Neue Versionen der App lädt sie nach einem Neustart des Servers von selbst.
 - **Begrüßung (seit 0.52.0, neue Sprüche seit 0.62.0):** Über der Übersicht steht `begruesse()` aus `public/gruss.js`, siehe „Begrüßung“. Der Familienname steht in `meta` unter `familienname`, `GET /api/state` und `GET /api/board` liefern ihn als `familyName`.
-- **Umschalter:** Mit „Kontakte“ sind es drei Knöpfe. Sie stehen quer rechts neben der Begrüßung, hoch darüber, und behalten beim Wechseln ihren Platz. Im Kalender blättert auch Wischen, in denselben Grenzen wie die Pfeile.
+- **Aufgaben (seit 0.65.0):** `GET /api/board` liefert in `todos` alle offenen Aufgaben, auch spätere und ohne Datum, in `todosDone` die heute abgehakten. Aufgaben mit `todos.hide_on_board` lässt der Server weg. Ist eine Wiederholung heute erledigt, erscheint die nächste erst morgen. Die Übersicht zeigt weiter nur Fälliges und Überfälliges, darunter führt „Alle Aufgaben“ zur Ansicht nach Personen (`tafelAufgaben()`): eine Spalte je Mitglied, dazu „Für alle“ ohne Zuständige. Wer zu mehreren zuständig ist, dessen Aufgabe steht in jeder dieser Spalten. „2 von 3“ zählt, was heute fällig, überfällig oder erledigt ist. Abhaken kann die Tafel nicht. Der Schalter erscheint an der Aufgabe, sobald es eine Tafel gibt. Ältere, noch geöffnete Apps ändern ihn nicht.
+- **Woche (seit 0.66.0):** „Monat“ und „Woche“ stehen rechts über dem Kalender, die Wahl merkt sich das Gerät (`localStorage`, `tafel-woche`). Die Woche braucht keine eigene Schnittstelle: Sie nutzt den Monat, in dem ihr Montag liegt, dessen Daten bis zum 37. Tag reichen. Es gelten dieselben Grenzen beim Blättern.
+- **Umschalter:** Es sind drei Knöpfe, mit „Kontakte“ vier. Sie stehen quer rechts neben der Begrüßung, hoch darüber, und behalten beim Wechseln ihren Platz. Im Kalender blättert auch Wischen, in denselben Grenzen wie die Pfeile.
 - **Kalenderwochen (seit 0.52.0):** Der Schalter im Kalender der Tafel gilt je Gerät (`localStorage`, `tafel-kw`), voreingestellt aus.
 
 ### Darstellung hell und dunkel
@@ -1101,6 +1108,8 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.66.0 | Wochenansicht Montag bis Sonntag in der App (am Handy in zwei Formen) und auf der Familientafel, Wischen wechselt die Woche. Neue Datei `public/woche.js`. Datenbank unverändert |
+| 0.65.0 | Familientafel: Ansicht „Aufgaben“ nach Personen mit allen offenen Aufgaben, auch späteren und ohne Datum. Schalter „Nicht auf der Familientafel zeigen“ an der Aufgabe. Neue Spalte `todos.hide_on_board` (Datenbankstand 31). Nur zusammen mit 0.66.0 ausgeliefert |
 | 0.64.0 | Handy und Tablet: Der Kalender hat oben nur noch eine Zeile mit Monat, Menü (Monat, Liste, Stundenplan, Hilfe), Filter und Plus. Wochen gleich hoch, „Heute“ neben dem gewählten Tag. Am Computer unverändert. Datenbank unverändert |
 | 0.63.1 | Schritte zum Installieren an die heutigen Menüs von iPhone und Android angepasst (Hilfe, „Ich“, Einladung). Einladung mit Link zur Anleitung mit Bildern. Nummern der Schritte auf Android ragen nicht mehr über den Kartenrand. Datenbank unverändert |
 | 0.63.0 | Einkaufslisten auch an Aufgaben, mit eigener Zeile zum Öffnen. Datenbankstand 30 |

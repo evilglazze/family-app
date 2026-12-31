@@ -429,6 +429,8 @@ const MIGRATIONEN = [
      PRIMARY KEY (todo_id, list_id)
    );
    CREATE INDEX todo_lists_list ON todo_lists(list_id);`,
+  // Aufgaben, die nicht auf der Familientafel stehen sollen, voreingestellt aus.
+  'ALTER TABLE todos ADD COLUMN hide_on_board INTEGER NOT NULL DEFAULT 0;',
 ];
 
 function oeffneDb(home) {

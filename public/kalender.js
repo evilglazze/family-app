@@ -88,8 +88,11 @@ function ansichtKalender() {
   const kategorieFeld = waehler('Kategorie', (w) => { zustand.nurKategorie = w === '' ? null : Number(w); });
   // Am Computer stehen die Darstellungen als Knoepfe ueber dem Kalender, am Handy in einem Menue.
   const arten = () => [
-    ['art-monat', 'Monat', 'kalender', !zustand.alsListe && !zustand.alsPlan, () => { zustand.alsListe = zustand.alsPlan = false; }],
-    ['art-liste', 'Liste', 'einkauf', Boolean(zustand.alsListe && !zustand.alsPlan), () => { zustand.alsListe = true; zustand.alsPlan = false; }],
+    ['art-monat', 'Monat', 'kalender', !zustand.alsListe && !zustand.alsPlan && !alsWoche(), () => zeigeAls({})],
+    ...(desktop.matches ? [['art-woche', 'Woche', 'uhr', Boolean(alsWoche()), () => zeigeAls({ alsWoche: 'stunden' })]] : [
+      ['art-woche', 'Woche', 'tage', alsWoche() === 'tage', () => zeigeAls({ alsWoche: 'tage' })],
+      ['art-stunden', 'Woche mit Uhrzeiten', 'uhr', alsWoche() === 'stunden', () => zeigeAls({ alsWoche: 'stunden' })]]),
+    ['art-liste', 'Liste', 'einkauf', Boolean(zustand.alsListe && !zustand.alsPlan), () => zeigeAls({ alsListe: true })],
     ['art-plan', 'Stundenplan', 'dokument', Boolean(zustand.alsPlan), () => { zustand.alsPlan = true; lade('timetable'); }],
   ];
   const hilfeZiel = () => (zustand.alsPlan ? 'h-stundenplan' : 'h-kalender');
@@ -103,11 +106,12 @@ function ansichtKalender() {
     filter.hidden = Boolean(zustand.alsPlan) || (!desktop.matches && !filterOffen);
     ersetze(filterStand, !desktop.matches && !zustand.alsPlan && nur.length > 0 && !filterOffen && [h('span', {}, `Nur ${nur.join(', ')}`), h('button', { class: 'knopf text', type: 'button', id: 'filter-weg', onclick: () => { zustand.nurPerson = zustand.nurKategorie = null; zustand.neuZeichnen(); } }, 'Alle zeigen')]);
     const breit = desktop.matches;
+    const woche = alsWoche();
     const monat = !zustand.alsPlan && !zustand.alsListe;
     const [, artName, artBild] = arten().find(([, , , an]) => an);
-    const name = monat ? monatsName() : breit ? 'Kalender' : artName;
-    if (titel.textContent !== name) ersetze(titel, monat ? monatsKnopf() : name);
-    ersetze(blaettern, breit && monat && monatsPfeile());
+    const name = woche ? wochenName(zustand.tag, breit) : monat ? monatsName() : breit ? 'Kalender' : artName;
+    if (titel.textContent !== name) ersetze(titel, monat ? monatsKnopf(name) : name);
+    ersetze(blaettern, breit && monat && (woche ? wochenPfeile() : monatsPfeile()));
     ersetze(art, breit && arten().map(([id, text, , an, aktion]) => knopf(id, text, an, aktion)));
     ersetze(knoepfe, breit ? [monat && heuteKnopf(), kopfKnopf('Neu', 'haupt', () => terminDialog())] : [
       rund('kalender-art', `Darstellung: ${artName}`, artBild, (e) => artMenue(e.currentTarget, arten(), hilfeZiel()), { 'aria-haspopup': 'dialog' }),
@@ -116,13 +120,35 @@ function ansichtKalender() {
     personFeld([['', 'Alle Personen'], ...zustand.members.map((m) => [m.id, m.name])], zustand.nurPerson);
     kategorieFeld([['', 'Alle Kategorien'], ...zustand.categories.map((k) => [k.id, k.name])], zustand.nurKategorie);
     const bereit = zustand.eventsVon === kalenderZeitraum().join(' ');
-    ersetze(inhalt, zustand.alsPlan ? stundenplanAnsicht() : zustand.alsListe ? terminListe(bereit, knopf) : monatsAnsicht(bereit));
+    ersetze(inhalt, zustand.alsPlan ? stundenplanAnsicht() : zustand.alsListe ? terminListe(bereit, knopf) : woche ? wochenAnsicht(bereit, woche) : monatsAnsicht(bereit));
   };
   zustand.neuZeichnen();
   lade('events');
   if (zustand.alsPlan) lade('timetable');
   return [h('div', { class: 'kalenderfest' }, h('header', { class: 'kopf kalenderkopf' }, mitHilfe(titel, hilfeZiel), blaettern, knoepfe),
     h('div', { class: 'kalenderleiste' }, art, filter)), filterStand, inhalt];
+}
+
+// Gilt nur, solange weder Liste noch Stundenplan gewaehlt sind. Am Computer gibt es nur die Form mit Uhrzeiten.
+const alsWoche = () => (zustand.alsListe || zustand.alsPlan || !zustand.alsWoche ? null : desktop.matches ? 'stunden' : zustand.alsWoche);
+function zeigeAls(wahl) { Object.assign(zustand, { alsListe: false, alsPlan: false, alsWoche: null }, wahl); }
+function blaettereWoche(n) {
+  const heute = alsTag(new Date());
+  const montag = plusTage(montagVon(zustand.tag), 7 * n);
+  zeigeTag(montag === montagVon(heute) ? heute : montag);
+}
+const wochenPfeile = () => [[-1, 'Vorige', 'links', 'vor'], [1, 'Nächste', 'rechts', 'nach']].map(([n, wort, bild, id]) => h('button', { class: 'mehr', type: 'button', id: `woche-${id}`, 'aria-label': `${wort} Woche`, onclick: () => blaettereWoche(n) }, symbol(bild)));
+// Ein Monat bringt immer ganze Wochen mit, deshalb genuegen seine Daten.
+function wochenAnsicht(bereit, art) {
+  const breit = desktop.matches;
+  const heute = alsTag(new Date());
+  const tage = wochenTage(zustand.tag);
+  const jetzt = new Date();
+  const angaben = { tage, heute, events: bereit ? zustand.events.filter(passt) : [], frei: (tag) => [feiertagAm(tag), ferienAm(tag)], aufTermin: terminAnsicht, aufTag: (tag) => { zustand.alsWoche = null; zeigeTag(tag); },
+    uhr: `${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`, zeilen: breit ? 2.4 : 2.7, gross: breit };
+  const bild = art === 'tage' ? wochenListe(angaben) : wochenRaster(angaben);
+  mitWischen(bild, blaettereWoche, () => app.querySelector('.wochenliste, .wraster'));
+  return [!breit && h('div', { class: 'tageskopf' }, h('p', { class: 'kwzeile' }, `Kalenderwoche ${kalenderwoche(tage[0])}`), !tage.includes(heute) && heuteKnopf(' text')), !bereit && laedt(), (bereit || art !== 'tage') && bild];
 }
 
 const heuteKnopf = (art = '') => h('button', { class: `knopf${art}`, type: 'button', id: 'zu-heute', onclick: () => zeigeTag(alsTag(new Date())) }, 'Heute');
@@ -149,7 +175,7 @@ const tagTitel = (tag) => {
 const laedt = (was = 'Termine werden') => h('p', { class: 'leise' }, offline.an ? 'Dieser Zeitraum ist offline nicht verfügbar.' : `${was} geladen …`);
 
 const monatsName = () => new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(alsDatum(`${zustand.monat}-01`));
-const monatsKnopf = () => h('button', { class: 'monatsknopf', type: 'button', id: 'monat-waehlen', 'aria-haspopup': 'dialog', 'aria-label': `${monatsName()}, anderen Monat wählen`, onclick: monatDialog }, monatsName(), symbol('runter'));
+const monatsKnopf = (name) => h('button', { class: 'monatsknopf', type: 'button', id: 'monat-waehlen', 'aria-haspopup': 'dialog', 'aria-label': `${name}, anderen Monat wählen`, onclick: monatDialog }, name, symbol('runter'));
 // Der heutige Monat springt auf heute, jeder andere auf seinen Ersten.
 function zeigeMonat(monat) {
   const heute = alsTag(new Date());

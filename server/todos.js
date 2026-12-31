@@ -92,19 +92,21 @@ function todoRouten({ db, live }) {
       && (alt.repeat_unit ? weiter : !wdh);
     const seit = erinnerung ? (gleich && alt.remind_since) || Date.now() : null;
 
+    // Aeltere, noch geoeffnete Apps schicken das Feld nicht mit, dann bleibt der Wert.
+    const ausgeblendet = d.hideOnBoard === undefined ? alt?.hide_on_board ?? 0 : jaNein(d.hideOnBoard) ? 1 : 0;
     const werte = [titel, notiz, tag, zeit, wdh?.unit ?? null, wdh?.every ?? null, wdh ? wdh.days : null, wdh?.until ?? null,
-      wechsel ? 1 : 0, erinnerung, seit];
+      wechsel ? 1 : 0, erinnerung, seit, ausgeblendet];
     let id = alt?.id;
     if (alt) {
       db.prepare(`UPDATE todos SET title = ?, note = ?, due_date = ?, due_time = ?, repeat_unit = ?, repeat_every = ?,
-        repeat_days = ?, repeat_until = ?, rotate = ?, remind = ?, remind_since = ? WHERE id = ?`).run(...werte, id);
+        repeat_days = ?, repeat_until = ?, rotate = ?, remind = ?, remind_since = ?, hide_on_board = ? WHERE id = ?`).run(...werte, id);
       if (wdh) {
         db.prepare('UPDATE todos SET done_at = NULL, done_by = NULL WHERE id = ?').run(id);
         if (!weiter) db.prepare('DELETE FROM todo_completions WHERE todo_id = ? AND occurrence >= ?').run(id, tag);
       }
     } else {
       id = db.prepare(`INSERT INTO todos (title, note, due_date, due_time, repeat_unit, repeat_every, repeat_days,
-        repeat_until, rotate, remind, remind_since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...werte).lastInsertRowid;
+        repeat_until, rotate, remind, remind_since, hide_on_board) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...werte).lastInsertRowid;
     }
     db.prepare('DELETE FROM todo_assignees WHERE todo_id = ?').run(id);
     gruppe.forEach((m, i) => db.prepare('INSERT INTO todo_assignees (todo_id, member_id, position) VALUES (?, ?, ?)').run(id, m, i));
@@ -127,7 +129,7 @@ function todoRouten({ db, live }) {
       const letzte = db.prepare('SELECT * FROM todo_completions WHERE todo_id = ? ORDER BY occurrence DESC LIMIT 1');
       for (const t of db.prepare('SELECT * FROM todos ORDER BY id').all()) {
         const gruppe = gruppen.get(t.id) || [];
-        const basis = { id: t.id, title: t.title, note: t.note, dueTime: t.due_time, remind: t.remind, lists: listen.get(t.id) || [] };
+        const basis = { id: t.id, title: t.title, note: t.note, dueTime: t.due_time, remind: t.remind, lists: listen.get(t.id) || [], hideOnBoard: t.hide_on_board === 1 };
         if (!t.repeat_unit) {
           if (t.done_at === null || t.done_at > grenze) {
             zeilen.push({ ...basis, due: t.due_date, done: t.done_at !== null, doneAt: t.done_at, doneBy: t.done_by, assignees: gruppe, repeat: null });

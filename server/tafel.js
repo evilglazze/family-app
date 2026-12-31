@@ -52,6 +52,16 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
     });
   }
 
+  // Alle offenen Aufgaben, dazu getrennt, was heute abgehakt wurde. Ist eine Wiederholung heute erledigt, folgt die naechste erst morgen.
+  function aufgabenAusgabe(tag, listen) {
+    const alle = rufe('GET /api/todos').todos.filter((t) => !t.hideOnBoard);
+    const erledigt = alle.filter((t) => t.done && ortszeit(t.doneAt).tag === tag);
+    const fertig = new Set(erledigt.map((t) => t.id));
+    const ausgabe = (t) => ({ id: t.id, title: t.title, due: t.due, dueTime: t.dueTime, assignees: t.assignees, note: t.note, repeat: t.repeat, rotate: Boolean(t.rotate),
+      lists: listen.filter((l) => t.lists.includes(l.id)).map((l) => ({ id: l.id, name: l.name })) });
+    return { todos: alle.filter((t) => !t.done && !(fertig.has(t.id) && t.due > tag)).map(ausgabe), todosDone: erledigt.map(ausgabe) };
+  }
+
   const hole = (id) => {
     const z = db.prepare('SELECT * FROM boards WHERE id = ?').get(id);
     if (!z) throw new ApiFehler(404, 'Diese Tafel gibt es nicht mehr.');
@@ -157,8 +167,7 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
         events: events.filter((e) => sichtbar(e) && e.start <= (e.birthday ? bisGeburtstag : bisTermin)).map(terminAusgabe()),
         holidays, vacations,
         school: rufe('GET /api/timetable', { from: tag, to: morgen }).school,
-        todos: rufe('GET /api/todos').todos.filter((t) => !t.done && t.due && t.due <= tag).map((t) => ({ id: t.id, title: t.title, due: t.due, dueTime: t.dueTime, assignees: t.assignees, note: t.note, repeat: t.repeat, rotate: Boolean(t.rotate),
-          lists: aufDerTafel.filter((l) => t.lists.includes(l.id)).map((l) => ({ id: l.id, name: l.name })) })),
+        ...aufgabenAusgabe(tag, aufDerTafel),
         notes: rufe('GET /api/notes').notes.slice(0, 50).map((n) => ({ id: n.id, text: n.text, author: n.author, createdAt: n.createdAt, changedAt: n.changedAt, expires: n.expires, pinned: n.pinned, poll: n.poll, files: n.files })),
         lists: aufDerTafel.map((l) => ({ id: l.id, name: l.name, items: l.items })),
         // Nur, wenn es fuer diese Tafel eingeschaltet ist, sonst null. "Nur fuer Erwachsene" nie.

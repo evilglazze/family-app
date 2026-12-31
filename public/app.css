@@ -387,7 +387,7 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-gruss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--t); margin: calc(var(--t) * -.5) 0; }
 .t-gruss h1 { font-size: calc(var(--t) * 2); line-height: 1.25; overflow-wrap: anywhere; }
 .t-gruss p { font-size: calc(var(--t) * 1.125); }
-.mitkalender .t-zeile:not(.drei) .t-gruss, .t-gruss:empty { display: none; }
+.t-gruss:empty { display: none; }
 .t-wetter { display: flex; align-items: center; gap: calc(var(--t) * .875); padding: 0; border: 0; border-radius: .75rem; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .t-wetter:empty, .t-hinweis:empty { display: none; }
 .t-wetter .symbol { width: calc(var(--t) * 3.25); height: calc(var(--t) * 3.25); color: var(--primary); stroke-width: 1.7; }
@@ -446,18 +446,17 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 @media (max-width: 1099px) { .t-datum { white-space: normal; } }
 .t-wahl .chip .symbol { margin-right: .375rem; }
 .t-kopf .t-wetter { flex: 0 1 auto; min-width: 0; }
-/* Mit "Kontakte" sind es drei Knoepfe: Sie stehen dann neben der Begruessung, sonst verdraengen sie das Wetter. */
+/* Die Knoepfe stehen neben der Begruessung, neben der Uhr verdraengen sie das Wetter. */
 .t-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--t) * .75) var(--t); }
 .t-zeile .t-gruss { flex: 1 1 calc(var(--t) * 20); min-width: 0; }
 .t-zeile .t-wahl { flex-wrap: wrap; }
 /* Ueberall derselbe Abstand nach oben, sonst springen die Knoepfe beim Wechseln. */
-.mitkalender .t-zeile.drei { margin-top: calc(var(--t) * .5); }
+.mitkalender .t-zeile { margin-top: calc(var(--t) * .5); }
 .t-monat, .karte.kalender { touch-action: pan-y pinch-zoom; }
-.mitkalender .t-zeile:not(.drei), .t-zeile:not(.drei):has(.t-gruss:empty) { display: none; }
 .tafel.mitkalender { height: 100dvh; min-height: 34rem; gap: calc(var(--t) * .75); }
 .mitkalender .t-inhalt { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--t) * .5); min-height: 0; }
 .mitkalender .t-inhalt > .leise { margin: auto; }
-.t-monatsleiste { display: flex; align-items: center; gap: .5rem; }
+.t-monatsleiste { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .t-monatsleiste h2 { min-width: 9.5em; font-size: calc(var(--t) * 1.5); }
 .t-monatsleiste .mehr { color: var(--text); }
 .t-monatsleiste .mehr:disabled { color: var(--line-strong); }
@@ -479,6 +478,26 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-monat .balken.laeuft { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .t-monat .uhr { font-weight: 500; }
 @media (max-width: 899px) { .t-monat .uhr { display: none; } }
+/* Umschalter Monat und Woche, rechts in der Leiste */
+.t-art { display: flex; gap: .5rem; margin-left: auto; }
+.t-kwschalter + .t-art { margin-left: .5rem; }
+.t-art .chip { flex: none; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
+/* Aufgaben nach Person */
+.t-aufgaben { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--t) * 12.5)), 1fr)); gap: calc(var(--t) * .75); align-items: start; }
+.t-person { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); overflow: hidden; padding-bottom: calc(var(--t) * .375); }
+.t-person > header { display: flex; align-items: center; gap: calc(var(--t) * .625); min-height: calc(var(--t) * 3.25); padding: calc(var(--t) * .5) calc(var(--t) * .875); background: var(--person, var(--surface-soft)); color: var(--person-text, var(--text-muted)); }
+.t-person > header h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--person-titel, var(--text)); }
+.t-person > header small { flex: none; color: inherit; }
+.t-person > header .person { background: var(--surface); color: var(--text); }
+.t-person h3 { margin: 0; padding: calc(var(--t) * .75) calc(var(--t) * .875) 0; font-size: calc(var(--t) * .9375); line-height: 1.35; font-weight: 600; color: var(--text-muted); }
+.t-person .t-ueberfaellig :is(h3, small) { color: var(--error); }
+.t-person ul { padding: 0; list-style: none; }
+.t-person button { display: flex; align-items: center; gap: calc(var(--t) * .625); width: 100%; min-height: 2.75rem; padding: calc(var(--t) * .25) calc(var(--t) * .875); border: 0; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; }
+.t-person button:focus-visible { outline-offset: -3px; }
+.t-person button b { display: block; overflow-wrap: anywhere; }
+.t-person .t-erledigt b { font-weight: 400; color: var(--text-muted); text-decoration: line-through; }
+.t-person .t-erledigt .symbol { flex: none; color: var(--ok); }
+.t-person > .leise { padding: calc(var(--t) * .75) calc(var(--t) * .875); }
 /* Eingabezeile im Dialog der Tafel statt am unteren Rand. */
 dialog .schnell { position: static; padding: 0; border: 0; background: none; }
 dialog .schnell > div:first-child { max-width: none; }
@@ -496,9 +515,68 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
   .t-kopf .t-wetter { justify-self: end; }
   .t-wahl { order: 1; grid-column: 1 / -1; margin: 0; }
   .t-zeile .t-wahl { order: -1; flex: 1 0 100%; }
-  .mitkalender .t-zeile.drei .t-gruss { display: none; }
+  .mitkalender .t-zeile .t-gruss { display: none; }
 }
 @media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } .t-zeile .chip { padding-inline: .625rem; } .t-zeile .chip .symbol { display: none; } }
+
+/* ---------- Woche ---------- */
+.wochenliste, .wraster { padding: 0; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.wt { display: grid; justify-items: center; align-content: start; gap: .125rem; min-width: 0; padding: .25rem 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.wt small { font-size: .8125rem; line-height: 1rem; color: var(--text-muted); }
+.wt b { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; font-size: 1.0625rem; line-height: 1; font-weight: 600; }
+.wt.feiertag b { color: var(--error); }
+:is(.wt.heute, .heute > .wt) b { background: var(--primary); color: var(--on-primary); }
+.wochenliste { list-style: none; }
+.wochenliste > li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: .5rem; padding: .375rem .625rem .375rem .375rem; }
+.wochenliste > li.ferien { border-radius: 0; }
+.wochenliste > li + li { border-top: 1px solid var(--line); }
+.wochenliste > li > div { display: grid; gap: .25rem; align-content: center; }
+.wochenliste .leise { font-size: .9375rem; }
+.wfeiertag { font-size: .9375rem; line-height: 1.25rem; font-weight: 600; color: var(--error); }
+.wz { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .25rem .625rem; border: 1px solid transparent; border-radius: .5rem; background: var(--person); color: var(--person-text); font: inherit; text-align: left; cursor: pointer; }
+.wz.neutral { background: var(--surface-soft); border-color: var(--line-strong); color: var(--text); }
+.wz .zeit { flex: none; width: 3.875rem; font-size: .875rem; line-height: 1.25rem; white-space: nowrap; }
+.wz b { hyphens: auto; flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.25rem; font-weight: 600; color: var(--person-titel, var(--text)); overflow-wrap: anywhere; }
+.wz .weitere { color: inherit; }
+.wraster { --rand: 1.75rem; --schrift: .6875rem; }
+.wkopf, .wganz { display: grid; grid-template-columns: var(--rand) repeat(7, minmax(0, 1fr)); }
+.wkopf .ferien { border-radius: 0; }
+.wecke { align-self: center; font-size: .75rem; text-align: center; color: var(--text-muted); }
+.wganz { gap: 2px 0; padding: .25rem 0; border-top: 1px solid var(--line); max-height: 8rem; overflow-y: auto; }
+.wg { grid-column: var(--a) / span var(--n); grid-row: var(--z); min-width: 0; min-height: 1.5rem; margin: 0 1px; padding: .125rem .25rem; border: 0; border-radius: .25rem; background: var(--person); color: var(--person-text); font: inherit; font-size: var(--schrift); line-height: 1.25rem; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.wg.neutral { background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
+.wg.feiertag { padding: .125rem 0; background: none; color: var(--error); text-align: center; cursor: default; }
+.wfeld { --breite: calc((100% - var(--rand)) / 7); --stunde: calc(100% / var(--h)); position: relative; height: calc(var(--h) * 2.5rem); border-top: 1px solid var(--line); }
+.wstunde { position: absolute; inset: calc(var(--stunde) * var(--a)) 0 auto; border-top: 1px solid var(--line); }
+.wstunde:first-child { border: 0; }
+.wstunde > span { position: absolute; top: .125rem; left: 0; width: var(--rand); font-size: .75rem; line-height: 1rem; text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wspalte { position: absolute; top: 0; bottom: 0; left: calc(var(--rand) + var(--breite) * var(--d)); width: var(--breite); border-left: 1px solid var(--line); pointer-events: none; }
+.wspalte.heute::before { content: ''; position: absolute; inset: 0; background: var(--primary-soft); opacity: .4; }
+.wb { position: absolute; top: calc(var(--stunde) * var(--a) + 1px); height: calc(var(--stunde) * var(--l) - 2px); left: calc(var(--rand) + var(--breite) * var(--d) + 2px + (var(--breite) - 3px) / var(--n) * var(--k)); width: calc((var(--breite) - 3px) / var(--n) - 1px); padding: .125rem .1875rem; border: 0; border-radius: .25rem; background: var(--person); color: var(--person-text); font: inherit; font-size: var(--schrift); line-height: 1.2; text-align: left; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; }
+.wb.versetzt { left: calc(var(--rand) + var(--breite) * (var(--d) + .24 * var(--k)) + 2px); width: calc(var(--breite) * (1 - .24 * var(--k)) - 4px); outline: 1px solid var(--surface); }
+.wb.neutral { background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
+.wb b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--z); overflow: hidden; font-weight: 600; color: var(--person-titel, var(--text)); overflow-wrap: anywhere; hyphens: auto; }
+.wb small { white-space: nowrap; font-size: 1em; line-height: 1.2; color: inherit; }
+.wb b small { display: inline; font-weight: 400; }
+.wb .personen { position: absolute; right: .25rem; bottom: .25rem; }
+.wb .person { width: 1.25rem; height: 1.25rem; font-size: .75rem; }
+.wb .personen .person { box-shadow: 0 0 0 1.5px var(--surface); }
+.wjetzt { position: absolute; top: calc(var(--stunde) * var(--a)); left: calc(var(--rand) + var(--breite) * var(--d)); width: var(--breite); border-top: 2px solid var(--error); pointer-events: none; }
+.wjetzt::before { content: ''; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--error); }
+.wraster.gross { --rand: 3.25rem; --schrift: .875rem; }
+.gross .wt { display: flex; justify-content: center; align-items: center; gap: .375rem; min-height: 2.75rem; padding: 0; }
+.gross .wt small { font-size: 1rem; }
+.gross .wb { padding: .1875rem .375rem; }
+.gross .wg { padding: .125rem .375rem; }
+.gross .wb.kurz b { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.gross .wfeld { height: calc(var(--h) * 3rem); }
+.mitkalender .wraster { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); --schrift: max(.8125rem, calc(var(--t) * .875)); }
+/* Reicht die Hoehe nicht, waechst die Seite, statt Titel abzuschneiden. */
+.tafel.mitkalender:has(.wraster) { height: auto; min-height: 100dvh; }
+.mitkalender .wfeld { flex: 1; height: auto; min-height: calc(var(--h) * 1.75rem); }
+.gross .wb.kurz { padding-block: 0; justify-content: center; }
+.mitkalender .wb .person { width: 1.25rem; height: 1.25rem; font-size: .75rem; }
+@media (max-width: 699px) { .mitkalender .wraster { --rand: 1.75rem; --schrift: .6875rem; } .mitkalender .wraster .personen, .mitkalender .wraster .wecke { display: none; } }
 
 /* ---------- Hilfe ---------- */
 .titelzeile { display: flex; align-items: center; min-width: 0; }
@@ -669,6 +747,7 @@ dialog.ganz h2 { flex: 1; font-size: 1.0625rem; line-height: 1.5rem; }
 
 /* Handy: Der Monat nutzt die volle Breite, Termine liegen als Balken im selben Raster wie die Tage. */
 @media (max-width: 68.74rem) {
+  .wochenliste, .wraster:not(.gross) { margin: 0 -1rem; border-inline: 0; border-radius: 0; }
   .kalender { margin: 0 -1rem; padding: .5rem 0; border-inline: 0; border-radius: 0; }
   .tag { justify-content: flex-start; min-height: 4.375rem; padding: .125rem 0; border-top: 1px solid var(--line); border-radius: 0; }
   .tag.hoch { min-height: 5.5rem; }
