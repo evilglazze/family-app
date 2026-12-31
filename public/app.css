@@ -522,6 +522,13 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
 @media (min-width: 600px) and (max-width: 899px) { .t-monatsleiste h2 { font-size: calc(var(--t) * 1.25); } }
 @media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } .t-zeile .chip { padding-inline: .625rem; } .t-zeile .chip .symbol { display: none; } }
 
+/* ---------- Feuerwerk zum Jahreswechsel ---------- */
+/* Immer Nacht, auch in der hellen Ansicht. */
+.feuerwerk { --nacht: #0b1026; --schrift-nacht: #ffffff; --funke1: #ffd166; --funke2: #ff8fa3; --funke3: #8ecbff; --funke4: #a7e8a1; --funke5: #cbb2ff; position: fixed; z-index: 10; inset: 0; display: grid; align-content: center; justify-items: center; width: 100%; padding: 2rem; border: 0; background: var(--nacht); color: var(--schrift-nacht); font: inherit; text-align: center; cursor: pointer; }
+.feuerwerk canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.feuerwerk b { position: relative; max-width: 18em; font-size: clamp(2rem, 6vw, 5rem); line-height: 1.15; font-weight: 700; text-wrap: balance; text-shadow: 0 0 1rem var(--nacht), 0 0 .25rem var(--nacht); }
+.feuerwerk small { position: absolute; bottom: calc(1.5rem + env(safe-area-inset-bottom)); color: inherit; opacity: .7; }
+
 /* ---------- Woche ---------- */
 .wochenliste, .wraster { padding: 0; overflow: hidden; touch-action: pan-y pinch-zoom; }
 .wt { display: grid; justify-items: center; align-content: start; gap: .125rem; min-width: 0; padding: .25rem 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }

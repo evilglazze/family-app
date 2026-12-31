@@ -40,7 +40,7 @@ function zeigeTafel(gemerkt) {
   beendeTafel();
   if (gemerkt) Object.assign(tafel, gemerkt);
   document.documentElement.classList.add('tafelmodus');
-  const uhr = h('p', { class: 't-uhr' });
+  const uhr = h('p', { class: 't-uhr', onclick: () => feuerwerkVorschau(familienName(tafel.daten?.familyName)) });
   const datum = h('p', { class: 't-datum' });
   const wetterEl = h('button', { class: 't-wetter', type: 'button', id: 't-wetter', onclick: () => { const w = tafel.wetter; if (w?.weather) wetterFenster(`Wetter in ${w.place}`, w.weather, () => api('GET', 'board/weather/forecast')); } });
   const gruss = h('div', { class: 't-gruss' });
@@ -84,6 +84,7 @@ function zeigeTafel(gemerkt) {
     const spalten = tafelSpalten(d, heute, `${uhr.textContent}`);
     if (tafel.woche) tafelWoche(inhalt, heute, uhr.textContent); else if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : tafel.aufgaben ? tafelAufgaben(d, heute, uhr.textContent) : spalten);
     for (const pruefe of [...tafel.offen]) pruefe();
+    pruefeFeuerwerk(jetzt, familienName(d.familyName));
   };
   tafel.zeichne();
 
@@ -101,6 +102,7 @@ function beendeTafel() {
   clearInterval(tafel.uhren[1]);
   clearTimeout(tafel.uhren[2]);
   schliesseTafelDialoge();
+  beendeFeuerwerk();
   const ws = tafel.ws;
   tafel.ws = null;
   ws?.close();

@@ -72,3 +72,11 @@ test('Begruessung: zu jeder Lage ein passender Satz, ohne Wiederholung am naechs
   }
   assert.ok(gleich < 3, String(gleich));
 });
+
+test('Feuerwerk: nur am 1. Januar von 0:00 bis 1:00 Uhr', () => {
+  const bis = vm.runInNewContext(`${lies('feuerwerk.js')}\nfeuerwerkBis`, { Date });
+  const ende = um('2027-01-01', '01:00').getTime();
+  assert.equal(bis(um('2027-01-01', '00:00')), ende);
+  assert.equal(bis(um('2027-01-01', '00:59')), ende);
+  for (const [tag, uhr] of [['2026-12-31', '23:59'], ['2027-01-01', '01:00'], ['2027-01-01', '12:05'], ['2027-01-02', '00:05'], ['2027-02-01', '00:05']]) assert.equal(bis(um(tag, uhr)), 0, `${tag} ${uhr}`);
+});
