@@ -101,3 +101,13 @@ test('Hilfe der Verwaltung: jedes Skript erklaert, jeder Verweis trifft ein Them
   for (const [n] of text.matchAll(/[\w-]+\.(?:cmd|sh|command)\b/g)) assert.ok(erklaert.includes(n), n);
   for (const k of ['Neue Instanz', 'Familie benachrichtigen', 'Subdomain prüfen', 'Anmeldesperren aufheben', 'Kopie auf dem NAS', 'Speichern und Probekopie starten', 'Jetzt kopieren', 'Eigenes Konto einrichten', 'Eigenes Konto entfernen', 'Alle aktualisieren', 'Version prüfen', 'Protokoll ansehen', 'Angaben ändern', 'Auf anderen Rechner umziehen', 'Aus NAS-Kopie wiederherstellen', 'Prüfen und hier starten', 'Nur über den Proxy erreichbar', 'Adresse des Proxys und Zugriff']) assert.ok(text.includes(k) && seite.includes(k), k);
 });
+
+test('Jedes neue Passwort der App wird zweimal eingegeben', () => {
+  const wo = fs.readdirSync(path.join(APP, 'public')).filter((n) => n.endsWith('.js')).map((n) => [n, fs.readFileSync(path.join(APP, 'public', n), 'utf8')]);
+  // Felder fuer neue Passwoerter gibt es nur an zwei Stellen, beide mit Wiederholung: neuesPasswort() und neuesSafePasswort().
+  const neu = wo.flatMap(([n, t]) => t.split('\n').filter((z) => z.includes("'new-password'")).map(() => n)).sort();
+  assert.deepEqual(neu, ['app.js', 'safe.js', 'safe.js']);
+  const nutzt = Object.fromEntries(wo.map(([n, t]) => [n, t.split('\n').filter((z) => /(?<!function )neuesPasswort\(/.test(z)).length]).filter(([, z]) => z));
+  assert.deepEqual(nutzt, { 'app.js': 2, 'einrichten.js': 1, 'schutz.js': 1, 'verwaltung.js': 1 });
+  assert.match(wo.find(([n]) => n === 'app.js')[1], /\(daten\.password \?\? ''\) !== \(password2 \?\? ''\)[^\n]*throw new Error\(PASSWORT_UNGLEICH\)/);
+});

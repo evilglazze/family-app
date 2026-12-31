@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.66.3';
+const VERSION = '0.67.0';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -147,6 +147,20 @@ const feldName = (text) => h('span', { class: 'name' }, text);
 function feld(beschriftung, attribute, hinweis) {
   return h('label', { class: 'feld' }, feldName(beschriftung), h('input', attribute), hinweis && h('small', {}, hinweis));
 }
+// Jedes neue Passwort wird zweimal eingegeben. Ob beide gleich sind, prueft formular() vor dem Absenden.
+const PASSWORT_UNGLEICH = 'Die beiden Passwörter sind nicht gleich.';
+function neuesPasswort(text = 'Neues Passwort', hinweis = 'Mindestens 10 Zeichen.', required = true) {
+  const eingabe = { type: 'password', autocomplete: 'new-password', maxlength: 200, required };
+  const erstes = feld(text, { ...eingabe, name: 'password', minlength: 10 }, hinweis);
+  const zweites = feld('Passwort wiederholen', { ...eingabe, name: 'password2' });
+  const [a, b] = [erstes, zweites].map((f) => f.querySelector('input'));
+  const meldung = h('small', { class: 'ungleich', role: 'status' });
+  zweites.append(meldung);
+  const pruefe = () => { meldung.textContent = b.value && a.value !== b.value ? PASSWORT_UNGLEICH : ''; };
+  // Beim Tippen nicht stoeren, eine Meldung aber sofort wegnehmen, sobald es passt.
+  for (const x of [a, b]) { x.addEventListener('change', pruefe); x.addEventListener('input', () => { if (meldung.textContent) pruefe(); }); }
+  return [erstes, zweites];
+}
 // Auswahlknoepfe aus Optionsfeldern (radio) oder Kaestchen (checkbox).
 function waehle(typ, feldname, werte, istAktiv, beiWahl) {
   return werte.map(([wert, ...inhalt]) => h('label', { class: 'wahl' },
@@ -178,7 +192,12 @@ function formular(inhalt, knoepfe, absenden) {
         fehler.textContent = 'Die Verbindung ist gerade langsam. Bitte warte noch einen Moment.';
       };
       const fertig = () => { uhren.forEach(clearTimeout); fehler.textContent = ''; fehler.classList.replace('warnung', 'fehler'); if (vorher.some((x) => !x.isConnected)) knopf.replaceChildren(...vorher); };
-      try { await absenden(Object.fromEntries(new FormData(form))); fertig(); }
+      try {
+        const { password2, ...daten } = Object.fromEntries(new FormData(form));
+        if (form.elements.password2 && (daten.password ?? '') !== (password2 ?? '')) { form.elements.password2.focus(); throw new Error(PASSWORT_UNGLEICH); }
+        await absenden(daten);
+        fertig();
+      }
       catch (err) { fertig(); fehler.textContent = err.message; }
       finally { knopf.disabled = false; }
     },
@@ -271,7 +290,7 @@ function ansichtSetup() {
       feld('Einrichtungscode', { name: 'code', inputmode: 'numeric', autocomplete: 'off', required: true, value: code }, code ? 'Aus deiner Einladung übernommen.' : 'Acht Ziffern aus deiner Einladung oder aus dem Fenster des Servers.'),
       namensfeld,
       feld('Benutzername', { ...FELD_BENUTZER, required: true }),
-      feld('Passwort', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10, required: true }, 'Mindestens 10 Zeichen.'),
+      ...neuesPasswort('Passwort'),
       mitgliedFarbe('himmel'),
     ], senden('Konto anlegen'), async (d) => {
       const { recoveryCode } = await api('POST', 'setup', d);
@@ -396,7 +415,7 @@ function bereichInstallieren() {
 function passwortDialog() {
   const d = dialog('Passwort ändern', formular([
     feld('Bisheriges Passwort', { name: 'current', type: 'password', autofocus: true, autocomplete: 'current-password', required: true }),
-    feld('Neues Passwort', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10, required: true }, 'Mindestens 10 Zeichen. Andere Geräte werden abgemeldet.'),
+    ...neuesPasswort('Neues Passwort', 'Mindestens 10 Zeichen. Andere Geräte werden abgemeldet.'),
   ], senden('Passwort ändern'),
   async (f) => { await api('POST', 'me/password', f); d.close();
     if (!zustand.me.hasPasskey) return melde('Passwort geändert.');

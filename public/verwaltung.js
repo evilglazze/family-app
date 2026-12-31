@@ -439,13 +439,11 @@ function ansichtFamilie() {
 function bearbeite(m) {
   const [frei] = [...SANFT, ...KRAEFTIG].find(([f]) => !zustand.members.some((x) => x.color === f)) || SANFT[0];
   const benutzer = feld('Benutzername', { ...FELD_BENUTZER, autocomplete: 'off', value: m?.username || '' });
-  const passwort = feld(m?.username ? 'Neues Passwort' : 'Passwort',
-    { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10 },
-    m?.username ? 'Leer lassen, um das bisherige zu behalten.' : 'Mindestens 10 Zeichen.');
+  const passwort = neuesPasswort(m?.username ? 'Neues Passwort' : 'Passwort', m?.username ? 'Leer lassen, um das bisherige zu behalten.' : undefined, false);
   const rolle = schalterzeile({ name: 'admin', checked: m?.role === 'admin' }, 'Darf die Familie verwalten', 'Sieht und ändert alle Termine außer privaten. Verwaltet Mitglieder, Kategorien und Backups');
   const kindZeile = schalterzeile({ name: 'kind', checked: m?.role === 'child', onchange: () => stelleEin() }, 'Ist ein Kind', 'Ändert nur selbst angelegte Termine');
   const kind = kindZeile.querySelector('input');
-  const zugang = h('div', { class: 'stapel' }, benutzer, passwort, rolle);
+  const zugang = h('div', { class: 'stapel' }, benutzer, ...passwort, rolle);
   const anmeldung = schalterzeile({ name: 'login', checked: m ? Boolean(m.username) : true, onchange: () => stelleEin() }, 'Kann sich anmelden', 'Eigenes Konto für Handy oder PC');
   const schalter = anmeldung.querySelector('input');
   const namensfeld = feld('Name', { name: 'name', required: true, maxlength: 40, autocomplete: 'off', autofocus: !m, value: m?.name || '' });
@@ -454,7 +452,7 @@ function bearbeite(m) {
   const stelleEin = () => {
     zugang.hidden = !schalter.checked;
     benutzer.querySelector('input').required = schalter.checked;
-    passwort.querySelector('input').required = schalter.checked && !m?.username;
+    for (const f of passwort) f.querySelector('input').required = schalter.checked && !m?.username;
     // Ausgeblendete Felder duerfen das Absenden nicht blockieren.
     for (const el of zugang.querySelectorAll('input')) el.disabled = !schalter.checked;
     rolle.hidden = kind.checked;

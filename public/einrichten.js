@@ -46,7 +46,7 @@ function einrichtenAusBackup(code = '') {
         const { members } = await api('POST', 'setup/backup/open', { token, recoveryCode: f.code });
         const auswahl = h('select', { name: 'id' }, members.map((k) => h('option', { value: k.id }, `${k.name} (${k.username})`)));
         ersetze(inhalt, h('p', { class: 'leise' }, 'Der Code stimmt. Wähle ein neues Passwort für dein Konto.'),
-          formular([h('label', { class: 'feld' }, feldName('Konto'), auswahl), feld('Neues Passwort', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10, required: true }, 'Mindestens 10 Zeichen.')],
+          formular([h('label', { class: 'feld' }, feldName('Konto'), auswahl), ...neuesPasswort()],
             senden('Backup öffnen'), async (g) => bilder(x, (await api('POST', 'setup/backup/open', { token, recoveryCode: f.code, id: Number(g.id), password: g.password })).preview)));
         setzeFokus();
       }), h('button', { class: 'knopf text breit', type: 'button', onclick: () => anmelden(x, true) }, 'Doch mit Passwort'));

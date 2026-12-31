@@ -13,7 +13,7 @@ function notfallAnmelden() {
     auswahl.addEventListener('change', () => { benutzer.value = konten.find((k) => k.id === Number(auswahl.value)).username; });
     ersetze(inhalt, h('p', { class: 'leise' }, 'Der Code stimmt. Wähle ein neues Passwort. Bisherige Anmeldungen und Passkeys dieses Kontos gelten danach nicht mehr.'),
       formular([h('label', { class: 'feld' }, feldName('Konto'), auswahl), benutzer,
-        feld('Neues Passwort', { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 10, required: true }, 'Mindestens 10 Zeichen.')],
+        ...neuesPasswort()],
       senden('Passwort setzen und anmelden'), async (f) => {
         await api('POST', 'emergency', { code, id: Number(f.id), password: f.password });
         d.close();

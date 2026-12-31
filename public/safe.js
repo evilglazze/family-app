@@ -226,7 +226,7 @@ const safeName = () => h('input', { class: 'verdeckt-text', type: 'text', autoco
 const safePasswort = (text = 'Safe-Passwort') => feld(text, { name: 'safe', type: 'password', autocomplete: 'current-password', required: true, maxlength: 200 });
 const neuesSafePasswort = () => [
   feld('Neues Safe-Passwort', { name: 'neu', type: 'password', autocomplete: 'new-password', required: true, minlength: SAFE_PASSWORT_MIN, maxlength: 200 }, `Mindestens ${SAFE_PASSWORT_MIN} Zeichen, am besten vier Wörter. Nimm nicht dein Anmeldepasswort.`),
-  feld('Noch einmal', { name: 'neu2', type: 'password', autocomplete: 'new-password', required: true, maxlength: 200 }),
+  feld('Safe-Passwort wiederholen', { name: 'neu2', type: 'password', autocomplete: 'new-password', required: true, maxlength: 200 }),
 ];
 function pruefeNeues(f) {
   if ([...f.neu].length < SAFE_PASSWORT_MIN) throw new Error(`Das Safe-Passwort braucht mindestens ${SAFE_PASSWORT_MIN} Zeichen.`);

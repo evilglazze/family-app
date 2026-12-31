@@ -145,6 +145,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action
 /* ---------- Felder ---------- */
 form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .feld { display: flex; flex-direction: column; gap: .375rem; min-width: 0; }
+.feld .ungleich { color: var(--error); font-weight: 600; }
 .name, legend { font-size: .875rem; line-height: 1.25rem; font-weight: 600; padding: 0; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { margin-bottom: .375rem; }
