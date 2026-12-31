@@ -459,6 +459,7 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-monatsleiste { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .t-monatsleiste h2 { min-width: 9.5em; font-size: calc(var(--t) * 1.5); }
 .t-monatsleiste .mehr { color: var(--text); }
+.t-monatsleiste .t-haltplatz { visibility: hidden; }
 .t-monatsleiste .mehr:disabled { color: var(--line-strong); }
 .t-monat { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); overflow: hidden; }
 .t-monat .wochentag { font-size: calc(var(--t) * .9375); }
@@ -517,6 +518,7 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
   .t-zeile .t-wahl { order: -1; flex: 1 0 100%; }
   .mitkalender .t-zeile .t-gruss { display: none; }
 }
+@media (min-width: 600px) and (max-width: 899px) { .t-monatsleiste h2 { font-size: calc(var(--t) * 1.25); } }
 @media (max-width: 599px) { .t-monatsleiste { flex-wrap: wrap; } .t-monatsleiste h2 { flex: 1; min-width: 0; } .t-kwschalter { width: 100%; justify-content: space-between; } .t-monat.mitkw { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); } .t-inhalt { grid-template-columns: minmax(0, 1fr); } .t-kopf { grid-template-columns: minmax(0, 1fr); } .t-kopf .t-wetter { justify-self: start; } .t-datum { white-space: normal; } .tafel { --t: .9375rem; } .t-zeile .chip { padding-inline: .625rem; } .t-zeile .chip .symbol { display: none; } }
 
 /* ---------- Woche ---------- */
@@ -634,11 +636,12 @@ dialog.hilfe { scroll-padding: 0; }
   .kalenderkopf .monatsknopf { margin-left: -.5rem; text-align: left; }
   .kopfknoepfe { flex: none; gap: .25rem; }
 }
-@media (max-width: 379px) { .kopfknoepfe { gap: 0; } }
+@media (max-width: 379px) { .kopfknoepfe { gap: 0; } .kalenderkopf { min-height: 3.3rem; } } /* Platz fuer einen Wochennamen in zwei Zeilen */
 .monatsleiste { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
 .monatsleiste .mehr { color: var(--text); }
 .monatsleiste h2 { text-align: center; }
-.tageskopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+/* So hoch wie mit dem Knopf „Heute“, damit beim Blaettern nichts springt */
+.tageskopf { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.75rem; }
 .tageskopf .knopf { flex: none; margin: -.625rem -.5rem -.625rem 0; padding: 0 .5rem; }
 /* Menue unter einem Knopf der Kopfzeile */
 dialog.menue { position: fixed; inset: var(--oben) var(--rechts) auto auto; width: max-content; min-width: 13.5rem; max-width: calc(100% - 2rem); max-height: calc(100dvh - var(--oben) - .5rem); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: .75rem; background: var(--surface); }

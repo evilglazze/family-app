@@ -49,3 +49,22 @@ test('Woche: Ganztaegiges und Mehrtaegiges steht im Kopf, das Raster waechst nur
   assert.deepEqual(kopie(W.stundenVon([])), [7, 21]);
   assert.deepEqual(kopie(W.stundenVon([t(1, '05:30', '06:00'), t(2, '23:30', null)])), [5, 24]);
 });
+
+test('Termin ueber Mitternacht: Die Endzeit steht am ersten und am letzten Tag', () => {
+  const k = lies('kalender.js');
+  const bis = (anfang, ende) => k.slice(k.indexOf(anfang), k.indexOf(ende, k.indexOf(anfang)) + ende.length);
+  const Z = vm.runInNewContext([zeile('regeln.js', 'const alsTag ='), zeile('regeln.js', 'const plusTage ='), zeile('kalender.js', 'const alsDatum ='), zeile('kalender.js', 'const tagKurz ='),
+    bis('const endeText =', ';\n'), bis('function zeitraum(', '\n}'), 'zeitraum'].join('\n'), { Intl, Date });
+  const z = (e, tag) => kopie(Z(e, tag));
+  const nacht = { start: '2026-12-31', startTime: '18:00', end: '2027-01-01', endTime: '01:00' };
+  assert.deepEqual(z(nacht, '2026-12-31'), ['18:00', 'bis 01:00']);
+  assert.deepEqual(z(nacht, '2027-01-01'), ['bis 01:00']);
+  const reise = { start: '2027-01-01', startTime: '09:00', end: '2027-01-03', endTime: '14:00' };
+  assert.deepEqual(z(reise, '2027-01-01'), ['09:00', 'bis 3.1., 14:00']);
+  assert.deepEqual(z(reise, '2027-01-02'), ['Ganztägig', 'bis 3.1., 14:00']);
+  assert.deepEqual(z(reise, '2027-01-03'), ['bis 14:00']);
+  assert.deepEqual(z({ ...reise, end: '2027-01-02' }, '2027-01-01'), ['09:00', 'bis 2.1., 14:00']);
+  const frei = { start: '2027-01-01', startTime: null, end: '2027-01-03', endTime: null };
+  assert.deepEqual(z(frei, '2027-01-01'), ['Ganztägig', 'bis 3.1.']);
+  assert.deepEqual(z(frei, '2027-01-03'), ['Ganztägig', 'letzter Tag']);
+});

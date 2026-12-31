@@ -243,7 +243,7 @@ function tafelSpalten(d, heute, uhr) {
   });
   const ferienDanach = d.vacations.find((f) => f.start > morgen);
   const bald = () => [
-    ...d.events.filter((e) => e.start > morgen).map((e) => [e.start, e.startTime || '', e.title, e.birthday ? 'Geburtstag' : satz([namen(e.members), e.end !== e.start && `bis ${tagKurz(e.end)}`]), e]),
+    ...d.events.filter((e) => e.start > morgen).map((e) => [e.start, e.startTime || '', e.title, e.birthday ? 'Geburtstag' : satz([namen(e.members), e.end !== e.start && endeText(e)]), e]),
     ...d.holidays.filter((f) => f.date > morgen).map((f) => [f.date, '', f.name, 'Feiertag']),
     ...(ferienDanach ? [[ferienDanach.start, '', ferienDanach.name, `Schulferien bis ${tagKurz(ferienDanach.end)}`]] : []),
   ].sort((a, b) => `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`)).map(([tag, zeit, text, dazu, e]) => bunt(e, tafelZeile(e && (() => tafelTerminDetail(e)),
@@ -343,6 +343,8 @@ async function ladeTafelMonat() {
 }
 const tafelTermineAm = (tag) => (tafel.kalender?.events || []).filter((e) => e.start <= tag && e.end >= tag);
 const tafelFrei = (tag) => [(tafel.kalender?.holidays || []).find((f) => f.date === tag), (tafel.kalender?.vacations || []).find((f) => f.start <= tag && f.end >= tag)];
+// Behaelt auch unsichtbar seinen Platz, sonst springt der Kalender beim Blaettern.
+const tafelHeute = (sichtbar, onclick) => h('button', { class: `knopf${sichtbar ? '' : ' t-haltplatz'}`, type: 'button', id: 't-heute', disabled: !sichtbar, onclick }, 'Heute');
 function tafelMonat(inhalt, heute) {
   const monat = tafel.monat;
   const wochen = tafelWochen();
@@ -354,7 +356,7 @@ function tafelMonat(inhalt, heute) {
     pfeil('t-vor', 'Voriger Monat', 'links', monatPlus(monat, -1), monat <= monatPlus(dieser, -MONATE_ZURUECK)),
     h('h2', { 'aria-live': 'polite' }, new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(alsDatum(`${monat}-01`))),
     pfeil('t-nach', 'Nächster Monat', 'rechts', monatPlus(monat, 1), monat >= monatPlus(dieser, MONATE_VOR)),
-    monat !== dieser && h('button', { class: 'knopf', type: 'button', id: 't-heute', onclick: () => zeigeTafelMonat(dieser) }, 'Heute'),
+    tafelHeute(monat !== dieser, () => zeigeTafelMonat(dieser)),
     h('label', { class: 't-kwschalter' }, 'Kalenderwochen', h('input', { type: 'checkbox', role: 'switch', class: 'schieber', id: 't-kw', checked: wochen, onchange: (e) => { setzeTafelWochen(e.target.checked); tafel.zeichne(); } })), tafelArt(heute));
   if (k?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, k.fehler));
   const zellen = monatsRaster(monat).map((tag, i) => {
@@ -377,7 +379,7 @@ function tafelWoche(inhalt, heute, uhr) {
   const geht = (montag) => monatVon(montag) >= monatPlus(dieser, -MONATE_ZURUECK) && monatVon(montag) <= monatPlus(dieser, MONATE_VOR);
   const pfeil = (id, text, bild, n) => h('button', { class: 'mehr', type: 'button', id, 'aria-label': text, disabled: !geht(plusTage(tafel.woche, n)), onclick: () => zeigeTafelWoche(plusTage(tafel.woche, n)) }, symbol(bild));
   const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(tafel.woche, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
-    tafel.woche !== montagVon(heute) && h('button', { class: 'knopf', type: 'button', id: 't-heute', onclick: () => zeigeTafelWoche(heute) }, 'Heute'), tafelArt(heute));
+    tafelHeute(tafel.woche !== montagVon(heute), () => zeigeTafelWoche(heute)), tafelArt(heute));
   if (k?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, k.fehler));
   const raster = wochenRaster({ tage: wochenTage(tafel.woche), events: k?.events || [], heute, uhr, frei: tafelFrei, aufTermin: tafelTerminDetail, aufTag: tafelTag, zeilen: 1.7, gross: true });
   raster.setAttribute('aria-busy', String(!k));

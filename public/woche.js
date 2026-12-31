@@ -82,7 +82,7 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
   const feiertage = tage.map((tag, i) => ({ i, name: frei(tag)[0]?.name })).filter((x) => x.name);
   const kopf = kopfZeilen(hier.filter(imKopf), tage);
   const unter = feiertage.length ? 1 : 0;
-  const text = (e) => [e.title, e.birthday && 'Geburtstag', langerTag(e.start), e.startTime && `${e.startTime}${e.endTime ? ` bis ${e.endTime}` : ''} Uhr`, !e.birthday && personen(e.members).map((m) => m.name).join(', ')].filter(Boolean).join(', ');
+  const text = (e) => [e.title, e.birthday && 'Geburtstag', langerTag(e.start), e.startTime && `${e.startTime}${e.end !== e.start ? ` ${endeText(e)}` : e.endTime ? ` bis ${e.endTime}` : ''} Uhr`, !e.birthday && personen(e.members).map((m) => m.name).join(', ')].filter(Boolean).join(', ');
   const block = (t, d) => {
     const { e } = t;
     const farbe = farbeVon(e);

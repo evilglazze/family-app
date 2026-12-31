@@ -366,11 +366,15 @@ const abholText = (e) => {
   return e.pickupText && `${e.pickupText} holt ab`;
 };
 
+// Ende eines Termins ueber mehrere Tage. Endet er nach weniger als 24 Stunden am naechsten Tag, sagt die Uhrzeit allein genug.
+const endeText = (e) => (!e.endTime ? `bis ${tagKurz(e.end)}`
+  : e.end === plusTage(e.start, 1) && e.endTime < e.startTime ? `bis ${e.endTime}` : `bis ${tagKurz(e.end)}, ${e.endTime}`);
+// Das erste Stueck muss fuer sich allein verstaendlich sein, "Morgen" zeigt nur dieses.
 function zeitraum(e, tag) {
   if (e.start === e.end) return e.startTime ? [e.startTime, e.endTime] : ['Ganztägig'];
-  if (tag === e.start) return e.startTime ? [e.startTime, 'bis ' + tagKurz(e.end)] : ['Ganztägig', 'bis ' + tagKurz(e.end)];
-  if (tag === e.end) return e.endTime ? ['bis', e.endTime] : ['Ganztägig', 'letzter Tag'];
-  return ['Ganztägig', 'bis ' + tagKurz(e.end)];
+  if (tag === e.start) return [e.startTime || 'Ganztägig', endeText(e)];
+  if (tag === e.end) return e.endTime ? [`bis ${e.endTime}`] : ['Ganztägig', 'letzter Tag'];
+  return ['Ganztägig', endeText(e)];
 }
 const tagKurz = (tag) => new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' }).format(alsDatum(tag));
 
