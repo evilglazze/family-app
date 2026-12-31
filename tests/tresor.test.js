@@ -254,10 +254,12 @@ function dienst(t, home) {
       for (const s of [kind.stdout, kind.stderr]) s.on('data', (x) => { d.text += x; });
       for (let i = 0; i < 100 && !d.text.includes('Strg+C'); i++) await new Promise((ok) => setTimeout(ok, 50));
       assert.match(d.text, /Strg\+C/);
+      // Den Zustand traegt der Waechter erst ein, wenn sich die App bei ihm gemeldet hat.
+      for (let i = 0; i < 100 && !(d.status().zustand === 'laeuft' && d.status().version); i++) await new Promise((ok) => setTimeout(ok, 50));
     },
     async runter() { if (kind) { const zu = new Promise((ok) => kind.on('close', ok)); kind.kill('SIGTERM'); await zu; kind = null; } },
     async befehl(b, zustand) { fs.writeFileSync(path.join(home, 'steuerung', 'befehl.txt'), b); for (let i = 0; i < 100; i++) { await new Promise((ok) => setTimeout(ok, 100)); if (!fs.existsSync(path.join(home, 'steuerung', 'befehl.txt')) && d.status().zustand === zustand) return; } assert.fail(d.text); },
-    status: () => ((d) => { for (let n = 0; ; n++) try { return JSON.parse(d()); } catch (fehler) { if (n > 50) throw fehler; } })(() => fs.readFileSync(path.join(home, 'steuerung', 'status.json'), 'utf8')) /* wird vielleicht gerade geschrieben */,
+    status: () => ((d) => { for (let n = 0; ; n++) try { return JSON.parse(d()); } catch (fehler) { if (n > 100) throw fehler; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } })(() => fs.readFileSync(path.join(home, 'steuerung', 'status.json'), 'utf8')) /* wird vielleicht gerade geschrieben */,
   };
   t.after(() => d.runter());
   return d;
