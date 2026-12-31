@@ -21,6 +21,16 @@ test('Fassung des Helfers und der Verwaltung stimmen ueberein, jeder Auftrag ist
   assert.deepEqual([...new Set(ruft)].sort(), kennt.sort());
 });
 
+test('Rueckweg wartet, bis eine App beendet ist, aber nicht ewig', async () => {
+  const { wirdFrei } = require('../server/instanzen.js');
+  const s = require('node:http').createServer((_, r) => r.end());
+  await new Promise((ok) => s.listen(A, '127.0.0.1', ok));
+  assert.equal(await wirdFrei(A, 600), false);
+  setTimeout(() => { s.close(); s.closeAllConnections(); }, 700);
+  assert.equal(await wirdFrei(A, 10000), true);
+  assert.equal(await wirdFrei(A, 0), true);
+});
+
 test('Helfer: Konten, Rueckweg bei Fehlern, Firewall, NAS', { timeout: 240000 }, async (t) => {
   const basis = fs.mkdtempSync(path.join(os.tmpdir(), 'helfer-'));
   const ordner = path.join(basis, 'instanzen');
@@ -70,7 +80,7 @@ test('Helfer: Konten, Rueckweg bei Fehlern, Firewall, NAS', { timeout: 240000 },
     const r = await ruf('POST', `instanzen/${a}/konto`, { on: true });
     assert.equal(r.status, 409);
     assert.match(r.error, muster);
-    const i = await bis(a, (z) => z.state === 'laeuft', 'Alpha laeuft wieder');
+    const i = await bis(a, (z) => z.state === 'laeuft', 'Alpha laeuft wieder').catch(async (f) => { f.message += ` (${x}, ${JSON.stringify(await stand(a))})\n${text.slice(-1500)}`; throw f; });
     assert.deepEqual([i.account, muster.test(i.accountError), welt().konten], [false, true, {}]);
     assert.deepEqual(welt().log.filter((z) => z[0] === 'rechte').slice(-2).map((z) => z[2]), ['an', 'aus']);
   }

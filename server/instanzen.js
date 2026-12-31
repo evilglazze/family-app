@@ -39,6 +39,16 @@ const lauschbar = (port) => new Promise((ok) => {
   s.listen(port, '0.0.0.0', () => s.close(() => ok(true)));
 });
 // Beides, weil Windows einen Port doppelt vergeben kann, wenn das andere Programm nur auf 127.0.0.1 lauscht.
+// Eine App, die gerade beendet wird, braucht dafuer einen Moment. Liefert, ob der Port in der Zeit frei wird.
+async function wirdFrei(port, ms = 15000) {
+  if (!await verbindet(port)) return true;
+  for (const bis = Date.now() + ms; Date.now() < bis;) {
+    await new Promise((ok) => setTimeout(ok, 250));
+    // Nach dem Port schliesst sie noch ihre Dateien.
+    if (!await verbindet(port)) { await new Promise((ok) => setTimeout(ok, 1000)); return true; }
+  }
+  return false;
+}
 const istFrei = async (port) => !await verbindet(port) && await lauschbar(port);
 
 async function groesseVon(ordner) {
@@ -452,8 +462,10 @@ function neueInstanzen({ ordner, eigenes, wurzel = path.join(__dirname, '..'), t
     kontoAus: (id) => anInstanz(id, async (i) => {
       if (!i.konto) throw new ApiFehler(409, 'Diese Instanz hat kein eigenes Konto.');
       const b = betreue(i);
-      if (b.verbunden()) await b.halteFest();
-      else if (await verbindet(i.port)) throw new ApiFehler(409, 'Die Instanz läuft noch unter ihrem Konto. Beende zuerst ihre Aufgabe.');
+      let steht = false;
+      // Wurde die Aufgabe gerade beendet, bricht die Verbindung vielleicht mittendrin ab. Dann zaehlt, ob der Port frei wird.
+      if (b.verbunden()) try { await b.halteFest(); steht = true; } catch (fehler) { if (b.verbunden()) throw fehler; }
+      if (!steht && !await wirdFrei(i.port)) throw new ApiFehler(409, 'Die Instanz läuft noch unter ihrem Konto. Beende zuerst ihre Aufgabe.');
       await b.beende();
       betreuer.delete(id);
       delete i.konto;
@@ -641,4 +653,4 @@ function neueInstanzen({ ordner, eigenes, wurzel = path.join(__dirname, '..'), t
   };
 }
 
-module.exports = { neueInstanzen, portAus };
+module.exports = { neueInstanzen, portAus, wirdFrei };

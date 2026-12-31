@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.66.0
+**Stand:** Version 0.66.1
 
 ## 1. Überblick
 
@@ -1108,6 +1108,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.66.1 | Eigenes Windows-Konto: Der Rückweg nach einer gescheiterten Umstellung wartet bis zu 15 Sekunden, bis die gerade beendete App ihren Port freigibt (`wirdFrei()` in `server/instanzen.js`). Bisher brach er ab, wenn das Beenden etwas länger dauerte, und die Instanz blieb stehen. Datenbank unverändert |
 | 0.66.0 | Wochenansicht Montag bis Sonntag in der App (am Handy in zwei Formen) und auf der Familientafel, Wischen wechselt die Woche. Neue Datei `public/woche.js`. Datenbank unverändert |
 | 0.65.0 | Familientafel: Ansicht „Aufgaben“ nach Personen mit allen offenen Aufgaben, auch späteren und ohne Datum. Schalter „Nicht auf der Familientafel zeigen“ an der Aufgabe. Neue Spalte `todos.hide_on_board` (Datenbankstand 31). Nur zusammen mit 0.66.0 ausgeliefert |
 | 0.64.0 | Handy und Tablet: Der Kalender hat oben nur noch eine Zeile mit Monat, Menü (Monat, Liste, Stundenplan, Hilfe), Filter und Plus. Wochen gleich hoch, „Heute“ neben dem gewählten Tag. Am Computer unverändert. Datenbank unverändert |
