@@ -26,7 +26,7 @@ test('Hilfe: jedes Fragezeichen fuehrt zu einem Abschnitt, jede Seite hat eins',
 test('Hilfe: genannte Schaltflaechen gibt es wirklich', () => {
   const app = fs.readdirSync(PUBLIC).filter((n) => n.endsWith('.js') && n !== 'hilfe.js').map(lies).join('\n');
   // Begriffe aus dem Handy oder aus dem Alltag, nicht aus der App
-  const fremd = ['Teilen', 'Zum Home-Bildschirm', 'Als Web-App öffnen', '⋮', 'App installieren', 'Zum Startbildschirm hinzufügen', '⋯', 'Nicht stören', 'Raum 5', 'wiederherstellen', 'Individuell', '+2', 'Apps', 'Chrome', 'Akku', 'Nicht eingeschränkt'];
+  const fremd = ['Teilen', 'Zum Home-Bildschirm', 'Mehr anzeigen', 'Hinzufügen', 'Als Web-App öffnen', '⋮', 'Installieren und Verknüpfung erstellen', 'Installieren', 'App installieren', 'Zum Startbildschirm hinzufügen', '⋯', 'Nicht stören', 'Raum 5', 'wiederherstellen', 'Individuell', '+2', 'Apps', 'Chrome', 'Akku', 'Nicht eingeschränkt'];
   for (const [id, , ...inhalt] of abschnitte) for (const [, wort] of text([...inhalt]).matchAll(/„([^“]+)“/g)) assert.ok(fremd.includes(wort) || app.includes(wort), `${id}: „${wort}“ steht nirgends in der App`);
 });
 
@@ -54,4 +54,17 @@ test('Die Version unter "Ich" ist die aus package.json', () => {
   const path = require('node:path');
   const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
   assert.equal(/^const VERSION = '([\d.]+)';$/m.exec(app)?.[1], require('../package.json').version);
+});
+
+test('Einladung: Link mit Code und Anleitung mit Bildern, gleiche Menuenamen wie in der Hilfe', () => {
+  const q = fs.readFileSync(path.join(__dirname, '../verwaltung/seite.js'), 'utf8');
+  const anfang = q.indexOf('const ANLEITUNG'), brief = q.slice(anfang, q.indexOf('`;', anfang) + 2);
+  const ergebnis = new Function(`${brief} return einladung({ url: 'https://familie.example.org', code: '12345678' });`)();
+  assert.match(ergebnis, /^https:\/\/familie\.example\.org\/#code=12345678$/m);
+  assert.match(ergebnis, /^https:\/\/familyapp\.pro\/anleitung\.html$/m);
+  const hilfe = text([...abschnitte.find(([id]) => id === 'h-installieren')].slice(2));
+  const ich = lies('app.js');
+  for (const wort of ['Teilen', 'Mehr anzeigen', 'Zum Home-Bildschirm', 'Hinzufügen', 'Installieren und Verknüpfung erstellen', 'Installieren']) {
+    for (const [wo, inhalt] of Object.entries({ ergebnis, hilfe, ich })) assert.ok(inhalt.includes(`„${wort}“`), `${wo}: „${wort}“`);
+  }
 });

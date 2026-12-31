@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.63.0
+**Stand:** Version 0.63.1
 
 ## 1. Überblick
 
@@ -174,7 +174,7 @@ Bedingungen:
   - Zugang neu vergeben: `zugang.txt` löschen und die Verwaltung neu starten. Sie wird beim Umzug mitkopiert, aber nicht verglichen, und kommt nicht auf das NAS.
 - **Nur über den Proxy erreichbar (seit 0.46.0):** Schalter bei der Adresse des Proxys, gilt für alle Instanzen, auch für neue und geänderte Ports, sofort und ohne Neustart. Alles andere bekommt 403, auch die Live-Verbindung. Offen bleibt nur `/api/kennung` mit einer Zufallskennung, damit sich eine neue Adresse des Proxys ermitteln lässt. Vor dem Einschalten prüft die Verwaltung die Adresse über eine Subdomain und lehnt eine falsche ab. Der Port bleibt im Netz sichtbar, eine Firewall ersetzt das nicht.
 - **Anlegen:** Name, Subdomain (nur `https`) und Port. Der Port ist frei wählbar ab 1024. Abgelehnt wird, was einer anderen Instanz gehört (auch einer gestoppten), der Verwaltung, der eigenen App oder gerade einem anderen Programm. Neue Instanzen sind immer verschlüsselt.
-- **Einladung:** Der Einrichtungscode bleibt gültig, bis das erste Konto angelegt ist, auch über Neustarts. Er steht im Link hinter `#code=` und geht so nicht an NGINX. Höchstens 10 Versuche je Adresse und 100 insgesamt in 15 Minuten.
+- **Einladung:** Der Einrichtungscode bleibt gültig, bis das erste Konto angelegt ist, auch über Neustarts. Er steht im Link hinter `#code=` und geht so nicht an NGINX. Höchstens 10 Versuche je Adresse und 100 insgesamt in 15 Minuten. Der Text verweist seit 0.63.1 auf die öffentliche Anleitung mit Bildern (`ANLEITUNG` in `verwaltung/seite.js`), ohne Link oder Code der Familie dorthin zu geben. Die Schritte zum Installieren stehen in Hilfe, „Ich“, Einladung und `docs/BETRIEB.md` und gehören gemeinsam angepasst.
 - **Steuern:** Der Dienst behält die Schlüssel im Arbeitsspeicher. Stoppen, Starten und Abstürze einer Instanz sperren deshalb nicht. Endet der Dienst, enden alle Instanzen und sind danach gesperrt, bis ein Gerät der Familie sie öffnet. Gestoppte bleiben gestoppt.
 - **Ändern:** Port oder Subdomain startet die Instanz neu. Eine neue Subdomain verlangt neue Anmeldungen und Passkeys.
 - **Entfernen** ohne Rückfrage nach dem Namen geht nur, solange noch niemand ein Konto angelegt hat.
@@ -1100,6 +1100,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.63.1 | Schritte zum Installieren an die heutigen Menüs von iPhone und Android angepasst (Hilfe, „Ich“, Einladung). Einladung mit Link zur Anleitung mit Bildern. Nummern der Schritte auf Android ragen nicht mehr über den Kartenrand. Datenbank unverändert |
 | 0.63.0 | Einkaufslisten auch an Aufgaben, mit eigener Zeile zum Öffnen. Datenbankstand 30 |
 | 0.62.3 | Große Handyschrift: Überschriften und untere Leiste bleiben lesbar, Obergrenze 150 %. Kein Hinweis auf eine langsame Verbindung mehr, während das Gerät auf den Fingerabdruck wartet. Datenbank unverändert |
 | 0.62.2 | Mehrere Pack- und Einkaufslisten je Termin, Erinnerung am Vorabend auch für Einkaufslisten. Nichts wird mehr doppelt gespeichert, wenn die Antwort verloren geht. Rückmeldung bei langsamer Verbindung, Zeitgrenze für Schreiben und Live-Aufbau, schneller wieder online. Android: Eingaben bleiben nach mehrfachem Zurück, Ziehen lädt nicht neu, Datum lässt sich leeren, Schriftgröße des Handys gilt, klarere Meldungen bei Passkeys. Datenbankstand 29 |

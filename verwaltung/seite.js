@@ -125,6 +125,8 @@ function aendern(i) {
 }
 
 // ---------- Eine Instanz ----------
+// Oeffentliche Anleitung mit Bildern. Sie kennt weder Link noch Code der Familie.
+const ANLEITUNG = 'https://familyapp.pro/anleitung.html';
 const einladung = (i) => `Hallo,
 
 ich habe euch eine eigene Family App eingerichtet: Kalender, Aufgaben, Einkaufslisten und mehr für eure Familie.
@@ -134,13 +136,16 @@ ${i.url}/#code=${i.code}
 
 2. Danach zeigt die App einmal einen Notfallcode. Bitte ausdrucken oder aufschreiben und gut aufbewahren.
 
-3. Die App auf den Home-Bildschirm legen: beim iPhone „Teilen“ und „Zum Home-Bildschirm“, bei Android „⋮“ und „App installieren“. Dort noch einmal anmelden und unter „Ich“ die Benachrichtigungen einschalten.
+3. Die App auf den Home-Bildschirm legen. iPhone: „Teilen“, „Mehr anzeigen“, „Zum Home-Bildschirm“, „Hinzufügen“. Android: „⋮“, „Installieren und Verknüpfung erstellen“, „Installieren“. Dort noch einmal anmelden und unter „Ich“ die Benachrichtigungen einschalten.
 
 4. Unter „Verwaltung“, „Mitglieder“ legst du die anderen an. Am Handy findest du „Verwaltung“ und „Ich“ unten unter „Mehr“.
 
+Jeden Schritt mit Bildern zeigt diese Anleitung:
+${ANLEITUNG}
+
 Eure Daten liegen verschlüsselt auf meinem Server. In den gespeicherten Dateien und Backups kann ich nichts lesen. Geht alles verloren, also Passwörter, angemeldete Geräte und Notfallcode, kann ich euch deshalb auch nicht helfen.
 
-Gib den Link nur an die Person weiter, die eure Familie verwalten soll. Er gilt für das erste Konto.`;
+Gib den Einladungslink aus Schritt 1 nur an die Person weiter, die eure Familie verwalten soll. Er gilt für das erste Konto.`;
 
 // Fuehrt etwas Laengeres aus. Die Schaltflaeche zeigt, dass es laeuft, Fehler stehen darunter.
 function auftrag(text, laeuft, arbeit, { klasse = 'knopf', frage } = {}) {

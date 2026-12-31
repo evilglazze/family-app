@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.63.0';
+const VERSION = '0.63.1';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -352,8 +352,9 @@ function bereichPush() {
       return inhalt.replaceChildren(
         h('p', {}, 'Auf dem iPhone gehen Benachrichtigungen nur aus der installierten App:'),
         h('ol', {},
-          h('li', {}, 'Diese Seite in Safari öffnen und auf „Teilen“ tippen.'),
-          h('li', {}, '„Zum Home-Bildschirm“ wählen und „Als Web-App öffnen“ eingeschaltet lassen.'),
+          h('li', {}, 'Diese Seite in Safari öffnen. Unten auf das Symbol links neben der Adresse oder rechts auf „⋯“ tippen, dann auf „Teilen“. Steht „Teilen“ schon in der Leiste, direkt darauf tippen.'),
+          h('li', {}, '„Mehr anzeigen“ antippen, falls es da steht, und „Zum Home-Bildschirm“ wählen.'),
+          h('li', {}, '„Als Web-App öffnen“ eingeschaltet lassen und „Hinzufügen“ antippen.'),
           h('li', {}, 'Die App über das neue Symbol öffnen, anmelden und hier einschalten.')));
     }
     if (!isSecureContext) return inhalt.replaceChildren(h('p', {}, 'Dafür muss die App über ihre https-Adresse geöffnet sein.'));
@@ -385,7 +386,8 @@ function bereichInstallieren() {
   return h('section', { class: 'gruppe' }, mitHilfe(h('h2', {}, 'App installieren'), 'h-installieren'),
     h('ol', { class: 'karte schritte' },
       h('li', {}, 'Diese Seite in Chrome öffnen und oben rechts auf „⋮“ tippen.'),
-      h('li', {}, '„App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.'),
+      h('li', {}, '„Installieren und Verknüpfung erstellen“ wählen. Auf manchen Handys heißt es „App installieren“ oder „Zum Startbildschirm hinzufügen“.'),
+      h('li', {}, '„Installieren“ antippen, nicht die Verknüpfung, und noch einmal bestätigen.'),
       h('li', {}, 'Die App über das neue Symbol öffnen.')));
 }
 

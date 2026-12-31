@@ -104,13 +104,15 @@ Trage danach die IP-Adresse des NGINX ein, in der Verwaltung der Instanzen unter
 
 ## iPhone
 
-1. Subdomain in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.
+Mit Bildern: [familyapp.pro/anleitung.html](https://familyapp.pro/anleitung.html)
+
+1. Subdomain in Safari öffnen, „Teilen“ (je nach iPhone erst über das Symbol links neben der Adresse oder „⋯“), „Mehr anzeigen“, „Zum Home-Bildschirm“, „Hinzufügen“.
 2. App über das neue Symbol öffnen und anmelden.
 3. Unten auf „Mehr“, dann „Ich“, „Benachrichtigungen einschalten“, danach testen.
 
 ## Android
 
-1. Subdomain in Chrome öffnen, „⋮“, „App installieren“ oder „Zum Startbildschirm hinzufügen“.
+1. Subdomain in Chrome öffnen, „⋮“, „Installieren und Verknüpfung erstellen“, „Installieren“, bestätigen. Auf manchen Handys heißt der Eintrag „App installieren“ oder „Zum Startbildschirm hinzufügen“.
 2. App öffnen, anmelden und unter „Mehr“, „Ich“ die Benachrichtigungen einschalten.
 
 Der Server braucht für iPhones ausgehend Zugriff auf `*.push.apple.com` und für Chrome unter Android auf `fcm.googleapis.com`, jeweils Port 443.
