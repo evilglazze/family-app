@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const liesStatus = require('./status.js');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -693,7 +694,7 @@ test('Belegter Port und Passwort-Notfall', () => {
 
 test('Waechter: stopp, start, Neustart nach Absturz', async () => {
   const wo = (n) => path.join(home, 'steuerung', n);
-  const status = () => JSON.parse(fs.readFileSync(wo('status.json'), 'utf8'));
+  const status = () => liesStatus(wo('status.json'));
   const warte = async (bedingung) => {
     for (let i = 0; i < 100; i++) {
       try { if (await bedingung()) return; } catch { /* noch nicht so weit */ }

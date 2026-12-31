@@ -2,6 +2,7 @@
 // Instanzen mit eigenem Konto: der Laeufer als eigener Prozess, mit Administratorrechten auch wirklich unter anderen Benutzern.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const liesStatus = require('./status.js');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const os = require('node:os');
@@ -52,7 +53,7 @@ test('Eigenes Konto: einrichten, steuern, Neustart der Verwaltung, Update, Rueck
   const cookies = {};
   const app = async (port, m, p, d) => { const r = await fetch(`http://127.0.0.1:${port}/api/${p}`, { method: m, headers: { cookie: cookies[port] || '', origin: `http://127.0.0.1:${port}`, ...(d && { 'content-type': 'application/json' }) }, body: d && JSON.stringify(d) }); if (r.headers.get('set-cookie')) cookies[port] = r.headers.get('set-cookie').split(';')[0]; return { status: r.status, ...(await r.json()) }; };
   const titel = async (port) => (await app(port, 'GET', 'todos')).todos?.map((z) => z.title);
-  const pidVon = (id) => JSON.parse(fs.readFileSync(path.join(ordner, id, 'steuerung', 'status.json'), 'utf8')).pid;
+  const pidVon = (id) => liesStatus(path.join(ordner, id, 'steuerung', 'status.json')).pid;
   // Was das Einrichtungsskript spaeter tut: Konto verlangen, Ordner uebergeben, Aufgabe starten
   const mitKonto = async (id, uid) => {
     uidVon[id] = uid;

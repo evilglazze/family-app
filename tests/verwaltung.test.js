@@ -2,6 +2,7 @@
 // Verwaltung der Instanzen mit echten Unterprozessen.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const liesStatus = require('./status.js');
 const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
@@ -97,9 +98,9 @@ test('Verwaltung: anlegen, einladen, steuern, sperren, aendern, entfernen', asyn
   await ruf('POST', `instanzen/${id}/start`);
   await bis(id, 'laeuft');
   // Absturz einer App: kommt von selbst wieder, die andere merkt nichts
-  const { pid } = JSON.parse(fs.readFileSync(path.join(ordner, id, 'steuerung', 'status.json'), 'utf8'));
+  const { pid } = liesStatus(path.join(ordner, id, 'steuerung', 'status.json'));
   process.kill(pid, 'SIGKILL');
-  await warte(async () => JSON.parse(fs.readFileSync(path.join(ordner, id, 'steuerung', 'status.json'), 'utf8')).pid !== pid && (await stand(id)).state === 'laeuft', 'nach Absturz');
+  await warte(async () => liesStatus(path.join(ordner, id, 'steuerung', 'status.json')).pid !== pid && (await stand(id)).state === 'laeuft', 'nach Absturz');
   assert.equal((await stand(zwei.id)).state, 'laeuft');
 
   // Dienst weg, auch hart: Die Apps enden mit, danach gesperrt, bis ein Geraet kommt

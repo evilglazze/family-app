@@ -2,6 +2,7 @@
 // Verschluesselte Instanz: Speichern, Sperre, Notfallcode, Backup und Erinnerungsvorrat.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const liesStatus = require('./status.js');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -259,7 +260,7 @@ function dienst(t, home) {
     },
     async runter() { if (kind) { const zu = new Promise((ok) => kind.on('close', ok)); kind.kill('SIGTERM'); await zu; kind = null; } },
     async befehl(b, zustand) { fs.writeFileSync(path.join(home, 'steuerung', 'befehl.txt'), b); for (let i = 0; i < 100; i++) { await new Promise((ok) => setTimeout(ok, 100)); if (!fs.existsSync(path.join(home, 'steuerung', 'befehl.txt')) && d.status().zustand === zustand) return; } assert.fail(d.text); },
-    status: () => ((d) => { for (let n = 0; ; n++) try { return JSON.parse(d()); } catch (fehler) { if (n > 100) throw fehler; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } })(() => fs.readFileSync(path.join(home, 'steuerung', 'status.json'), 'utf8')) /* wird vielleicht gerade geschrieben */,
+    status: () => liesStatus(path.join(home, 'steuerung', 'status.json')),
   };
   t.after(() => d.runter());
   return d;
