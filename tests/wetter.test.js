@@ -124,9 +124,9 @@ test('Wetter an Terminen: Zeitraum, Sichtbarkeit, Abrufe', async (t) => {
   s.a.neu(MAMA, { place: '12345 Nirgendwo' });
   s.a.neu(MAMA, { place: ort, start: '2027-01-07', startTime: '20:00', end: '2027-01-08', endTime: '01:00' });
   const e = await ruf(MAMA);
-  assert.deepEqual(e.find((x) => x.id === id), { id, start: '2027-01-05', for: ort, place: 'Flensburg', days: [{ date: '2027-01-05', min: 11, max: 12, code: 61, rain: 22, day: true }] });
+  assert.deepEqual(e.find((x) => x.id === id), { id, start: '2027-01-05', for: ort, place: 'Flensburg', days: [{ date: '2027-01-05', min: 11, max: 12, code: 61, rain: 24, day: true }] });
   assert.deepEqual(e.map((x) => [x.start, x.days.map((d) => `${d.date.slice(8)} ${d.min}-${d.max} ${d.rain}`)]), [
-    ['2027-01-05', ['05 11-12 22']], ['2027-01-06', ['06 2-25 46', '07 3-26 46', '08 4-27 46']], ['2027-01-07', ['07 23-26 46', '08 4-4 0']], ['2027-01-11', ['11 16-30 46']]]);
+    ['2027-01-05', ['05 11-12 24']], ['2027-01-06', ['06 2-25 46', '07 3-26 46', '08 4-27 46']], ['2027-01-07', ['07 23-26 46', '08 4-4 2']], ['2027-01-11', ['11 16-30 46']]]);
   assert.equal(gefragt.length, 3); // zwei Orte gesucht, eine Vorhersage
   assert.ok(gefragt.every((u) => !/Geheimweg|Friseur|24937|103/.test(u)));
   // Andere sehen nur, was sie sehen duerfen
@@ -144,7 +144,7 @@ test('Wetter an Terminen: Zeitraum, Sichtbarkeit, Abrufe', async (t) => {
 const AUSSICHT = () => {
   const v = VORSCHAU();
   const h = v.hourly.time;
-  return { hourly: { ...v.hourly, apparent_temperature: h.map((_, i) => i % 24 - 3), wind_speed_10m: h.map(() => 12.4) },
+  return { hourly: { ...v.hourly, apparent_temperature: h.map((_, i) => i % 24 - 3), precipitation: h.map((_, i) => (i % 24) / 10), wind_speed_10m: h.map(() => 12.4) },
     daily: { ...v.daily, precipitation_sum: TAGE.map(() => 1.2), wind_speed_10m_max: TAGE.map(() => 30), sunrise: TAGE.map((t) => `${t}T08:21`), sunset: TAGE.map((t, i) => (i === 7 ? null : `${t}T16:40`)) } };
 };
 test('Ausfuehrliche Vorhersage: Stunden, Tage, Zwischenspeicher, Stoerung', async (t) => {
@@ -154,7 +154,7 @@ test('Ausfuehrliche Vorhersage: Stunden, Tage, Zwischenspeicher, Stoerung', asyn
   assert.equal(s.urls.length, 1);
   assert.equal(a.place, 'Lindau');
   assert.deepEqual([a.forecast.hours.length, a.forecast.days.length, a.forecast.at], [192, 8, s.jetzt]);
-  assert.deepEqual(a.forecast.hours[11], { time: '2027-01-04T11:00', temp: 11, feels: 8, code: 61, rain: 22, wind: 12.4, day: true });
+  assert.deepEqual(a.forecast.hours[11], { time: '2027-01-04T11:00', temp: 11, feels: 8, code: 61, rain: 24, mm: 1.2, wind: 12.4, day: true });
   assert.deepEqual(a.forecast.days[0], { date: '2027-01-04', min: 0, max: 23, code: 61, rain: 46, sum: 1.2, wind: 30, sunrise: '08:21', sunset: '16:40' });
   assert.deepEqual([a.forecast.days[7].rain, a.forecast.days[7].sunset], [null, null]);
   s.jetzt += 31 * 60000;

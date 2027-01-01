@@ -9,6 +9,8 @@ function svg(tag, attribute, ...kinder) {
   return el;
 }
 const kommazahl = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+// Ab 10 mm ohne Nachkommastelle, damit es in die Spalte passt. Weniger als 0,1 mm zeigt 0,1.
+const menge = (mm) => `${mm >= 10 ? Math.round(mm) : kommazahl(mm > 0 ? Math.max(mm, .1) : 0)} mm`;
 const SPALTE = 56; // Breite einer Stunde in der Zeichnung, in der Seite 3.5rem
 const KURVE_HOCH = 68;
 
@@ -58,10 +60,14 @@ function wetterStunden(stunden, abJetzt) {
     ...werte.flatMap((t, i) => [svg('circle', { cx: x(i), cy: y(t), r: 3.5 }), svg('text', { x: x(i), y: y(t) - 10 }, grad(t))]));
   kurve.style.width = `${stunden.length * 3.5}rem`;
   const nass = stunden.some((s) => s.rain !== null);
+  // Saeulen gibt es nur, wenn etwas faellt. Die Skala reicht mindestens bis 2 mm, damit Niesel klein bleibt.
+  const viel = Math.max(0, ...stunden.map((s) => s.mm ?? 0));
+  const saeule = (mm) => { const el = h('span', { class: 'wf-saeule', 'aria-hidden': 'true' }, mm > 0 && h('i', {})); if (mm > 0) el.firstChild.style.height = `${Math.max(mm / Math.max(viel, 2), .08) * 100}%`; return el; };
   const el = h('div', { class: 'wf-stunden', tabindex: 0, role: 'group', 'aria-label': 'Stunde für Stunde, seitlich verschieben' }, h('div', {}, kurve, h('ul', {}, stunden.map((s, i) => h('li', {},
     h('span', { class: abJetzt && !i ? 'wf-jetzt' : 'wf-zeit' }, abJetzt && !i ? 'Jetzt' : `${Number(s.time.slice(11, 13))} Uhr`), symbol(wetterlage(s.code, s.day)[1]),
     h('span', { class: 'wf-platz' }, h('span', { class: 'verdeckt-text' }, `${wetterlage(s.code, s.day)[0]}, ${grad(s.temp)}`)),
-    nass && h('span', { class: `wf-regen${s.rain >= 50 ? ' nass' : ''}` }, s.rain === null ? '–' : `${Math.round(s.rain)} %`))))));
+    nass && h('span', { class: `wf-regen${s.rain >= 50 ? ' nass' : ''}` }, s.rain === null ? '–' : `${Math.round(s.rain)} %`),
+    viel > 0 && [saeule(s.mm ?? 0), h('span', { class: s.mm > 0 ? 'wf-menge' : 'wf-regen' }, s.mm === null ? '–' : menge(s.mm))])))));
   // An anderen Tagen beginnt die Anzeige am Morgen, die Nacht liegt links davon.
   if (!abJetzt) requestAnimationFrame(() => { el.scrollLeft = el.firstChild.offsetWidth / stunden.length * 6; });
   return el;
@@ -73,8 +79,8 @@ function wetterTage(tage, gewaehlt, waehle) {
   const heute = alsTag(new Date());
   const kurz = (tag) => (tag === heute ? 'Heute' : new Intl.DateTimeFormat('de-DE', { weekday: 'short' }).format(alsDatum(tag)).replace('.', ''));
   return h('section', {}, h('h3', {}, 'Die nächsten Tage'), h('ul', { class: 'wf-tage' }, tage.map((t) => h('li', {}, h('button', { type: 'button', id: `wf-${t.date}`, 'aria-pressed': String(t === gewaehlt),
-    'aria-label': `${t.date === heute ? 'Heute' : langerTag(t.date)}: ${wetterlage(t.code, true)[0]}, ${grad(t.min)} bis ${grad(t.max)}${t.rain === null ? '' : `, Niederschlag ${Math.round(t.rain)} %`}`, onclick: () => waehle(t) },
-  h('b', {}, kurz(t.date)), symbol(wetterlage(t.code, true)[1]), h('small', {}, t.rain === null ? '' : `${Math.round(t.rain)} %`), h('span', { class: 'min' }, grad(t.min)),
+    'aria-label': `${t.date === heute ? 'Heute' : langerTag(t.date)}: ${wetterlage(t.code, true)[0]}, ${grad(t.min)} bis ${grad(t.max)}${t.rain === null ? '' : `, Niederschlag ${Math.round(t.rain)} %`}${t.sum > 0 ? `, ${menge(t.sum)}` : ''}`, onclick: () => waehle(t) },
+  h('b', {}, kurz(t.date)), symbol(wetterlage(t.code, true)[1]), h('small', {}, t.rain === null ? '' : `${Math.round(t.rain)} %`, t.sum > 0 && h('span', {}, menge(t.sum))), h('span', { class: 'min' }, grad(t.min)),
   svg('svg', { class: 'spanne', viewBox: '0 0 100 6', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('rect', { class: 'bahn', width: 100, height: 6 }),
     svg('rect', { class: 'wert', x: ((t.min - tief) / spanne) * 100, width: Math.max(((t.max - t.min) / spanne) * 100, 3), height: 6 })),
   h('span', { class: 'max' }, grad(t.max)))))));

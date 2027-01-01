@@ -77,13 +77,14 @@ function pruefeAussicht(a) {
   const liste = (l, n, von, bis) => { if (!Array.isArray(l) || l.length < n) throw new Error('unerwartete Antwort'); return l.map((w) => (w === null ? null : zahl(w, von, bis))); };
   const stunden = zeiten(s?.time, /^\d{4}-\d\d-\d\dT\d\d:00$/);
   const tage = zeiten(d?.time, /^\d{4}-\d\d-\d\d$/);
-  const [temp, feels, code, rain, wind, hell] = [['temperature_2m', -90, 70], ['apparent_temperature', -120, 90], ['weather_code', 0, 99], ['precipitation_probability', 0, 100], ['wind_speed_10m', 0, 500], ['is_day', 0, 1]].map(([k, von, bis]) => liste(s[k], stunden.length, von, bis));
+  const [temp, feels, code, rain, mm, wind, hell] = [['temperature_2m', -90, 70], ['apparent_temperature', -120, 90], ['weather_code', 0, 99], ['precipitation_probability', 0, 100], ['precipitation', 0, 500], ['wind_speed_10m', 0, 500], ['is_day', 0, 1]].map(([k, von, bis]) => liste(s[k], stunden.length, von, bis));
   const [min, max, tcode, train, sum, twind] = [['temperature_2m_min', -90, 70], ['temperature_2m_max', -90, 70], ['weather_code', 0, 99], ['precipitation_probability_max', 0, 100], ['precipitation_sum', 0, 2000], ['wind_speed_10m_max', 0, 500]].map(([k, von, bis]) => liste(d[k], tage.length, von, bis));
   // Im hohen Norden geht die Sonne an manchen Tagen nicht auf, dann fehlt die Zeit.
   const uhrzeit = (l, i) => /T(\d\d:\d\d)$/.exec(typeof l?.[i] === 'string' ? l[i] : '')?.[1] ?? null;
   return {
+    // Niederschlag meldet Open-Meteo fuer die Stunde davor. Was ab 15 Uhr faellt, steht also bei 16 Uhr.
     // Am Ende der Vorhersage koennen Werte fehlen. Ohne Temperatur oder Wetterlage ist die Stunde oder der Tag nichts wert.
-    hours: stunden.map((time, i) => ({ time, temp: temp[i], feels: feels[i], code: code[i], rain: rain[i], wind: wind[i], day: hell[i] !== 0 })).filter((h) => h.temp !== null && h.code !== null),
+    hours: stunden.map((time, i) => ({ time, temp: temp[i], feels: feels[i], code: code[i], rain: rain[i + 1] ?? null, mm: mm[i + 1] ?? null, wind: wind[i], day: hell[i] !== 0 })).filter((h) => h.temp !== null && h.code !== null),
     days: tage.map((date, i) => ({ date, min: min[i], max: max[i], code: tcode[i], rain: train[i], sum: sum[i], wind: twind[i], sunrise: uhrzeit(d.sunrise, i), sunset: uhrzeit(d.sunset, i) })).filter((t) => t.min !== null && t.max !== null && t.code !== null),
   };
 }
@@ -100,9 +101,10 @@ function zusammen(v, tag, von, bis) {
     if (s === undefined || v.stunden[0][s] === null || v.stunden[1][s] === null) return null;
     i.push(s);
   }
-  const werte = (k) => i.map((s) => v.stunden[k][s]).filter((w) => w !== null);
+  const werte = (k, versatz = 0) => i.map((s) => v.stunden[k][s + versatz] ?? null).filter((w) => w !== null);
+  const regen = werte(2, 1); // gilt fuer die Stunde davor
   // Hoehere Codes stehen fuer das unangenehmere Wetter.
-  return { min: Math.min(...werte(0)), max: Math.max(...werte(0)), code: Math.max(...werte(1)), rain: werte(2).length ? Math.max(...werte(2)) : null, day: v.stunden[3][i[0]] !== 0 };
+  return { min: Math.min(...werte(0)), max: Math.max(...werte(0)), code: Math.max(...werte(1)), rain: regen.length ? Math.max(...regen) : null, day: v.stunden[3][i[0]] !== 0 };
 }
 
 const rundePunkt = (lat, lon) => ({ lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 });
@@ -201,7 +203,7 @@ function neuesWetter({ db, live, warnungen, hole = holeAusNetz, uhr = Date.now }
     if (process.env.WETTER_URL === '') return null;
     const e = await gehalten(aussichten, `${lat},${lon}`, AUSSICHT_FRISCH_MS, async () => {
       verbrauche();
-      return pruefeAussicht(await hole(`${process.env.WETTER_URL ?? VORHERSAGE}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,wind_speed_10m,is_day`
+      return pruefeAussicht(await hole(`${process.env.WETTER_URL ?? VORHERSAGE}?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,precipitation,wind_speed_10m,is_day`
         + `&daily=temperature_2m_min,temperature_2m_max,weather_code,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=${VORSCHAU_TAGE}`));
     });
     return e.wert && uhr() - e.geholt < VORSCHAU_NOTFALLS_MS ? { ...e.wert, at: e.geholt } : null;

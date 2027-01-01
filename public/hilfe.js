@@ -64,7 +64,7 @@ const HILFE = [
         ['Was fehlt', 'Der Text in PDF und Bildern, Stundenpläne, Feiertage und Aufgaben, die vor mehr als 14 Tagen erledigt wurden. Ohne Internet fehlen auch die Termine.']]],
     ['h-wetter', 'Wetter',
       'Auf „Heute“ steht das Wetter von jetzt, dazu Tiefst- und Höchstwert des Tages und wie wahrscheinlich Niederschlag ist.',
-      [['Vorhersage', 'Tippe auf die Karte. Du siehst Temperatur und Regenrisiko Stunde für Stunde, dazu gefühlte Temperatur, Wind, Niederschlag und die Zeiten der Sonne. Tippe auf einen der nächsten Tage, um dessen Stunden zu sehen.'],
+      [['Vorhersage', 'Tippe auf die Karte. Du siehst Temperatur, Regenrisiko und Regenmenge Stunde für Stunde, dazu gefühlte Temperatur, Wind, Niederschlag und die Zeiten der Sonne. Tippe auf einen der nächsten Tage, um dessen Stunden zu sehen.'],
         ['Ausrufezeichen', 'Für euren Heimatort gilt eine amtliche Warnung des Deutschen Wetterdienstes, auch wenn du das Wetter an deinem Standort siehst. Tippe auf das Wetter, dann steht sie oben. Gelb, Orange, Rot und Violett stehen für Stufe 1 bis 4. Eine Nachricht aufs Handy gibt es dafür nicht, nutze für den Ernstfall eine Warn-App.'],
         ['Ort', 'Normalerweise gilt der Heimatort eurer Familie. Den wählt, wer die Familie verwaltet, unter „Verwaltung“, „Wetter“. Unter „Ich“ kannst du auf deinen aktuellen Standort umschalten, das gilt nur für dieses Gerät.'],
         ['An Terminen', 'Steht am Termin ein Ort, erscheint ab sieben Tagen vorher eine Vorhersage für die Zeit des Termins. Am sichersten klappt eine Adresse mit Postleitzahl und Ort oder nur der Ortsname.'],

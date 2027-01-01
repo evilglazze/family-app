@@ -28,7 +28,7 @@ function warnZeit(w) {
 function warnBereich(a) {
   const liste = geltendeWarnungen(a);
   if (a && (a.failed || warnungVeraltet(a))) return h('p', { class: 'leise' }, 'Warnungen sind gerade nicht abrufbar.');
-  return liste.length > 0 && h('section', { class: 'warnungen', 'aria-label': `Wetterwarnungen für ${a.place}` }, liste.map((w, i) => h('details', { open: i === 0 },
+  return liste.length > 0 && h('section', { class: 'warnungen', 'aria-label': `Wetterwarnungen für ${a.place}` }, liste.map((w) => h('details', {},
     h('summary', {}, warnPunkt(w.level), h('span', { class: 'eintrag' }, h('b', {}, w.title), h('small', {}, warnZeit(w))), symbol('rechts')),
     h('div', { class: 'warntext' }, h('p', {}, h('b', {}, `${WARNSTUFEN[w.level]} für ${a.place}, Stufe ${w.level} von 4`)), w.text && h('p', {}, w.text), w.advice && h('p', {}, w.advice)))));
 }

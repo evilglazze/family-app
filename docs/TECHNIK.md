@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.69.0
+**Stand:** Version 0.70.0
 
 ## 1. Überblick
 
@@ -672,7 +672,7 @@ Bedingungen:
 
 ### Wetter
 
-- **Vorhersage im Fenster (seit 0.62.0):** Ein Tipp auf das Wetter öffnet `public/wetterfenster.js`, auf „Heute“ und auf der Tafel. `GET /api/weather/forecast` gilt für den Heimatort, `POST` für den gerundeten Standort, `GET /api/board/weather/forecast` für die Tafel. Geliefert werden acht Tage mit allen Stunden, erst auf Antippen geladen, je Ort 30 Minuten gemerkt und bei einer Störung bis zu 12 Stunden weiter gezeigt. `pruefeAussicht()` übernimmt nur Werte in erwarteter Form.
+- **Vorhersage im Fenster (seit 0.62.0):** Ein Tipp auf das Wetter öffnet `public/wetterfenster.js`, auf „Heute“ und auf der Tafel. `GET /api/weather/forecast` gilt für den Heimatort, `POST` für den gerundeten Standort, `GET /api/board/weather/forecast` für die Tafel. Geliefert werden acht Tage mit allen Stunden, erst auf Antippen geladen, je Ort 30 Minuten gemerkt und bei einer Störung bis zu 12 Stunden weiter gezeigt. `pruefeAussicht()` übernimmt nur Werte in erwarteter Form. `rain` (Prozent) und `mm` stehen bei der Stunde, in der es fällt: Open-Meteo meldet beides für die Stunde davor, der Server verschiebt es.
 
 - Quelle ist Open-Meteo (`api.open-meteo.com`, Ortssuche über `geocoding-api.open-meteo.com`), kostenlos für nicht kommerzielle Nutzung und ohne Schlüssel. Daten unter CC BY 4.0, die App nennt die Quelle an der Anzeige und in der Verwaltung.
 - Nur der Server fragt ab. Nach draußen gehen auf zwei Nachkommastellen (rund ein Kilometer) gerundete Koordinaten oder der gesuchte Ortsname. Ob Open-Meteo Koordinaten protokolliert, liegt dort, laut Bedingungen bis zu 90 Tage.
@@ -1120,6 +1120,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.70.0 | Vorhersage: Niederschlagsmenge je Stunde und Tag (`mm`, `sum`). Stündlicher Niederschlag gilt jetzt für die angezeigte Stunde, Open-Meteo meldet ihn für die Stunde davor, auch an Terminen. Warnungen im Fenster sind zugeklappt. Datenbank unverändert |
 | 0.69.0 | Amtliche Wetterwarnungen: Ausrufezeichen am Wetter auf „Heute“ und der Familientafel, Warntext im Fenster der Vorhersage. Datenbank unverändert |
 | 0.68.0 | Familientafel: Feuerwerk zum Jahreswechsel, 1. Januar 0:00 bis 1:00 Uhr nach der Uhr des Geräts, ohne Ton, antippen beendet es. Bei „Bewegung reduzieren“ nur der Text. Vorschau am 31. Dezember mit fünf Tipps auf die Uhr. Neue Datei `public/feuerwerk.js`. Datenbank unverändert |
 | 0.67.1 | Woche mit Uhrzeiten: Ist ein Wortteil breiter als die Spalte, wird die Schrift nur dieses Titels kleiner, statt ihn abzuschneiden (`passeTitelAn()` in `public/woche.js`). Datenbank unverändert |
