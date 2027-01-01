@@ -320,6 +320,24 @@ a.mehr { text-decoration: none; color: var(--primary); width: 3.25rem; }
 .wetter a { color: inherit; }
 .wetter.offen { cursor: pointer; }
 .wetter > .eintrag { flex: 1; min-width: 0; }
+.warnpunkt { display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; font-size: 1rem; line-height: 1; font-weight: 700; background: var(--zitrone); color: var(--zitrone-text); }
+.warnpunkt.stufe2 { background: var(--mandarine); color: var(--mandarine-text); }
+.warnpunkt.stufe3 { background: var(--kirsche); color: var(--kirsche-text); }
+.warnpunkt.stufe4 { background: var(--traube); color: var(--traube-text); }
+.warnzeichen { display: flex; flex: none; }
+.wetter > .warnzeichen { margin-right: -.625rem; }
+.t-wetter .warnpunkt { width: calc(var(--t) * 1.75); height: calc(var(--t) * 1.75); font-size: calc(var(--t) * 1.25); }
+.warnungen { overflow: hidden; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+.warnungen details + details { border-top: 1px solid var(--line); }
+.warnungen summary { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding: .5rem .875rem; list-style: none; cursor: pointer; }
+.warnungen summary::-webkit-details-marker { display: none; }
+.warnungen summary:focus-visible { outline-offset: -3px; }
+.warnungen summary .eintrag { flex: 1; min-width: 0; }
+.warnungen summary .eintrag b { display: block; }
+.warnungen summary .symbol { flex: none; width: 1.25rem; height: 1.25rem; color: var(--text-muted); transform: rotate(90deg); }
+.warnungen details[open] summary .symbol { transform: rotate(-90deg); }
+.warntext { display: grid; gap: .5rem; padding: 0 .875rem .875rem; }
+.warntext p { margin: 0; white-space: pre-line; overflow-wrap: break-word; }
 .wetter > .mehr { flex: none; margin: -.5rem -.5rem -.5rem 0; }
 .wetter > .mehr .symbol { width: 1.25rem; height: 1.25rem; color: var(--text-muted); }
 

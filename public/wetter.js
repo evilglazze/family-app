@@ -42,35 +42,38 @@ function oeffneWetter() {
   if (offline.an) return melde('Die Vorhersage lässt sich nur mit Verbindung öffnen.');
   const d = wetter.daten;
   const punkt = standortAn && !d.place ? wetter.punkt : null;
-  wetterFenster(d.place ? `Wetter in ${d.place}` : 'Wetter an deinem Standort', wetterHeute(), () => (punkt ? api('POST', 'weather/forecast', punkt) : api('GET', 'weather/forecast')));
+  wetterFenster(d.place ? `Wetter in ${d.place}` : 'Wetter an deinem Standort', wetterHeute(), () => (punkt ? api('POST', 'weather/forecast', punkt) : api('GET', 'weather/forecast')), d.alerts);
 }
 
 function wetterKarte() {
   const el = h('section', { class: 'wetter', 'aria-label': 'Wetter' });
   // Die ganze Karte oeffnet die Vorhersage, nur der Link zur Quelle nicht.
-  el.addEventListener('click', (e) => { if (wetterHeute() && !e.target.closest('a')) oeffneWetter(); });
+  el.addEventListener('click', (e) => { if ((wetterHeute() || geltendeWarnungen(wetter.daten?.alerts).length) && !e.target.closest('a')) oeffneWetter(); });
   let zuletzt;
   function zeichne() {
     const d = wetter.daten;
     const w = wetterHeute();
     // Nur bei Aenderung austauschen, sonst liest ein Vorleseprogramm es immer wieder vor.
     const fehlt = Boolean(d?.unset);
-    const stand = JSON.stringify([w, fehlt, d?.place, wetter.ohneStandort, wetter.laeuft && !w]);
+    const zeichen = warnZeichen(d?.alerts);
+    const stand = JSON.stringify([w, zeichen && zeichen.outerHTML, fehlt, d?.place, wetter.ohneStandort, wetter.laeuft && !w]);
     if (stand === zuletzt) return;
     zuletzt = stand;
-    el.classList.toggle('offen', Boolean(w));
+    el.classList.toggle('offen', Boolean(w || zeichen));
     // Noch kein Heimatort: Nur wer ihn waehlen darf, bekommt den Hinweis.
     const darf = fehlt && !w && zustand.me.role === 'admin' && !offline.an;
     el.hidden = fehlt && !w && !darf;
-    el.classList.toggle('ohne', !w && !wetter.laeuft && !darf);
+    el.classList.toggle('ohne', !w && !wetter.laeuft && !darf && !zeichen);
     if (darf) return ersetze(el, h('span', { class: 'eintrag' }, h('b', {}, 'Wetter für zu Hause'), h('small', {}, 'Dafür fehlt noch euer Heimatort.')),
       h('button', { class: 'knopf', type: 'button', id: 'heimatort', onclick: () => { zustand.bereich = 'wetter'; wechsleZu('verwaltung'); } }, 'Wählen'));
+    const mehr = () => h('button', { class: 'mehr', type: 'button', id: 'wetter-mehr', 'aria-label': 'Vorhersage ansehen' }, symbol('rechts'));
+    if (!w && zeichen) return ersetze(el, h('span', { class: 'eintrag' }, h('b', {}, `Wetterwarnung für ${d.alerts.place}`)), zeichen, mehr());
     if (!w) return ersetze(el, h('p', { class: 'leise' }, wetter.laeuft ? 'Wetter wird geladen …' : 'Das Wetter ist gerade nicht verfügbar.'));
     const [text, bild] = wetterlage(w.code, w.day);
     ersetze(el, symbol(bild), h('b', { class: 'grad' }, grad(w.temp)), h('span', { class: 'eintrag' },
       h('b', {}, d.place ? `${text} in ${d.place}` : `${text} an deinem Standort`),
       h('small', { class: 'werte' }, satz([`${grad(w.min)} bis ${grad(w.max)}`, w.rain !== null && `${desktop.matches ? 'Niederschlag' : bild === 'schnee' ? 'Schnee' : 'Regen'} ${Math.round(w.rain)} %`])),
-      h('small', { class: 'quelle' }, wetter.ohneStandort && 'Standort nicht verfügbar. ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo'))), h('button', { class: 'mehr', type: 'button', id: 'wetter-mehr', 'aria-label': 'Vorhersage ansehen' }, symbol('rechts')));
+      h('small', { class: 'quelle' }, wetter.ohneStandort && 'Standort nicht verfügbar. ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, h('span', { class: 'nurbreittext' }, 'Daten: '), 'Open-Meteo'))), zeichen, mehr());
   }
   // Die Antwort zeichnet die Karte, die dann gerade zu sehen ist.
   wetter.zeichne = zeichne;
@@ -91,7 +94,8 @@ function wetterKarte() {
       if (zustand.me?.id !== wer) return;
       if (mitStandort !== standortAn) return; // inzwischen umgeschaltet
       if (antwort.weather || antwort.unset) wetter.daten = antwort;
-      wetter.naechster = Date.now() + (antwort.weather ? WETTER_FRISCH_MS : NOCHMAL_MS);
+      else if (antwort.alerts) wetter.daten = { place: antwort.place, weather: null, ...wetter.daten, alerts: antwort.alerts };
+      wetter.naechster = Date.now() + (antwort.weather && !antwort.alerts?.failed ? WETTER_FRISCH_MS : NOCHMAL_MS);
     } catch { wetter.naechster = Date.now() + NOCHMAL_MS; } finally { wetter.laeuft = false; }
     wetter.zeichne();
     // Der Begruessungsspruch kann vom Wetter abhaengen.
@@ -168,7 +172,10 @@ function ansichtWetter() {
   const stand = h('p', {});
   const treffer = h('div', { class: 'stapel' });
   const name = h('input', { name: 'ort', required: true, minlength: 2, maxlength: 80, autocomplete: 'off', placeholder: 'z. B. Köln' });
-  zustand.neuZeichnen = () => { const o = zustand.settings?.weatherPlace; stand.textContent = o ? `Heimatort: ${o.name}` : zustand.settings ? 'Noch kein Heimatort gewählt. Suche ihn hier, dann erscheint das Wetter auf „Heute“.' : ''; };
+  const schalter = schalterzeile({ onchange: async (e) => {
+    try { await api('PUT', 'weather/alerts', { on: e.target.checked }); wetter.naechster = 0; await lade('settings'); } catch (err) { e.target.checked = !e.target.checked; melde(err.message); }
+  } }, 'Amtliche Warnungen zeigen', 'Ein Ausrufezeichen am Wetter auf „Heute“ und auf der Familientafel. Nur für Orte in Deutschland.');
+  zustand.neuZeichnen = () => { const o = zustand.settings?.weatherPlace; schalter.querySelector('input').checked = Boolean(zustand.settings?.weatherAlerts); stand.textContent = o ? `Heimatort: ${o.name}` : zustand.settings ? 'Noch kein Heimatort gewählt. Suche ihn hier, dann erscheint das Wetter auf „Heute“.' : ''; };
   zustand.neuZeichnen();
   lade('settings');
   return [zurVerwaltung(), kopf('Wetter', null, 'h-heimatort'), stand,
@@ -185,7 +192,7 @@ function ansichtWetter() {
           await lade('settings');
         } catch (err) { melde(err.message); }
       } }, h('span', { class: 'eintrag' }, h('b', {}, o.name), h('small', {}, o.region)))))) : h('p', { class: 'leise' }, 'Keinen passenden Ort gefunden.'));
-    }), treffer,
+    }), treffer, h('div', { class: 'karte zugang' }, schalter),
     h('p', { class: 'leise' }, 'Daten: ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Open-Meteo'), ', Lizenz ',
-      h('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), '. Ortsnamen: GeoNames.')];
+      h('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), '. Ortsnamen: GeoNames. Warnungen: ', DWD(), ' über Bright Sky.')];
 }

@@ -20,7 +20,7 @@ Alle Bilder zeigen die erfundene Familie Sommer aus der Demo.
 - **Listen:** Einkauf (abhaken geht auch ohne Empfang) und Packlisten mit Vorlagen, auch direkt am Termin, Einkaufslisten auch an Aufgaben
 - **Aufgaben**, die sich wiederholen und reihum wechseln
 - **Stundenpläne** mit Vertretung, Ausfall und „Mitbringen“
-- **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter mit Vorhersage, Suche
+- **Pinnwand**, Kontakte mit Website und Dokumenten, Kleidergrößen, Wartung, Wetter mit Vorhersage und amtlichen Warnungen, Suche
 - **Familientafel:** Tagesübersicht für ein Tablet an der Wand, ohne Anmeldung, mit Monat, Woche, Aufgaben nach Personen und auf Wunsch Kontakten
 - **Safe** für Ausweise und Verträge, auf dem Gerät verschlüsselt
 - **Anmelden mit Passkey**, eigene Daten herunterladen, nächtliche Backups, auf Wunsch auch auf ein NAS
@@ -41,7 +41,7 @@ Aus dem Quelltext: Repository klonen, `npm ci --omit=dev`, dann `node server/sta
 
 ## Sicherheit und Daten
 
-- Alles liegt auf deinem Server. Von sich aus ruft die App nur Schulferien (OpenHolidays API) und Wetter (Open-Meteo) ab und schickt Benachrichtigungen über die Push-Dienste der Browser. Die Verwaltung fragt einmal am Tag bei GitHub nach Updates, das lässt sich abschalten. Dorthin gehen keine Namen und keine Inhalte im Klartext, für das Wetter an Terminen nur der Ortsname.
+- Alles liegt auf deinem Server. Von sich aus ruft die App nur Schulferien (OpenHolidays API) Wetter (Open-Meteo) und Wetterwarnungen (Bright Sky) ab und schickt Benachrichtigungen über die Push-Dienste der Browser. Die Verwaltung fragt einmal am Tag bei GitHub nach Updates, das lässt sich abschalten. Dorthin gehen keine Namen und keine Inhalte im Klartext, für das Wetter an Terminen nur der Ortsname.
 - Die Verwaltung mehrerer Instanzen darf nie aus dem Internet erreichbar sein.
 - Dies ist ein privates Hobbyprojekt ohne Gewähr. Betreibe es nur, wenn du Backups machst und Updates einspielst.
 - Update-Pakete sind nicht signiert. Die Verwaltung lädt sie ab 0.58.0 nur aus diesem Repository und vergleicht die Prüfsumme. Lade Pakete auch von Hand nur aus den Releases dieses Repositorys.

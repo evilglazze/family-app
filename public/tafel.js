@@ -42,7 +42,7 @@ function zeigeTafel(gemerkt) {
   document.documentElement.classList.add('tafelmodus');
   const uhr = h('p', { class: 't-uhr', onclick: () => feuerwerkVorschau(familienName(tafel.daten?.familyName)) });
   const datum = h('p', { class: 't-datum' });
-  const wetterEl = h('button', { class: 't-wetter', type: 'button', id: 't-wetter', onclick: () => { const w = tafel.wetter; if (w?.weather) wetterFenster(`Wetter in ${w.place}`, w.weather, () => api('GET', 'board/weather/forecast')); } });
+  const wetterEl = h('button', { class: 't-wetter', type: 'button', id: 't-wetter', onclick: () => { const w = tafel.wetter; if (w?.weather || geltendeWarnungen(w?.alerts).length) wetterFenster(`Wetter in ${w.place}`, w.weather, () => api('GET', 'board/weather/forecast'), w.alerts); } });
   const gruss = h('div', { class: 't-gruss' });
   const hinweis = h('p', { class: 'meldung warnung t-hinweis', role: 'status' });
   const inhalt = h('div', { class: 't-inhalt' });
@@ -66,7 +66,7 @@ function zeigeTafel(gemerkt) {
     Object.assign(zustand, { members: d.members, holidays: d.holidays, vacations: d.vacations, school: d.school, sharedColor: d.sharedColor });
     const w = tafel.wetter;
     terminWetter.daten = new Map((w?.events || []).map((x) => [`${x.id} ${x.start}`, x]));
-    ersetze(wetterEl, w?.weather && Date.now() - w.weather.at < 3 * 3600 * 1000 && tafelWetter(w));
+    ersetze(wetterEl, w?.weather && Date.now() - w.weather.at < 3 * 3600 * 1000 && tafelWetter(w), warnZeichen(w?.alerts));
     if (!d.contacts) tafel.kontakte = false; // in der Verwaltung ausgeschaltet
     const ansichten = [['Übersicht', 'heute', !tafel.monat && !tafel.kontakte && !tafel.aufgaben, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat), () => { if (!tafel.monat) zeigeTafelKalender(heute); }],
       ['Aufgaben', 'aufgaben', tafel.aufgaben, zeigeTafelAufgaben],

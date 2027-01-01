@@ -14,4 +14,10 @@ async function hole(url) {
     daily: { time: TAGE.map((_, i) => plusTage(tag, i)), temperature_2m_min: TAGE.map((t) => t[0]), temperature_2m_max: TAGE.map((t) => t[1]), weather_code: TAGE.map((t) => t[2]), precipitation_probability_max: TAGE.map((t) => t[3]), precipitation_sum: TAGE.map((t) => t[3] / 20), wind_speed_10m_max: TAGE.map((_, i) => 18 + i), sunrise: TAGE.map((_, i) => `${plusTage(tag, i)}T08:2${i}`), sunset: TAGE.map((_, i) => `${plusTage(tag, i)}T16:3${i}`) } };
   return { hourly: { time: sp(0), temperature_2m: sp(1), weather_code: sp(2), precipitation_probability: sp(3), is_day: sp(4) }, daily: { time: TAGE.map((_, i) => plusTage(tag, i)), temperature_2m_min: TAGE.map((t) => t[0]), temperature_2m_max: TAGE.map((t) => t[1]), weather_code: TAGE.map((t) => t[2]), precipitation_probability_max: TAGE.map((t) => t[3]) } };
 }
-module.exports = { hole };
+// Eine erfundene Warnung, damit man das Ausrufezeichen sieht. Sie gilt immer ab jetzt fuer ein paar Stunden.
+async function holeWarnungen() {
+  const stunde = Math.floor(Date.now() / 3600000) * 3600000;
+  return { alerts: [{ status: 'actual', severity: 'minor', event_de: 'WINDBÖEN', onset: new Date(stunde).toISOString(), expires: new Date(stunde + 5 * 3600000).toISOString(),
+    description_de: 'Es treten Windböen mit Geschwindigkeiten um 55 km/h aus westlicher Richtung auf.', instruction_de: 'Sichert lose Gegenstände auf Balkon und Terrasse.' }] };
+}
+module.exports = { hole, holeWarnungen };

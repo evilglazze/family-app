@@ -13,9 +13,9 @@ const SPALTE = 56; // Breite einer Stunde in der Zeichnung, in der Seite 3.5rem
 const KURVE_HOCH = 68;
 
 // "hole" laedt die Vorhersage, "jetzt" ist das Wetter der Karte, von der man kommt.
-function wetterFenster(titel, jetzt, hole) {
+function wetterFenster(titel, jetzt, hole, warnungen) {
   const el = h('div', { class: 'wf' }, h('p', { class: 'leise', role: 'status' }, 'Wird geladen …'));
-  const d = dialog(titel, [el, h('small', { class: 'leise' }, h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Daten: Open-Meteo'))], 'Schließen');
+  const d = dialog(titel, [warnBereich(warnungen), el, warnStand(warnungen), h('small', { class: 'leise' }, h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Daten: Open-Meteo'))].filter(Boolean), 'Schließen');
   d.classList.add('wetterfenster');
   hole().then(({ forecast }) => {
     if (!forecast?.days.length) throw new Error();

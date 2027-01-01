@@ -11,9 +11,10 @@ const { neueAnhaenge } = require('FAMILIE/anhaenge.js');
 const { neuePinnwand } = require('FAMILIE/pinnwand.js');
 const { neueFerien } = require('FAMILIE/ferien.js');
 const { neuesWetter } = require('FAMILIE/wetter.js');
+const { neueWarnungen } = require('FAMILIE/warnungen.js');
 const { neueApp } = require('FAMILIE/app.js');
 const { ferienListe, legeAn } = require('./daten.js');
-const { hole: holeWetter } = require('./wetter.js');
+const { hole: holeWetter, holeWarnungen } = require('./wetter.js');
 
 const TAFEL_BEREICHE = new Set(['events', 'todos', 'notes', 'timetable', 'members', 'settings', 'shopping']);
 const NICHT_IN_DER_DEMO = /^\/api\/(backup\/|import\/preview)/;
@@ -66,7 +67,7 @@ async function starte(sqlBereit) {
   migriere(db);
   const config = { home: '/demo', publicUrl: '' };
   const ferien = neueFerien({ db, live, hole: async () => ferienListe() });
-  const wetter = neuesWetter({ db, live, hole: holeWetter });
+  const wetter = neuesWetter({ db, live, warnungen: neueWarnungen({ db, hole: holeWarnungen }), hole: holeWetter });
   anhaenge = neueAnhaenge({ db, home: config.home });
   const pinnwand = neuePinnwand({ db, live, push, anhaenge });
   behandle = neueApp({ db, push, live, config, setupCode: '', ferien, wetter, anhaenge, pinnwand, backup: demoBackup() });

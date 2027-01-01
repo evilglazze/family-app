@@ -20,7 +20,7 @@ test('Wetter: ohne Heimatort kein Abruf, sondern ein Vermerk', async (t) => {
   const s = bau(t, true);
   assert.equal(s.w.ort(), null);
   await s.w.starten();
-  assert.deepEqual(await s.ruf('GET /api/weather'), { place: null, weather: null, unset: true });
+  assert.deepEqual(await s.ruf('GET /api/weather'), { place: null, weather: null, unset: true, alerts: null });
   assert.deepEqual(await s.ruf('GET /api/weather/forecast'), { place: null, forecast: null });
   assert.equal(s.urls.length, 0);
 });
@@ -28,7 +28,7 @@ test('Wetter: ohne Heimatort kein Abruf, sondern ein Vermerk', async (t) => {
 test('Wetter: Heimatort, Zwischenspeicher, gemeinsame Abfrage', async (t) => {
   const s = bau(t);
   const [a, b] = await Promise.all([s.ruf('GET /api/weather'), s.ruf('GET /api/weather')]);
-  assert.deepEqual(a, { place: 'Lindau', weather: { temp: 3.4, code: 61, day: true, max: 6.2, min: -0.8, rain: 40, at: s.jetzt } });
+  assert.deepEqual(a, { place: 'Lindau', weather: { temp: 3.4, code: 61, day: true, max: 6.2, min: -0.8, rain: 40, at: s.jetzt }, alerts: null });
   assert.deepEqual(a, b);
   s.jetzt += 14 * 60000;
   await s.ruf('GET /api/weather');
@@ -182,4 +182,71 @@ test('Ausfuehrliche Vorhersage: Stunden, Tage, Zwischenspeicher, Stoerung', asyn
   s.jetzt += 5 * 60000;
   const { forecast } = await s.ruf('GET /api/weather/forecast');
   assert.deepEqual([forecast.hours.length, forecast.days[0].sunrise], [191, null]);
+});
+
+// ---------- Amtliche Warnungen ----------
+const { neueWarnungen, pruefeWarnungen } = require('../server/warnungen.js');
+const W = (mehr = {}) => ({ id: 1, status: 'actual', effective: '2027-01-04T08:00:00+00:00', onset: '2027-01-04T13:00:00+00:00', expires: '2027-01-04T19:00:00+00:00', severity: 'moderate', event_de: 'SCHWERE STURMBÖEN', description_de: 'Es treten Böen auf.', instruction_de: 'Gegenstände sichern.', ...mehr });
+function bauMitWarnungen(t) {
+  const a = aufbau(t);
+  const s = { jetzt: Date.parse('2027-01-04T10:00:00Z'), urls: [], alerts: () => ({ alerts: [W()] }), wetterUrls: [] };
+  const warnungen = neueWarnungen({ db: a.db, uhr: () => s.jetzt, warte: 50, hole: async (url) => { s.urls.push(url); return s.alerts(); } });
+  s.w = neuesWetter({ db: a.db, live: { melde() {} }, warnungen, uhr: () => s.jetzt, hole: async (url) => { s.wetterUrls.push(url); return ANTWORT(); } });
+  s.ruf = (name, daten = {}) => s.w.routen[name].lauf({ daten });
+  return s;
+}
+
+test('Warnungen: lesbarer Titel, hoechste Stufe zuerst, doppelte einmal', () => {
+  const l = pruefeWarnungen({ alerts: [W({ severity: 'minor', event_de: 'GLÄTTE' }), W(), W({ id: 2 }), W({ severity: 'extreme', event_de: 'SCHWERES GEWITTER mit ORKANBÖEN und HAGEL', expires: null }), W({ severity: 'neu', event_de: 'ERHÖHTE UV-INTENSITÄT' }), W({ status: 'test' })] });
+  assert.deepEqual(l.map((w) => [w.level, w.title]), [[4, 'Schweres Gewitter mit Orkanböen und Hagel'], [2, 'Schwere Sturmböen'], [1, 'Glätte'], [1, 'Erhöhte UV-Intensität']]);
+  assert.equal(l[0].until, null);
+  for (const falsch of [null, {}, { alerts: 'x' }, { alerts: [W({ onset: 'bald' })] }, { alerts: [W({ expires: 5 })] }]) assert.throws(() => pruefeWarnungen(falsch));
+});
+
+test('Warnungen: nur fuer den Heimatort, nie mit dem Standort, zwischengespeichert', async (t) => {
+  const s = bauMitWarnungen(t);
+  assert.equal((await s.ruf('GET /api/weather')).alerts, null);
+  assert.equal(s.urls.length, 0);
+  s.ruf('PUT /api/weather/place', { name: 'Lindau', lat: 47.5512, lon: 9.6834 });
+  const { alerts } = await s.ruf('GET /api/weather');
+  assert.deepEqual(alerts, { place: 'Lindau', failed: false, outside: false, at: s.jetzt, list: [{ level: 2, title: 'Schwere Sturmböen', from: Date.parse('2027-01-04T13:00:00Z'), until: Date.parse('2027-01-04T19:00:00Z'), text: 'Es treten Böen auf.', advice: 'Gegenstände sichern.' }] });
+  const mobil = await s.ruf('POST /api/weather', { lat: 50.12, lon: 7.99 });
+  assert.equal(mobil.place, null);
+  assert.equal(mobil.alerts.place, 'Lindau');
+  assert.equal(s.urls.length, 1);
+  assert.match(s.urls[0], /\?lat=47\.55&lon=9\.68$/);
+  s.jetzt += 11 * 60000;
+  await s.ruf('GET /api/weather');
+  assert.equal(s.urls.length, 2);
+  s.jetzt = Date.parse('2027-01-04T19:00:01Z'); // abgelaufen
+  assert.deepEqual((await s.ruf('GET /api/weather')).alerts.list, []);
+});
+
+test('Warnungen: Stoerung ist keine Entwarnung und haelt das Wetter nicht auf', async (t) => {
+  const s = bauMitWarnungen(t);
+  s.ruf('PUT /api/weather/place', { name: 'Lindau', lat: 47.55, lon: 9.68 });
+  await s.ruf('GET /api/weather');
+  s.alerts = () => { throw new Error('weg'); };
+  s.jetzt += 30 * 60000;
+  assert.equal((await s.ruf('GET /api/weather')).alerts.list.length, 1);
+  s.jetzt += 31 * 60000;
+  const weg = await s.ruf('GET /api/weather');
+  assert.deepEqual([weg.alerts.failed, weg.alerts.list, weg.weather.temp], [true, [], 3.4]);
+  s.alerts = () => new Promise(() => {}); // antwortet nie
+  s.jetzt += 3 * 60000;
+  assert.equal((await s.ruf('GET /api/weather')).alerts.failed, true);
+});
+
+test('Warnungen: Orte im Ausland, Ausschalten', async (t) => {
+  const b = bauMitWarnungen(t);
+  b.ruf('PUT /api/weather/place', { name: 'Bregenz', lat: 47.5, lon: 9.75 });
+  b.alerts = () => { throw new Error('Status 404'); };
+  const aus = (await b.ruf('GET /api/weather')).alerts;
+  assert.deepEqual([aus.outside, aus.failed, aus.list], [true, false, []]);
+  assert.throws(() => b.ruf('PUT /api/weather/alerts', { on: 'ja' }), { status: 400 });
+  b.ruf('PUT /api/weather/alerts', { on: false });
+  assert.equal(b.w.warnungenAn(), false);
+  assert.equal((await b.ruf('GET /api/weather')).alerts, null);
+  b.ruf('PUT /api/weather/alerts', { on: true });
+  assert.equal(b.w.warnungenAn(), true);
 });

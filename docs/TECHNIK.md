@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.68.0
+**Stand:** Version 0.69.0
 
 ## 1. Überblick
 
@@ -10,7 +10,7 @@ Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortges
 iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (Port aus config.json)
                                                                         |-- data/family.db (SQLite), data/anhaenge
                                                                         |-- https --> Push-Dienst (Apple, Google, ...)
-                                                                        '-- https --> openholidaysapi.org (Schulferien), open-meteo.com (Wetter)
+                                                                        '-- https --> openholidaysapi.org (Schulferien), open-meteo.com (Wetter), brightsky.dev (Warnungen)
 ```
 
 - Ein Node.js-Prozess liefert Oberfläche und API aus. Ein zweiter, der Wächter, startet und überwacht ihn.
@@ -69,6 +69,7 @@ iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (
 | `server/feiertage.js` | Berechnet die Feiertage je Bundesland |
 | `server/ferien.js` | Lädt und speichert Schulferien, Einstellung des Bundeslands |
 | `server/tafel.js` | Familientafel: Verbinden per Code, Tagesübersicht ohne Benutzer |
+| `server/warnungen.js` | Amtliche Wetterwarnungen über Bright Sky, Prüfung, Zwischenspeicher |
 | `server/wetter.js` | Wetter von Open-Meteo, Zwischenspeicher, Heimatort, Vorhersage an Terminen |
 | `server/stundenplan.js` | API für Stundenpläne, berechnet, was an einem Tag gilt |
 | `server/backup.js` | Nächtliches Backup, Aufbewahrung, Warnung |
@@ -102,6 +103,7 @@ iPhone / Browser --https--> NGINX (Subdomain, Let's Encrypt) --http--> Node.js (
 | `public/suche.js` | Oberfläche: Suche |
 | `public/packen.js` | Oberfläche: Packlisten und Vorlagen |
 | `public/icons` | App-Symbol. Vorlage `symbol.svg`, `icon-maskable-512.png` mit mehr Rand für Android. Installierte iPhones übernehmen ein neues Symbol in der Regel erst, wenn die App vom Home-Bildschirm gelöscht und neu hinzugefügt wird |
+| `public/warnungen.js` | Oberfläche: Ausrufezeichen und Warntexte |
 | `public/wetter.js` | Oberfläche: Wetter auf „Heute“, Standortschalter, Heimatort |
 | `public/heute.js` | Oberfläche: Startseite „Heute“ |
 | `public/stundenplan.js` | Oberfläche: Stundenplan ansehen und bearbeiten |
@@ -683,6 +685,15 @@ Bedingungen:
 - Nach dem Start lädt der Server das Wetter einmal. Im Protokoll steht `[Wetter] Abruf klappt` und `[Wetter] Vorhersage klappt` oder der Fehler.
 - `WETTER_URL` und `WETTER_ORTE_URL` ersetzen die Quelle, ein leeres `WETTER_URL` schaltet den Abruf ab (für Tests).
 
+### Wetterwarnungen (seit 0.69.0)
+
+- Quelle sind die amtlichen Warnungen des Deutschen Wetterdienstes, abgerufen über `api.brightsky.dev/alerts`, ohne Schlüssel und nur für Deutschland. Nur der Server fragt, immer für den Heimatort mit gerundeten Koordinaten. Der Standort vom Handy geht nie dorthin.
+- `alerts` steht in `GET` und `POST /api/weather` und in `GET /api/board/weather`: `place`, `at`, `failed`, `outside`, `list` mit `level` 1 bis 4, `title`, `from`, `until`, `text`, `advice`. `null` heißt ausgeschaltet oder kein Heimatort.
+- Ein Ergebnis gilt 10 Minuten, neuer Versuch nach einem Fehler frühestens nach 2 Minuten. Bis zu einer Stunde gilt der letzte Stand, danach `failed`, und das Fenster sagt „Warnungen sind gerade nicht abrufbar“. Eine langsame Antwort hält das Wetter höchstens 4 Sekunden auf.
+- Passt ein Datensatz nicht, gilt der ganze Abruf als gescheitert, damit keine Warnung still fehlt. Status 404 heißt `outside`. Abgelaufene Warnungen filtern Server und Oberfläche.
+- Sichtbar ist nur ein Ausrufezeichen in der Farbe der höchsten Stufe, der Text steht im Fenster der Vorhersage. Keine Benachrichtigungen.
+- Ausschalten: „Verwaltung“, „Wetter“ (`PUT /api/weather/alerts`, `meta` `wetter_warnungen`). `WARNUNG_URL` ersetzt die Quelle, leer oder mit leerem `WETTER_URL` gibt es keinen Abruf.
+
 ### Wetter an Terminen
 
 - Für Termine mit Ort von heute bis in sieben Tagen. `GET /api/weather/events` nimmt die Termine aus derselben Abfrage wie der Kalender, es gilt also dieselbe Sichtbarkeit. Die App lädt es getrennt, der Kalender wartet nicht darauf.
@@ -1073,6 +1084,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `GET /api/weather`, `POST /api/weather` | angemeldet | Wetter am Heimatort, an `lat` und `lon`. Ohne Ergebnis `weather: null` |
 | `GET /api/weather/forecast`, `POST /api/weather/forecast` | angemeldet | Ausführliche Vorhersage für Heimatort oder Standort: `forecast` mit `days`, `hours`, `at`, sonst `null` |
 | `GET /api/board/weather/forecast` | nur Familientafel | dasselbe für den Heimatort |
+| `PUT /api/weather/alerts` | `admin` | Amtliche Warnungen mit `on` ein- oder ausschalten |
 | `GET /api/weather/events` | angemeldet | Vorhersage für sichtbare Termine mit Ort in den nächsten sieben Tagen, je Tag |
 | `POST /api/weather/search`, `PUT /api/weather/place` | `admin` | Ort suchen, Heimatort setzen |
 | `PUT /api/timetable/day` | `admin` oder die Person selbst | Ganzen Tag streichen oder zurücknehmen |
@@ -1108,6 +1120,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.69.0 | Amtliche Wetterwarnungen: Ausrufezeichen am Wetter auf „Heute“ und der Familientafel, Warntext im Fenster der Vorhersage. Datenbank unverändert |
 | 0.68.0 | Familientafel: Feuerwerk zum Jahreswechsel, 1. Januar 0:00 bis 1:00 Uhr nach der Uhr des Geräts, ohne Ton, antippen beendet es. Bei „Bewegung reduzieren“ nur der Text. Vorschau am 31. Dezember mit fünf Tipps auf die Uhr. Neue Datei `public/feuerwerk.js`. Datenbank unverändert |
 | 0.67.1 | Woche mit Uhrzeiten: Ist ein Wortteil breiter als die Spalte, wird die Schrift nur dieses Titels kleiner, statt ihn abzuschneiden (`passeTitelAn()` in `public/woche.js`). Datenbank unverändert |
 | 0.67.0 | Neue Passwörter werden überall zweimal eingegeben: Ersteinrichtung, „Passwort ändern“, Mitglieder, Notfallcode, Einrichten aus einem Backup. `neuesPasswort()` liefert beide Felder, `formular()` vergleicht sie vor dem Absenden und schickt die Wiederholung (`password2`) nie mit. Datenbank und API unverändert |

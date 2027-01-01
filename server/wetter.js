@@ -113,7 +113,7 @@ function lesePunkt(d) {
   return rundePunkt(lat, lon);
 }
 
-function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
+function neuesWetter({ db, live, warnungen, hole = holeAusNetz, uhr = Date.now }) {
   const vorrat = new Map(); // "lat,lon" -> { daten, geholt, versucht, laufend }
   let gestoert = null; // zuletzt gemeldeter Zustand, damit das Protokoll nur Wechsel zeigt
   let zaehler = { tag: '', n: 0 };
@@ -128,6 +128,9 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
     if (zaehler.n >= ABRUFE_JE_TAG) throw new Error('Tagesgrenze erreicht');
     zaehler.n += 1;
   }
+
+  // Warnungen gelten immer fuer den Heimatort, auch wenn das Wetter vom Standort kommt.
+  const mitWarnungen = async (arbeit) => { const [antwort, alerts] = await Promise.all([arbeit, warnungen?.fuer(ort()) ?? null]); return { ...antwort, alerts }; };
 
   async function lade(e, lat, lon) {
     e.versucht = uhr();
@@ -231,18 +234,18 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
   } });
 
   return {
-    ort, terminRoute,
+    ort, terminRoute, warnungenAn: () => Boolean(warnungen?.an()),
     // Gleich nach dem Start einmal laden. So steht im Protokoll, ob der Server die Quelle erreicht.
     async starten() {
       if (!ort()) return;
-      await wetterFuer(ort());
+      await Promise.all([wetterFuer(ort()), warnungen?.fuer(ort())]);
       if (process.env.WETTER_URL !== '' && await vorhersage(ort().name)) console.log('[Wetter] Vorhersage klappt');
     },
     // Ohne Ergebnis kommt weather: null statt eines Fehlers, das Wetter ist nur eine Zugabe.
     routen: {
-      'GET /api/weather': { async lauf() { const o = ort(); return o ? { place: o.name, weather: await wetterFuer(o) } : { place: null, weather: null, unset: true }; } },
+      'GET /api/weather': { async lauf() { const o = ort(); return o ? mitWarnungen((async () => ({ place: o.name, weather: await wetterFuer(o) }))()) : { place: null, weather: null, unset: true, alerts: null }; } },
       // POST, damit der Standort nicht in Adressen und damit in Protokollen landet. Gespeichert wird er nicht.
-      'POST /api/weather': { async lauf(ctx) { return { place: null, weather: await wetterFuer(lesePunkt(ctx.daten)) }; } },
+      'POST /api/weather': { async lauf(ctx) { const punkt = lesePunkt(ctx.daten); return mitWarnungen((async () => ({ place: null, weather: await wetterFuer(punkt) }))()); } },
       // Ausfuehrlich, wenn jemand das Wetter antippt: Stunden und die naechsten Tage.
       'GET /api/weather/forecast': { async lauf() { const o = ort(); return { place: o?.name ?? null, forecast: o && await aussicht(o) }; } },
       'POST /api/weather/forecast': { async lauf(ctx) { return { place: null, forecast: await aussicht(lesePunkt(ctx.daten)) }; } },
@@ -262,6 +265,12 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
         return { places: liste.filter((o) => text(o?.name) && Number.isFinite(o.latitude) && Number.isFinite(o.longitude))
           .map((o) => ({ name: text(o.name), region: [...new Set([text(o.admin3), text(o.admin1), text(o.country)])].filter((t) => t && t !== o.name).join(', '), lat: o.latitude, lon: o.longitude })) };
       } },
+      'PUT /api/weather/alerts': { admin: true, lauf(ctx) {
+        if (typeof ctx.daten.on !== 'boolean') throw new ApiFehler(400, 'Ungültige Daten.');
+        warnungen?.setze(ctx.daten.on);
+        live.melde('settings');
+        return {};
+      } },
       'PUT /api/weather/place': { admin: true, lauf(ctx) {
         const name = typeof ctx.daten.name === 'string' ? ctx.daten.name.trim() : '';
         if (!name || name.length > 80) throw new ApiFehler(400, 'Ungültige Daten.');
@@ -273,4 +282,4 @@ function neuesWetter({ db, live, hole = holeAusNetz, uhr = Date.now }) {
   };
 }
 
-module.exports = { neuesWetter, ortsname, waehleOrt, pruefeAussicht };
+module.exports = { neuesWetter, holeAusNetz, ortsname, waehleOrt, pruefeAussicht };

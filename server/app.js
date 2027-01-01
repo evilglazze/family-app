@@ -259,7 +259,7 @@ function neueApp({ db, push, live, config, setupCode, ferien, wetter, anhaenge, 
     ...safeRouten({ db, live, anhaenge, bestaetige }),
     ...aufraeumRouten({ db, live, anhaenge, backup }),
     ...ferien.routen,
-    'GET /api/settings': { admin: true, lauf(ctx) { const { settings } = ferien.routen['GET /api/settings'].lauf(ctx); return { settings: { ...settings, weatherPlace: wetter.ort() } }; } },
+    'GET /api/settings': { admin: true, lauf(ctx) { const { settings } = ferien.routen['GET /api/settings'].lauf(ctx); return { settings: { ...settings, weatherPlace: wetter.ort(), weatherAlerts: wetter.warnungenAn() } }; } },
     ...wetter.routen,
     ...stundenplanRouten({ db, live, ferien }),
     ...passkeys.routen({ gebremst, bestaetige, melde: (id) => live.melde('members', [id]), anmelden(ctx, id) {
