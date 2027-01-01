@@ -438,7 +438,7 @@ function tafelPlan(inhalt, heute) {
   if (!mitPlan.some((m) => m.id === tafel.planPerson)) tafel.planPerson = mitPlan[0]?.id;
   const wer = tafel.planPerson;
   const gewaehlt = mitPlan.find((m) => m.id === wer);
-  const wahl = mitPlan.length > 1 && h('button', { class: 'chip t-planwahl', type: 'button', id: 't-planwahl', 'aria-haspopup': 'dialog', 'aria-label': `Stundenplan von ${gewaehlt.name}, anderes Kind wählen`, onclick: (e) => tafelPlanMenue(e.currentTarget, mitPlan) },
+  const wahl = gewaehlt && h('button', { class: 'chip t-planwahl', type: 'button', id: 't-planwahl', 'aria-haspopup': 'dialog', 'aria-label': `Stundenplan von ${gewaehlt.name}, Kind wählen`, onclick: (e) => tafelPlanMenue(e.currentTarget, mitPlan) },
     kreis(gewaehlt), h('span', {}, gewaehlt.name), symbol('runter'));
   const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(montag, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
     tafelHeute(montag !== diese, () => zeigeTafelPlan(heute)), wahl, tafelArt(heute));
