@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.72.0
+**Stand:** Version 0.72.1
 
 ## 1. Überblick
 
@@ -1123,6 +1123,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.72.1 | Familientafel: Im Stundenplan wechselt Wischen die Woche auch dann, wenn kein Unterricht ist, und Chrome geht dabei nicht mehr zur vorigen Seite zurück. Datenbank unverändert |
 | 0.72.0 | Familientafel: Stundenplan im Kalender neben „Monat“ und „Woche“, auch über „Schule“ in der Übersicht. Neue Route `GET /api/board/timetable`. Wochenansicht der Tafel: kurze Termine zählen mindestens 40 Minuten und sind nicht mehr abgeschnitten, Personen verdecken keine Uhrzeit. Datenbank unverändert |
 | 0.71.0 | Fächer im Stundenplan in der Verwaltung pflegen („Stundenpläne“, „Fächer“), neu dabei „GU (Gesamtunterricht)“. Datenbank unverändert |
 | 0.70.0 | Vorhersage: Niederschlagsmenge je Stunde und Tag (`mm`, `sum`). Stündlicher Niederschlag gilt jetzt für die angezeigte Stunde, Open-Meteo meldet ihn für die Stunde davor, auch an Terminen. Warnungen im Fenster sind zugeklappt. Datenbank unverändert |

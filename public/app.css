@@ -84,6 +84,8 @@
 [hidden] { display: none !important; }
 /* Nach unten ziehen laedt die App auf Android sonst neu, samt allem, was gerade eingegeben wird. */
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
+/* Auf der Tafel wechselt Wischen die Woche. Chrome soll dabei nicht zur vorigen Seite zurueckgehen. */
+html:has(.tafel) { overscroll-behavior-x: none; }
 /* Grosse Handyschrift gilt bis 150 %, darueber zerfiele die Ansicht. Kleiner als eingestellt wird hier nichts. */
 html { font-size: min(100%, 24px); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.375rem Inter, system-ui, -apple-system, "Segoe UI", sans-serif; hyphens: auto; overflow-wrap: break-word; }
@@ -510,7 +512,8 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 /* Stundenplan */
 .t-planwahl { display: flex; flex-wrap: wrap; gap: .5rem; }
 .t-planwahl .chip { flex: none; gap: .5rem; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
-.t-plan { font-size: var(--t); }
+/* Fuellt den Rest der Seite, damit Wischen auch in einer Woche ohne Unterricht geht. */
+.t-plan { flex: 1; font-size: var(--t); }
 .t-plan .woche { grid-template-columns: calc(var(--t) * 3.5) repeat(5, minmax(0, 1fr)); }
 .t-plan .stunde { min-height: calc(var(--t) * 3.25); font-size: var(--t); hyphens: auto; }
 .t-plan .wochenkopf small, .t-plan .stunde small, .t-plan .zeit, .t-plan .zeit small { font-size: calc(var(--t) * .875); }
