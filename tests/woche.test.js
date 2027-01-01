@@ -8,8 +8,8 @@ const vm = require('node:vm');
 
 const lies = (n) => fs.readFileSync(path.join(__dirname, '../public', n), 'utf8');
 const zeile = (n, anfang) => lies(n).split('\n').find((z) => z.startsWith(anfang));
-const W = vm.runInNewContext([zeile('regeln.js', 'const alsTag ='), zeile('regeln.js', 'const plusTage ='), zeile('kalender.js', 'const monatVon ='), zeile('kalender.js', 'const alsDatum ='), zeile('stundenplan.js', 'const montagVon ='), lies('woche.js'),
-  '({ wochenTage, wochenName, nebeneinander, kopfZeilen, stundenVon, imKopf, monatVon, plusTage })'].join('\n'), { Intl, Date });
+const W = vm.runInNewContext([zeile('regeln.js', 'const alsTag ='), zeile('regeln.js', 'const plusTage ='), zeile('kalender.js', 'const monatVon ='), zeile('kalender.js', 'const alsDatum ='), zeile('stundenplan.js', 'const montagVon ='), lies('stundenplan.js').match(/^function schultagDaneben[\s\S]*?^}/m)[0], lies('woche.js'),
+  '({ schultagDaneben, wochenTage, wochenName, nebeneinander, kopfZeilen, stundenVon, imKopf, monatVon, plusTage })'].join('\n'), { Intl, Date });
 const kopie = (x) => JSON.parse(JSON.stringify(x));
 const t = (id, startTime, endTime) => ({ id, start: '2026-12-31', end: '2026-12-31', startTime, endTime });
 
@@ -87,4 +87,12 @@ test('Woche auf der Tafel: kurze Termine zaehlen so lange, wie sie gezeichnet we
   const dicht = [t(1, '10:00', '10:30'), t(2, '10:30', '11:00')];
   assert.deepEqual(lage(dicht), [[1, 1, 30], [2, 1, 30]]);
   assert.deepEqual(lage(dicht, 40), [[1, 2, 40], [2, 2, 40]]);
+});
+
+test('Stundenplan: Wischen am Handy ueberspringt das Wochenende', () => {
+  assert.equal(W.schultagDaneben('2027-03-10', 1), '2027-03-11');
+  assert.equal(W.schultagDaneben('2027-03-12', 1), '2027-03-15', 'Freitag vor');
+  assert.equal(W.schultagDaneben('2027-03-15', -1), '2027-03-12', 'Montag zurueck');
+  assert.equal(W.schultagDaneben('2027-01-01', 1), '2027-01-04', 'Jahreswechsel');
+  assert.equal(W.schultagDaneben('2027-03-29', -1), '2027-03-26', 'Zeitumstellung');
 });

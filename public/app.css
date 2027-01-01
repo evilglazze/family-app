@@ -84,8 +84,9 @@
 [hidden] { display: none !important; }
 /* Nach unten ziehen laedt die App auf Android sonst neu, samt allem, was gerade eingegeben wird. */
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
-/* Auf der Tafel wechselt Wischen die Woche. Chrome soll dabei nicht zur vorigen Seite zurueckgehen. */
+/* Auf der Tafel und im Kalender wechselt Wischen Tag, Woche oder Monat. Chrome soll dabei nicht zur vorigen Seite zurueckgehen. */
 html:has(.tafel) { overscroll-behavior-x: none; }
+@media (pointer: coarse) { html:has(.karte.kalender, .wochenliste, .wraster, .planflaeche) { overscroll-behavior-x: none; } }
 /* Grosse Handyschrift gilt bis 150 %, darueber zerfiele die Ansicht. Kleiner als eingestellt wird hier nichts. */
 html { font-size: min(100%, 24px); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.375rem Inter, system-ui, -apple-system, "Segoe UI", sans-serif; hyphens: auto; overflow-wrap: break-word; }
@@ -202,6 +203,8 @@ input::-webkit-date-and-time-value { text-align: left; }
 }
 .chip[aria-pressed=true], .wahl input:checked + .chip { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-pressed); font-weight: 600; }
 .wahl input:focus-visible + .chip { outline: 3px solid var(--primary); outline-offset: 2px; }
+/* Auch ein kurzer oder freier Tag laesst sich ueberall wischen. */
+.planflaeche { min-height: calc(100dvh - 20rem); }
 .wochentage { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .375rem; }
 .wochentage .chip { padding: 0; }
 .wochentage.fuenf { grid-template-columns: repeat(5, minmax(0, 1fr)); }

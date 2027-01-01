@@ -29,6 +29,13 @@ function oeffnePlan(person, tag) {
   scrollTo(0, 0);
 }
 
+// Montag bis Freitag am Stueck: nach dem Freitag kommt der naechste Montag, vor dem Montag der vorige Freitag.
+function schultagDaneben(tag, n) {
+  const ziel = plusTage(tag, n);
+  const wochentag = alsDatum(ziel).getDay();
+  return plusTage(ziel, wochentag === 6 ? (n > 0 ? 2 : -1) : wochentag === 0 ? (n > 0 ? 1 : -2) : 0);
+}
+
 // ---------- Ansicht ----------
 function stundeZeile(s, mitglied, tag, mitZeit = true) {
   const art = s.change?.kind || '';
@@ -79,7 +86,8 @@ function stundenplanAnsicht() {
     h('button', { class: 'mehr', type: 'button', id: 'woche-nach', 'aria-label': 'Nächste Woche', onclick: () => gehe(plusTage(aktiv, 7)) }, symbol('rechts')));
   const wahl = mitPlan.length > 1 && h('div', { class: 'auswahl', role: 'group', 'aria-label': 'Stundenplan von' }, mitPlan.map((m) =>
     h('button', { class: 'chip', type: 'button', id: `plan-${m.id}`, 'aria-pressed': String(m.id === zustand.planPerson), onclick: () => { zustand.planPerson = m.id; zustand.neuZeichnen(); } }, m.name)));
-  if (!bereit) return [wahl, leiste, laedt('Stundenplan wird')];
+  const wischbar = (...teile) => mitWischen(h('div', { class: 'stapel planflaeche' }, teile), (n) => gehe(breiterSchirm.matches ? plusTage(aktiv, 7 * n) : schultagDaneben(aktiv, n)), () => app.querySelector('.planflaeche > :is(.gruppe, .woche)'));
+  if (!bereit) return [wahl, leiste, wischbar(laedt('Stundenplan wird'))];
   const hole = (t) => schultag(zustand.planPerson, t);
   const darf = darfAendern(zustand.planPerson);
   const hinweis = darf && tage.some((t) => hole(t).lessons.length) && h('p', { class: 'leise klein' }, `Tippe eine Stunde an, wenn sie an diesem Tag entfällt oder vertreten wird.${breiterSchirm.matches ? ' Für den ganzen Tag tippe auf den Wochentag.' : ''}`);
@@ -87,7 +95,7 @@ function stundenplanAnsicht() {
   if (breiterSchirm.matches) {
     const nummern = [...new Set(tage.flatMap((t) => hole(t).lessons.map((s) => s.period)))].sort((a, b) => a - b);
     const zeit = (n) => tage.flatMap((t) => hole(t).lessons).find((s) => s.period === n);
-    return [wahl, leiste, h('div', { class: 'woche' }, h('span', {}),
+    return [wahl, leiste, wischbar(h('div', { class: 'woche' }, h('span', {}),
       tage.map((t, i) => {
         const inhalt = [SCHULTAGE[i], h('small', {}, hole(t).free || kurz(t))];
         const klasse = `wochenkopf${t === heute ? ' heute' : ''}`;
@@ -95,15 +103,15 @@ function stundenplanAnsicht() {
       }),
       nummern.map((n) => [h('span', { class: 'zeit' }, zeit(n).start, h('small', {}, zeit(n).end)),
         tage.map((t) => { const s = hole(t).lessons.find((x) => x.period === n); return s ? stundeZeile(s, zustand.planPerson, t, false) : h('span', { class: 'leer' }); })])),
-    !nummern.length && h('p', { class: 'leise' }, 'In dieser Woche ist kein Unterricht.'), hinweis];
+    !nummern.length && h('p', { class: 'leise' }, 'In dieser Woche ist kein Unterricht.'), hinweis)];
   }
   const d = hole(aktiv);
-  return [wahl, leiste, h('div', { class: 'wochentage fuenf' }, tage.map((t, i) => h('button', { class: 'chip', type: 'button', id: `plantag-${i}`, 'aria-pressed': String(t === aktiv), 'aria-label': `${SCHULTAGE[i]}, ${kurz(t)}`, onclick: () => gehe(t) }, SCHULTAGE[i].slice(0, 2)))),
+  return [wahl, leiste, wischbar(h('div', { class: 'wochentage fuenf' }, tage.map((t, i) => h('button', { class: 'chip', type: 'button', id: `plantag-${i}`, 'aria-pressed': String(t === aktiv), 'aria-label': `${SCHULTAGE[i]}, ${kurz(t)}`, onclick: () => gehe(t) }, SCHULTAGE[i].slice(0, 2)))),
     h('section', { class: 'gruppe' }, h('h2', {}, tagTitel(aktiv)),
       d.free ? h('p', { class: 'leise' }, `${d.free}, kein Unterricht.`) : d.lessons.length ? h('div', { class: 'stunden' }, d.lessons.map((s) => stundeZeile(s, zustand.planPerson, aktiv)))
         : h('p', { class: 'leise' }, 'An diesem Tag ist kein Unterricht.')),
     darf && d.lessons.length > 0 && h('button', { class: 'knopf breit', type: 'button', id: 'ganzer-tag', onclick: () => tagDialog(zustand.planPerson, aktiv) }, faelltAus(d) ? 'Unterricht findet doch statt' : 'Ganzer Tag entfällt'),
-    hinweis];
+    hinweis)];
 }
 
 function stundeDialog(s, mitglied, tag) {
