@@ -1,7 +1,8 @@
 'use strict';
 const crypto = require('node:crypto');
-const { ApiFehler, pflichttext, freitext, jaNein } = require('./pruefe.js');
+const { ApiFehler, pflichttext, freitext, jaNein, datum } = require('./pruefe.js');
 const { plusTage, ortszeit } = require('./zeit.js');
+const { wochentag } = require('./wiederholung.js');
 const { gemeinsameFarbe, familienname } = require('./termine.js');
 const { setzeCookie, leseCookie, altGrenze } = require('./auth.js');
 
@@ -37,6 +38,11 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
   const LESER = { id: 0, role: 'admin', is_child: 0, show_holidays: 1, show_vacations: 1 };
   const rufe = (name, query = {}) => quellen[name].lauf({ daten: {}, id: null, query: new URLSearchParams(query), sitzung: { member: LESER } });
   const heute = () => ortszeit(Date.now()).tag;
+  function pruefeMonat(monat) {
+    const nummer = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+    const abstand = nummer(monat) - nummer(heute());
+    if (abstand < KALENDER_MONATE[0] || abstand > KALENDER_MONATE[1]) throw new ApiFehler(400, 'So weit reicht der Kalender der Familientafel nicht.');
+  }
   const sichtbar = (e) => !e.private && !e.hideOnBoard;
 
   // Nur diese Felder eines Termins verlassen den Server. Von Anhaengen geht nur die Anzahl hinaus.
@@ -178,12 +184,17 @@ function tafelRouten({ db, live, wetter, gebremst, quellen }) {
     'GET /api/board/calendar': { tafel: true, lauf(ctx) {
       const monat = ctx.query.get('month') || '';
       if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(monat)) throw new ApiFehler(400, 'Ungültiger Monat.');
-      const nummer = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
-      const abstand = nummer(monat) - nummer(heute());
-      if (abstand < KALENDER_MONATE[0] || abstand > KALENDER_MONATE[1]) throw new ApiFehler(400, 'So weit reicht der Kalender der Familientafel nicht.');
+      pruefeMonat(monat);
       const erster = `${monat}-01`;
       const { events, holidays, vacations } = rufe('GET /api/events', { from: plusTage(erster, -6), to: plusTage(erster, 36) });
       return { month: monat, events: events.filter(sichtbar).map(terminAusgabe()), holidays, vacations };
+    } },
+    // Schulwoche ab einem Montag. Stundenplaene sehen auch in der App alle.
+    'GET /api/board/timetable': { tafel: true, lauf(ctx) {
+      const montag = datum(ctx.query.get('from'));
+      if (!montag || wochentag(montag) !== 1) throw new ApiFehler(400, 'Ungültige Woche.');
+      pruefeMonat(montag.slice(0, 7));
+      return rufe('GET /api/timetable', { from: montag, to: plusTage(montag, 4) });
     } },
     'GET /api/board/weather/forecast': { tafel: true, lauf: () => wetter.routen['GET /api/weather/forecast'].lauf() },
     // Getrennt, damit die Tafel nie auf das Wetter wartet.

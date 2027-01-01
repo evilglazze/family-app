@@ -534,7 +534,7 @@ test('Familientafel: Code, nur die Uebersicht, nichts Privates, trennen', async 
   const quellen = fs.readdirSync(path.join(__dirname, '..', 'server')).filter((f) => f !== 'verwaltung.js').map((f) => fs.readFileSync(path.join(__dirname, '..', 'server', f), 'utf8')).join('\n');
   const routen = [...new Set([...quellen.matchAll(/'((?:GET|POST|PUT|DELETE) \/api\/[^']+)':/g)].map((m) => m[1]))];
   assert.ok(routen.length > 50);
-  const erlaubt = ['GET /api/state', 'POST /api/setup', 'POST /api/setup/backup', 'POST /api/setup/backup/part', 'POST /api/setup/backup/open', 'POST /api/setup/backup/finish', 'POST /api/setup/backup/cancel', 'POST /api/login', 'POST /api/emergency', 'POST /api/passkeys/options', 'POST /api/passkeys/login', 'POST /api/board/connect', 'GET /api/board', 'GET /api/board/weather', 'GET /api/board/weather/forecast', 'GET /api/board/calendar', 'GET /api/board/files/:id', 'POST /api/board/lists/:id/items', 'POST /api/board/lists/:id/clear', 'PUT /api/board/items/:id', 'PUT /api/board/items/:id/done', 'DELETE /api/board/items/:id'];
+  const erlaubt = ['GET /api/state', 'POST /api/setup', 'POST /api/setup/backup', 'POST /api/setup/backup/part', 'POST /api/setup/backup/open', 'POST /api/setup/backup/finish', 'POST /api/setup/backup/cancel', 'POST /api/login', 'POST /api/emergency', 'POST /api/passkeys/options', 'POST /api/passkeys/login', 'POST /api/board/connect', 'GET /api/board', 'GET /api/board/weather', 'GET /api/board/weather/forecast', 'GET /api/board/calendar', 'GET /api/board/timetable', 'GET /api/board/files/:id', 'POST /api/board/lists/:id/items', 'POST /api/board/lists/:id/clear', 'PUT /api/board/items/:id', 'PUT /api/board/items/:id/done', 'DELETE /api/board/items/:id'];
   for (const name of routen.filter((x) => !erlaubt.includes(x))) {
     const [m, pfad] = name.split(' ');
     assert.equal((await tafel(m, pfad.replace(':id', '1'), m === 'GET' ? undefined : {})).status, 401, name);
@@ -574,6 +574,14 @@ test('Familientafel: Code, nur die Uebersicht, nichts Privates, trennen', async 
   assert.doesNotMatch(JSON.stringify(kal), /PRIVAT|VERSTECKT|GEHEIM|username|birthDate|mama|remind|createdBy/);
   const versetzt = (n) => { const d = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   for (const [m, status] of [[versetzt(-12), 200], [versetzt(24), 200], [versetzt(-13), 400], [versetzt(25), 400], ['2027-13', 400], ['', 400]]) assert.equal((await tafel('GET', `/api/board/calendar?month=${m}`)).status, status, m);
+  // Stundenplan: eine Schulwoche ab Montag, nur lesen
+  const montag = plusTage(heute, -((new Date(`${heute}T12:00:00Z`).getUTCDay() + 6) % 7));
+  const { id: schulplan } = await mama('POST', '/api/timetables', { memberId: 1, validFrom: montag, periods: [{ start: '08:00', end: '08:45' }], lessons: [1, 2, 3, 4, 5].map((day) => ({ day, period: 1, subject: 'GU' })) });
+  const woche = (await tafel('GET', `/api/board/timetable?from=${montag}`)).school;
+  assert.deepEqual([woche.from, woche.to, woche.days.length], [montag, plusTage(montag, 4), 5]);
+  assert.ok(woche.days.every((d) => d.free || d.lessons[0].subject === 'GU'));
+  for (const von of [plusTage(montag, 1), plusTage(montag, 7 * 120), plusTage(montag, -7 * 60), 'x', '']) assert.equal((await tafel('GET', `/api/board/timetable?from=${von}`)).status, 400, von);
+  await mama('DELETE', `/api/timetables/${schulplan}`, {});
   assert.equal(b.todos.find((x) => x.title === 'Muell').due, heute);
   assert.deepEqual((await tafel('GET', '/api/board/weather')).weather, null);
   // Aeltere Apps schicken das Feld nicht mit, dann bleibt der Termin ausgeblendet.

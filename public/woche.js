@@ -17,9 +17,9 @@ const imKopf = (e) => e.start !== e.end || !e.startTime;
 const endeVon = (e) => { const von = minuten(e.startTime); const bis = e.endTime ? minuten(e.endTime) : 0; return bis > von ? bis : Math.min(von + 60, 1440); };
 
 // Ueberschneidet sich etwas, teilen sich die Termine die Breite des Tages.
-// Kurze zaehlen dabei als halbe Stunde, so hoch werden sie mindestens gezeichnet.
-function nebeneinander(termine) {
-  const liste = termine.map((e) => ({ e, von: minuten(e.startTime), bis: Math.max(endeVon(e), minuten(e.startTime) + 30) })).sort((a, b) => a.von - b.von || b.bis - a.bis);
+// Kurze zaehlen dabei mindestens so lange, wie sie gezeichnet werden, damit eine Zeile Text hineinpasst.
+function nebeneinander(termine, mindest = 30) {
+  const liste = termine.map((e) => ({ e, von: minuten(e.startTime), bis: Math.max(endeVon(e), minuten(e.startTime) + mindest) })).sort((a, b) => a.von - b.von || b.bis - a.bis);
   let gruppe = [];
   let ende = -1;
   const fertig = () => { 
@@ -105,7 +105,7 @@ function passeTitelAn(raster) {
 const titelWaechter = () => new ResizeObserver((eintraege) => { for (const { target } of eintraege) passeTitelAn(target); });
 
 // "zeilen" ist die Zahl der Textzeilen, die in eine Stunde passen. "gross" zeigt dazu, wer dabei ist.
-function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeilen, gross }) {
+function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeilen, gross, mindest }) {
   const hier = events.filter((e) => e.start <= tage[6] && e.end >= tage[0]);
   const nachUhr = hier.filter((e) => !imKopf(e));
   const [ab, bis] = stundenVon(nachUhr);
@@ -121,10 +121,13 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
     const kurz = dauer <= 60;
     const platz = Math.max(Math.floor(dauer / 60 * zeilen), 1);
     const mitZeit = !kurz && platz > 1;
+    // Die Personen stehen unten rechts. In halber Breite brauchen sie eine eigene Zeile, sonst verdecken sie die Uhrzeit.
+    const schmal = t.breite > 1;
+    const mitLeuten = gross && t.breite < 3 && dauer >= (schmal ? 150 : 90);
     const zeit = h('small', {}, e.startTime);
     return mitMass(h('button', { class: `wb${farbe ? '' : ' neutral'}${kurz ? ' kurz' : ''}${t.versetzt && !gross ? ' versetzt' : ''}`, type: 'button', id: `w-${e.start}-${e.id}`, 'data-farbe': farbe, 'aria-label': text(e), onclick: () => aufTermin(e, e.start) },
-      h('b', {}, e.title, kurz && gross && [' ', zeit]), mitZeit && zeit, gross && dauer >= 90 && t.breite < 3 && wochenLeute(e.members)),
-    { d, a: t.von / 60 - ab, l: Math.min(dauer, bis * 60 - t.von) / 60, n: t.breite, k: t.platz, z: mitZeit ? Math.max(platz - 1, 1) : platz });
+      kurz && gross ? h('b', {}, h('span', {}, e.title), zeit) : h('b', {}, e.title), mitZeit && zeit, mitLeuten && wochenLeute(e.members)),
+    { d, a: t.von / 60 - ab, l: Math.min(dauer, bis * 60 - t.von) / 60, n: t.breite, k: t.platz, z: mitZeit ? Math.max(platz - (mitLeuten && schmal ? 3 : 1), 1) : platz });
   };
   const jetzt = uhr && tage.includes(heute) ? minuten(uhr) / 60 : -1;
   const raster = h('div', { class: `karte wraster${gross ? ' gross' : ''}` },
@@ -145,7 +148,7 @@ function wochenRaster({ tage, events, heute, uhr, frei, aufTermin, aufTag, zeile
     mitMass(h('div', { class: 'wfeld' },
       Array.from({ length: bis - ab }, (_, i) => mitMass(h('span', { class: 'wstunde', 'aria-hidden': 'true' }, h('span', {}, String(ab + i))), { a: i })),
       tage.map((tag, d) => mitMass(h('span', { class: `wspalte${tag === heute ? ' heute' : ''}`, 'aria-hidden': 'true' }), { d })),
-      tage.map((tag, d) => nebeneinander(nachUhr.filter((e) => e.start === tag)).map((t) => block(t, d))),
+      tage.map((tag, d) => nebeneinander(nachUhr.filter((e) => e.start === tag), mindest).map((t) => block(t, d))),
       jetzt >= ab && jetzt <= bis && mitMass(h('span', { class: 'wjetzt', 'aria-hidden': 'true' }), { a: jetzt - ab, d: tage.indexOf(heute) })), { h: bis - ab }));
   titelWaechter().observe(raster);
   return raster;

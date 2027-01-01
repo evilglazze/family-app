@@ -8,7 +8,7 @@ const offeneDialoge = () => [...document.querySelectorAll('dialog[open]')];
 
 // Je Ebene ein Schritt zurueck, die oberste zuletzt. Am Desktop stehen Uebersicht und Teil nebeneinander, dort zaehlt der Teil nicht.
 function seitenEbenen() {
-  if (typeof tafel !== 'undefined' && tafel.zeichne) return tafel.monat || tafel.kontakte || tafel.aufgaben ? [() => zeigeTafelMonat(null)] : [];
+  if (typeof tafel !== 'undefined' && tafel.zeichne) return tafel.monat || tafel.plan || tafel.kontakte || tafel.aufgaben ? [() => zeigeTafelMonat(null)] : [];
   if (!zustand.me) return [];
   const e = [];
   const schmal = !desktop.matches;

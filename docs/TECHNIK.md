@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.71.0
+**Stand:** Version 0.72.0
 
 ## 1. Überblick
 
@@ -1081,6 +1081,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `PUT /api/family-name` | `admin` | Familienname, höchstens 40 Zeichen, „Familie“ davor wird entfernt, leer löscht ihn |
 | `GET /api/board`, `GET /api/board/weather` | nur Familientafel | Übersicht, Wetter |
 | `GET /api/board/calendar` | nur Familientafel | Termine eines Monats |
+| `GET /api/board/timetable` | nur Familientafel | Schulwoche ab einem Montag (`from`), Zeitraum wie der Kalender der Tafel. Nur lesen |
 | `GET /api/board/files/:id` | nur Familientafel | Datei von der Pinnwand, mit `show_contacts` auch von Kontakten |
 | `POST /api/board/lists/:id/items`, `/clear`, `PUT` und `DELETE /api/board/items/:id`, `PUT .../done` | nur Familientafel | Artikel freigegebener Listen anlegen, ändern, löschen, abhaken |
 | `GET /api/weather`, `POST /api/weather` | angemeldet | Wetter am Heimatort, an `lat` und `lon`. Ohne Ergebnis `weather: null` |
@@ -1122,6 +1123,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.72.0 | Familientafel: Stundenplan im Kalender neben „Monat“ und „Woche“, auch über „Schule“ in der Übersicht. Neue Route `GET /api/board/timetable`. Wochenansicht der Tafel: kurze Termine zählen mindestens 40 Minuten und sind nicht mehr abgeschnitten, Personen verdecken keine Uhrzeit. Datenbank unverändert |
 | 0.71.0 | Fächer im Stundenplan in der Verwaltung pflegen („Stundenpläne“, „Fächer“), neu dabei „GU (Gesamtunterricht)“. Datenbank unverändert |
 | 0.70.0 | Vorhersage: Niederschlagsmenge je Stunde und Tag (`mm`, `sum`). Stündlicher Niederschlag gilt jetzt für die angezeigte Stunde, Open-Meteo meldet ihn für die Stunde davor, auch an Terminen. Warnungen im Fenster sind zugeklappt. Datenbank unverändert |
 | 0.69.0 | Amtliche Wetterwarnungen: Ausrufezeichen am Wetter auf „Heute“ und der Familientafel, Warntext im Fenster der Vorhersage. Datenbank unverändert |

@@ -20,7 +20,7 @@ function schulZeitraum() {
 }
 const schuleBereit = () => { const [von, bis] = schulZeitraum(); return zustand.school?.from === von && zustand.school.to === bis; };
 const schultag = (mitglied, tag) => zustand.school.days.find((d) => d.memberId === mitglied && d.date === tag);
-const darfAendern = (mitglied) => zustand.me.role === 'admin' || zustand.me.id === mitglied;
+const darfAendern = (mitglied) => zustand.me?.role === 'admin' || zustand.me?.id === mitglied; // auf der Familientafel niemand
 const aenderungText = (s) => (s.change.kind === 'cancelled' ? 'Entfällt' : 'Vertretung') + (s.change.text ? `: ${s.change.text}` : '');
 
 function oeffnePlan(person, tag) {

@@ -46,6 +46,7 @@ function zeigeTafel(gemerkt) {
   const gruss = h('div', { class: 't-gruss' });
   const hinweis = h('p', { class: 'meldung warnung t-hinweis', role: 'status' });
   const inhalt = h('div', { class: 't-inhalt' });
+  // tafel.plan ist der Montag des Stundenplans, dann ist tafel.monat leer.
   // tafel.monat ist nur im Kalender gesetzt, tafel.woche nur in dessen Wochenansicht, tafel.aufgaben und tafel.kontakte nur dort.
   const wahl = h('div', { class: 't-wahl', role: 'group', 'aria-label': 'Ansicht' });
   const kopfzeile = h('header', { class: 't-kopf' }, h('div', { class: 't-zeit' }, uhr, datum), wetterEl);
@@ -68,12 +69,12 @@ function zeigeTafel(gemerkt) {
     terminWetter.daten = new Map((w?.events || []).map((x) => [`${x.id} ${x.start}`, x]));
     ersetze(wetterEl, w?.weather && Date.now() - w.weather.at < 3 * 3600 * 1000 && tafelWetter(w), warnZeichen(w?.alerts));
     if (!d.contacts) tafel.kontakte = false; // in der Verwaltung ausgeschaltet
-    const ansichten = [['Übersicht', 'heute', !tafel.monat && !tafel.kontakte && !tafel.aufgaben, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat), () => { if (!tafel.monat) zeigeTafelKalender(heute); }],
+    const ansichten = [['Übersicht', 'heute', !tafel.monat && !tafel.plan && !tafel.kontakte && !tafel.aufgaben, () => zeigeTafelMonat(null)], ['Kalender', 'kalender', Boolean(tafel.monat || tafel.plan), () => { if (!tafel.monat && !tafel.plan) zeigeTafelKalender(heute); }],
       ['Aufgaben', 'aufgaben', tafel.aufgaben, zeigeTafelAufgaben],
       ...(d.contacts ? [['Kontakte', 'telefon', tafel.kontakte, zeigeTafelKontakte]] : [])];
     ersetze(wahl, ansichten.map(([text, bild, an, onclick]) => h('button', { class: 'chip', type: 'button', id: `t-ansicht-${bild}`, 'aria-pressed': String(an), onclick }, symbol(bild), text)));
     rahmen.classList.toggle('mitkontakten', tafel.kontakte);
-    rahmen.classList.toggle('mitkalender', Boolean(tafel.monat));
+    rahmen.classList.toggle('mitkalender', Boolean(tafel.monat || tafel.plan));
     const kinder = d.events.filter((e) => e.birthday?.member && e.start === heute).map((e) => personen([e.birthday.member])[0]?.name).filter(Boolean);
     // Nur, was auf der Tafel steht. Private Termine verraten sich auch nicht ueber den Spruch.
     const [anrede, satzDazu] = begruesse(familienName(d.familyName), lageVon({ jetzt, wir: true, geburtstag: kinder, feiertag: feiertagAm(heute)?.name, ferien: ferienAm,
@@ -82,7 +83,8 @@ function zeigeTafel(gemerkt) {
     ersetze(gruss, h('h1', {}, anrede), h('p', { class: 'leise' }, satzDazu));
     // Auch im Kalender noetig, dort greifen die Dialoge der Uebersicht auf ihre Zeilen zu.
     const spalten = tafelSpalten(d, heute, `${uhr.textContent}`);
-    if (tafel.woche) tafelWoche(inhalt, heute, uhr.textContent); else if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : tafel.aufgaben ? tafelAufgaben(d, heute, uhr.textContent) : spalten);
+    if (tafel.plan && !d.school.members.length) tafel.plan = null; // letzter Stundenplan geloescht
+    if (tafel.plan) tafelPlan(inhalt, heute); else if (tafel.woche) tafelWoche(inhalt, heute, uhr.textContent); else if (tafel.monat) tafelMonat(inhalt, heute); else ersetze(inhalt, tafel.kontakte ? tafelKontakte(d.contacts) : tafel.aufgaben ? tafelAufgaben(d, heute, uhr.textContent) : spalten);
     for (const pruefe of [...tafel.offen]) pruefe();
     pruefeFeuerwerk(jetzt, familienName(d.familyName));
   };
@@ -107,7 +109,7 @@ function beendeTafel() {
   tafel.ws = null;
   ws?.close();
   tafel.sperre?.release().catch(() => {});
-  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, woche: null, kontakte: false, aufgaben: false, kalender: null });
+  Object.assign(tafel, { zeichne: null, sperre: null, pause: 1000, monat: null, woche: null, kontakte: false, aufgaben: false, kalender: null, plan: null, schule: null });
 }
 async function trenneTafel() {
   beendeTafel();
@@ -128,6 +130,7 @@ function ladeTafel() {
       tafel.zeichne();
       merkeTafel({ daten, stand: tafel.stand });
       if (tafel.monat) await ladeTafelMonat();
+      if (tafel.plan) await ladeTafelPlan();
       const w = await api('GET', 'board/weather', undefined, {}, 40000);
       if (tafel.zeichne) { tafel.wetter = w; tafel.zeichne(); }
     } catch (err) {
@@ -167,7 +170,7 @@ function regung() {
   tafel.ruhe = setTimeout(() => {
     if (!tafel.zeichne) return;
     schliesseTafelDialoge();
-    if (tafel.monat || tafel.kontakte || tafel.aufgaben) zeigeTafelMonat(null);
+    if (tafel.monat || tafel.plan || tafel.kontakte || tafel.aufgaben) zeigeTafelMonat(null);
   }, document.querySelector('dialog .kartenrahmen') ? RUHE_KARTE_MS : RUHE_MS);
 }
 for (const art of ['pointerdown', 'keydown', 'input', 'scroll']) document.addEventListener(art, regung, { capture: true, passive: true });
@@ -224,7 +227,7 @@ function tafelSpalten(d, heute, uhr) {
   const heuteSchule = schule(heute);
   const schluss = heuteSchule.map(([m]) => schultag(m.id, heute).lessons.at(-1).end).sort().at(-1);
   const schulTag = heuteSchule.length && uhr <= schluss ? heute : morgen;
-  const schulZeilen = () => (schulTag === heute ? heuteSchule : schule(morgen)).map(([m, i]) => tafelZeile(null, kreis(m), h('span', { class: 'eintrag' }, h('b', {}, m.name), h('span', {}, i.zeit),
+  const schulZeilen = () => (schulTag === heute ? heuteSchule : schule(morgen)).map(([m, i]) => tafelZeile(() => zeigeTafelPlan(schulTag, m.id), kreis(m), h('span', { class: 'eintrag' }, h('b', {}, m.name), h('span', {}, i.zeit),
     i.anders && h('small', { class: 'aenderung' }, i.anders), i.bring && h('small', {}, `Mitbringen: ${i.bring}`))));
   const schulTitel = schulTag === heute ? 'Schule' : 'Schule morgen';
 
@@ -280,7 +283,7 @@ function wetterSymbol(e, tag) {
 // ---------- Aufgaben ----------
 const tafelSpaet = (t, heute, uhr) => Boolean(t.due) && (t.due < heute || (t.due === heute && Boolean(t.dueTime) && t.dueTime < uhr));
 function zeigeTafelAufgaben() {
-  Object.assign(tafel, { monat: null, woche: null, kontakte: false, aufgaben: true });
+  Object.assign(tafel, { monat: null, woche: null, kontakte: false, aufgaben: true, plan: null });
   merkeWechsel();
   tafel.zeichne();
   scrollTo(0, 0);
@@ -309,7 +312,7 @@ function tafelAufgaben(d, heute, uhr) {
 // ---------- Kalender ----------
 const monatPlus = (monat, n) => { const [j, m] = monat.split('-').map(Number); return monatVon(alsTag(new Date(j, m - 1 + n, 1))); };
 function zeigeTafelMonat(monat) {
-  Object.assign(tafel, { monat, woche: null, kontakte: false, aufgaben: false });
+  Object.assign(tafel, { monat, woche: null, kontakte: false, aufgaben: false, plan: null });
   merkeWechsel();
   tafel.zeichne();
   if (monat && tafel.kalender?.month !== monat) ladeTafelMonat();
@@ -317,7 +320,7 @@ function zeigeTafelMonat(monat) {
 // Die Woche nutzt die Daten des Monats, in dem ihr Montag liegt. Sie reichen immer bis zum Sonntag.
 function zeigeTafelWoche(tag) {
   const montag = montagVon(tag);
-  Object.assign(tafel, { monat: monatVon(montag), woche: montag, kontakte: false, aufgaben: false });
+  Object.assign(tafel, { monat: monatVon(montag), woche: montag, kontakte: false, aufgaben: false, plan: null });
   merkeWechsel();
   tafel.zeichne();
   if (tafel.kalender?.month !== tafel.monat) ladeTafelMonat();
@@ -326,9 +329,11 @@ function zeigeTafelKalender(tag) { if (tafelAlsWoche()) zeigeTafelWoche(tag); el
 // Umschalter zwischen Monat und Woche. Die Woche bleibt in der Naehe dessen, was gerade zu sehen ist.
 function tafelArt(heute) {
   const knopf = (id, text, an, tun) => h('button', { class: 'chip', type: 'button', id, 'aria-pressed': String(an), onclick: () => { setzeTafelAlsWoche(id === 't-als-woche'); tun(); } }, text);
-  const mitte = tafel.woche && plusTage(tafel.woche, 3);
-  return h('div', { class: 't-art', role: 'group', 'aria-label': 'Darstellung' }, knopf('t-als-monat', 'Monat', !tafel.woche, () => zeigeTafelMonat(mitte ? monatVon(mitte) : tafel.monat)),
-    knopf('t-als-woche', 'Woche', Boolean(tafel.woche), () => zeigeTafelWoche(tafel.woche || (tafel.monat === monatVon(heute) ? heute : `${tafel.monat}-01`))));
+  const mitte = tafel.woche ? plusTage(tafel.woche, 3) : tafel.plan && plusTage(tafel.plan, 3);
+  const gemeint = tafel.woche || tafel.plan || (tafel.monat === monatVon(heute) ? heute : `${tafel.monat}-01`);
+  return h('div', { class: 't-art', role: 'group', 'aria-label': 'Darstellung' }, knopf('t-als-monat', 'Monat', !tafel.woche && !tafel.plan, () => zeigeTafelMonat(mitte ? monatVon(mitte) : tafel.monat)),
+    knopf('t-als-woche', 'Woche', Boolean(tafel.woche), () => zeigeTafelWoche(gemeint)),
+    tafel.daten.school.members.length > 0 && h('button', { class: 'chip', type: 'button', id: 't-als-plan', 'aria-pressed': String(Boolean(tafel.plan)), onclick: () => zeigeTafelPlan(gemeint) }, 'Stundenplan'));
 }
 async function ladeTafelMonat() {
   const monat = tafel.monat;
@@ -383,10 +388,59 @@ function tafelWoche(inhalt, heute, uhr) {
   const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(tafel.woche, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
     tafelHeute(tafel.woche !== montagVon(heute), () => zeigeTafelWoche(heute)), tafelArt(heute));
   if (k?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, k.fehler));
-  const raster = wochenRaster({ tage: wochenTage(tafel.woche), events: k?.events || [], heute, uhr, frei: tafelFrei, aufTermin: tafelTerminDetail, aufTag: tafelTag, zeilen: 1.7, gross: true });
+  const raster = wochenRaster({ tage: wochenTage(tafel.woche), events: k?.events || [], heute, uhr, frei: tafelFrei, aufTermin: tafelTerminDetail, aufTag: tafelTag, zeilen: 1.7, gross: true, mindest: 40 });
   raster.setAttribute('aria-busy', String(!k));
   ersetze(inhalt, leiste, raster);
   mitWischen(raster, (n) => { const ziel = plusTage(tafel.woche, 7 * n); if (!geht(ziel)) return false; zeigeTafelWoche(ziel); return true; }, () => inhalt.querySelector('.wraster'));
+}
+
+// ---------- Stundenplan ----------
+// Nur zum Ansehen. Am Wochenende ist die kommende Woche gemeint.
+function zeigeTafelPlan(tag, person = tafel.planPerson) {
+  const montag = montagVon([6, 0].includes(alsDatum(tag).getDay()) ? plusTage(tag, 2) : tag);
+  Object.assign(tafel, { monat: null, woche: null, kontakte: false, aufgaben: false, plan: montag, planPerson: person });
+  merkeWechsel();
+  tafel.zeichne();
+  if (tafel.schule?.from !== montag) ladeTafelPlan();
+}
+async function ladeTafelPlan() {
+  const montag = tafel.plan;
+  try {
+    const { school } = await api('GET', `board/timetable?from=${montag}`);
+    if (tafel.plan !== montag) return;
+    tafel.schule = school;
+  } catch (err) {
+    if (err.status === 401) return trenneTafel();
+    if (tafel.plan === montag && tafel.schule?.from !== montag) tafel.schule = { from: montag, fehler: err.message };
+  }
+  tafel.zeichne?.();
+}
+function tafelPlan(inhalt, heute) {
+  const montag = tafel.plan;
+  const diese = montagVon([6, 0].includes(alsDatum(heute).getDay()) ? plusTage(heute, 2) : heute);
+  const dieser = monatVon(heute);
+  const geht = (ziel) => monatVon(ziel) >= monatPlus(dieser, -MONATE_ZURUECK) && monatVon(ziel) <= monatPlus(dieser, MONATE_VOR);
+  const pfeil = (id, text, bild, n) => h('button', { class: 'mehr', type: 'button', id, 'aria-label': text, disabled: !geht(plusTage(montag, n)), onclick: () => zeigeTafelPlan(plusTage(montag, n)) }, symbol(bild));
+  const mitPlan = personen(tafel.daten.school.members);
+  if (!mitPlan.some((m) => m.id === tafel.planPerson)) tafel.planPerson = mitPlan[0]?.id;
+  const wer = tafel.planPerson;
+  const wahl = mitPlan.length > 1 && h('div', { class: 't-planwahl', role: 'group', 'aria-label': 'Stundenplan von' }, mitPlan.map((m) =>
+    h('button', { class: 'chip', type: 'button', id: `t-plan-${m.id}`, 'aria-pressed': String(m.id === wer), onclick: () => { tafel.planPerson = m.id; tafel.zeichne(); } }, kreis(m), m.name)));
+  const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(montag, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
+    tafelHeute(montag !== diese, () => zeigeTafelPlan(heute)), wahl, tafelArt(heute));
+  const s = tafel.schule?.from === montag ? tafel.schule : null;
+  if (s?.fehler) return ersetze(inhalt, leiste, h('p', { class: 'leise' }, s.fehler));
+  const tage = SCHULTAGE.map((_, i) => plusTage(montag, i));
+  const hole = (t) => s?.days.find((x) => x.memberId === wer && x.date === t) || { free: null, lessons: [] };
+  const alle = tage.flatMap((t) => hole(t).lessons);
+  const nummern = [...new Set(alle.map((x) => x.period))].sort((a, b) => a - b);
+  const plan = h('div', { class: 't-plan', 'aria-busy': String(!s) }, h('div', { class: 'woche' }, h('span', {}),
+    tage.map((t, i) => h('span', { class: `wochenkopf${t === heute ? ' heute' : ''}` }, SCHULTAGE[i], h('small', {}, hole(t).free || new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' }).format(alsDatum(t))))),
+    nummern.map((n) => { const z = alle.find((x) => x.period === n); return [h('span', { class: 'zeit' }, z.start, h('small', {}, z.end)),
+      tage.map((t) => { const x = hole(t).lessons.find((y) => y.period === n); return x ? stundeZeile(x, wer, t, false) : h('span', { class: 'leer' }); })]; })),
+  s && !nummern.length && h('p', { class: 'leise' }, 'In dieser Woche ist kein Unterricht.'));
+  ersetze(inhalt, leiste, plan);
+  mitWischen(plan, (n) => { const ziel = plusTage(montag, 7 * n); if (!geht(ziel)) return false; zeigeTafelPlan(ziel); return true; }, () => inhalt.querySelector('.t-plan'));
 }
 function tafelTag(tag) {
   const el = h('div', { class: 'stapel t-alle' });
@@ -483,7 +537,7 @@ function tafelZettelDetail({ id }) {
 // ---------- Kontakte ----------
 // Nur, wenn es fuer diese Tafel eingeschaltet ist. Ohne Anrufknopf, eine Tafel an der Wand telefoniert nicht.
 function zeigeTafelKontakte() {
-  Object.assign(tafel, { monat: null, woche: null, aufgaben: false, kontakte: true });
+  Object.assign(tafel, { monat: null, woche: null, aufgaben: false, kontakte: true, plan: null });
   merkeWechsel();
   tafel.zeichne();
   scrollTo(0, 0);

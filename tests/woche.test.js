@@ -79,3 +79,12 @@ test('Woche: Der Name der Ferien steht einmal je zusammenhaengendem Block', () =
   assert.deepEqual(b(() => undefined), []);
   assert.deepEqual(b((tag) => (tag === tage[0] || tag === tage[4] ? f : undefined)), [['Weihnachtsferien', 0, 0], ['Weihnachtsferien', 4, 4]]);
 });
+
+test('Woche auf der Tafel: kurze Termine zaehlen so lange, wie sie gezeichnet werden', () => {
+  const lage = (...x) => kopie(W.nebeneinander(...x)).map((y) => [y.e.id, y.breite, y.bis - y.von]);
+  const zwei = [t(1, '09:20', '09:50'), t(2, '10:00', '12:20')];
+  assert.deepEqual(lage(zwei, 40), [[1, 1, 40], [2, 1, 140]]);
+  const dicht = [t(1, '10:00', '10:30'), t(2, '10:30', '11:00')];
+  assert.deepEqual(lage(dicht), [[1, 1, 30], [2, 1, 30]]);
+  assert.deepEqual(lage(dicht, 40), [[1, 2, 40], [2, 2, 40]]);
+});

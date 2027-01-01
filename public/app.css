@@ -507,6 +507,13 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-art { display: flex; gap: .5rem; margin-left: auto; }
 .t-kwschalter + .t-art { margin-left: .5rem; }
 .t-art .chip { flex: none; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
+/* Stundenplan */
+.t-planwahl { display: flex; flex-wrap: wrap; gap: .5rem; }
+.t-planwahl .chip { flex: none; gap: .5rem; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
+.t-plan { font-size: var(--t); }
+.t-plan .woche { grid-template-columns: calc(var(--t) * 3.5) repeat(5, minmax(0, 1fr)); }
+.t-plan .stunde { min-height: calc(var(--t) * 3.25); font-size: var(--t); hyphens: auto; }
+.t-plan .wochenkopf small, .t-plan .stunde small, .t-plan .zeit, .t-plan .zeit small { font-size: calc(var(--t) * .875); }
 /* Aufgaben nach Person */
 .t-aufgaben { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--t) * 12.5)), 1fr)); gap: calc(var(--t) * .75); align-items: start; }
 .t-person { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); overflow: hidden; padding-bottom: calc(var(--t) * .375); }
@@ -608,12 +615,14 @@ dialog .schnell .fuss { position: static; margin: 0; padding: 0; }
 .gross .wt small { font-size: 1rem; }
 .gross .wb { padding: .1875rem .375rem; }
 .gross .wg { padding: .125rem .375rem; }
-.gross .wb.kurz b { display: block; white-space: nowrap; text-overflow: ellipsis; }
+/* Eine Zeile. Passt die Uhrzeit nicht mehr daneben, rutscht sie in die unsichtbare zweite. */
+.gross .wb.kurz b { display: flex; flex-wrap: wrap; flex: none; column-gap: .25em; height: 1.2em; white-space: nowrap; }
+.gross .wb.kurz b span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .gross .wfeld { height: calc(var(--h) * 3rem); }
 .mitkalender .wraster { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); --schrift: max(.8125rem, calc(var(--t) * .875)); }
 /* Reicht die Hoehe nicht, waechst die Seite, statt Titel abzuschneiden. */
-.tafel.mitkalender:has(.wraster) { height: auto; min-height: 100dvh; }
-.mitkalender .wfeld { flex: 1; height: auto; min-height: calc(var(--h) * 1.75rem); }
+.tafel.mitkalender:has(.wraster, .t-plan) { height: auto; min-height: 100dvh; }
+.mitkalender .wfeld { flex: 1; height: auto; min-height: calc(var(--h) * 1.875rem); } /* 40 Minuten sind damit eine Textzeile */
 .gross .wb.kurz { padding-block: 0; justify-content: center; }
 .mitkalender .wb .person { width: 1.25rem; height: 1.25rem; font-size: .75rem; }
 @media (max-width: 699px) { .mitkalender .wraster { --rand: 1.75rem; --schrift: .6875rem; } .mitkalender .wraster .personen, .mitkalender .wraster .wecke { display: none; } }
