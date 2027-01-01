@@ -7,12 +7,24 @@ const { feiertage } = require('./feiertage.js');
 const WEG = 'Diesen Stundenplan gibt es nicht mehr.';
 const STUNDEN_MAX = 12;
 const ARTEN = ['cancelled', 'changed'];
+// Vorschlaege beim Eintragen, bis jemand die Liste in der Verwaltung aendert. Dann steht sie in meta unter 'faecher'.
+const FAECHER = ['Biologie', 'Chemie', 'Deutsch', 'Englisch', 'Erdkunde', 'Ethik', 'Französisch', 'Geschichte', 'GU (Gesamtunterricht)', 'Klassenrat', 'Kunst', 'Latein', 'Mathe', 'Musik', 'Physik', 'Religion', 'Sachunterricht', 'Schwimmen', 'Sozialkunde', 'Sport', 'Werken'];
+const FAECHER_MAX = 100;
+const FACH_WEG = 'Dieses Fach steht nicht mehr in der Liste.';
+const klein = (t) => t.toLocaleLowerCase('de');
 
 function stundenplanRouten({ db, live, ferien }) {
   const zeiten = db.prepare('SELECT number, start_time AS start, end_time AS end FROM timetable_periods WHERE timetable_id = ? ORDER BY number');
   const faecher = db.prepare('SELECT weekday AS day, period, subject, room, teacher, bring FROM timetable_lessons WHERE timetable_id = ? ORDER BY weekday, period');
   const gueltig = db.prepare('SELECT id FROM timetables WHERE member_id = ? AND valid_from <= ? ORDER BY valid_from DESC LIMIT 1');
   const aenderungen = db.prepare('SELECT period, kind, text FROM lesson_changes WHERE member_id = ? AND date = ?');
+  const fachliste = () => { const z = db.prepare("SELECT wert FROM meta WHERE schluessel = 'faecher'").get(); return (z ? JSON.parse(z.wert) : FAECHER).toSorted((a, b) => a.localeCompare(b, 'de')); };
+  const merkeFaecher = (liste) => db.prepare("INSERT INTO meta (schluessel, wert) VALUES ('faecher', ?) ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert").run(JSON.stringify(liste));
+  function leseFach(wert, liste, ausser) {
+    const name = pflichttext(wert, 40, 'ein Fach');
+    if (liste.some((f) => f !== ausser && klein(f) === klein(name))) throw new ApiFehler(409, 'Dieses Fach gibt es schon.');
+    return name;
+  }
   const geaendert = () => { live.melde('timetable'); return {}; };
 
   // Feiertage und Ferien gelten hier immer, auch wenn jemand sie im Kalender ausgeblendet hat.
@@ -135,11 +147,38 @@ function stundenplanRouten({ db, live, ferien }) {
     } },
 
     'GET /api/timetables': { admin: true, lauf: () => ({
+      subjects: fachliste(),
       timetables: db.prepare('SELECT * FROM timetables ORDER BY member_id, valid_from DESC').all().map((p) => ({
         id: p.id, memberId: p.member_id, validFrom: p.valid_from,
         periods: zeiten.all(p.id).map(({ start, end }) => ({ start, end })), lessons: faecher.all(p.id).map((f) => ({ ...f })),
       })),
     }) },
+    // Die Fachliste macht nur Vorschlaege. Im Plan steht der Name selbst, daher bleibt dort auch Geloeschtes stehen.
+    'POST /api/subjects': { admin: true, lauf(ctx) {
+      const liste = fachliste();
+      if (liste.length >= FAECHER_MAX) throw new ApiFehler(409, `Mehr als ${FAECHER_MAX} Fächer sind nicht möglich.`);
+      merkeFaecher([...liste, leseFach(ctx.daten.name, liste)]);
+      return geaendert();
+    } },
+    // Umbenennen gilt auch in allen Plaenen.
+    'PUT /api/subjects': { admin: true, lauf(ctx) {
+      const liste = fachliste();
+      const alt = ctx.daten.from;
+      if (!liste.includes(alt)) throw new ApiFehler(404, FACH_WEG);
+      const neu = leseFach(ctx.daten.name, liste, alt);
+      db.transaktion(() => {
+        merkeFaecher(liste.map((f) => (f === alt ? neu : f)));
+        const gleiche = db.prepare('SELECT DISTINCT subject FROM timetable_lessons').all().filter((z) => klein(z.subject) === klein(alt));
+        for (const z of gleiche) db.prepare('UPDATE timetable_lessons SET subject = ? WHERE subject = ?').run(neu, z.subject);
+      });
+      return geaendert();
+    } },
+    'DELETE /api/subjects': { admin: true, lauf(ctx) {
+      const liste = fachliste();
+      if (!liste.includes(ctx.daten.name)) throw new ApiFehler(404, FACH_WEG);
+      merkeFaecher(liste.filter((f) => f !== ctx.daten.name));
+      return geaendert();
+    } },
     'POST /api/timetables': { admin: true, lauf(ctx) {
       const mitglied = ctx.daten.memberId;
       if (!Number.isInteger(mitglied) || !db.prepare('SELECT 1 FROM members WHERE id = ?').get(mitglied)) throw new ApiFehler(400, 'Bitte auswählen, für wen der Stundenplan ist.');

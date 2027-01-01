@@ -155,10 +155,9 @@ const schuleMorgen = (tag) => (!schuleBereit() ? [] : schulPersonen().map((m) =>
 
 // ---------- Verwaltung ----------
 const STANDARDZEITEN = [['08:00', '08:45'], ['08:45', '09:30'], ['09:50', '10:35'], ['10:35', '11:20'], ['11:35', '12:20'], ['12:20', '13:05']].map(([start, end]) => ({ start, end }));
-const FAECHER = ['Biologie', 'Chemie', 'Deutsch', 'Englisch', 'Erdkunde', 'Ethik', 'Französisch', 'Geschichte', 'Klassenrat', 'Kunst', 'Latein', 'Mathe', 'Musik', 'Physik', 'Religion', 'Sachunterricht', 'Schwimmen', 'Sozialkunde', 'Sport', 'Werken'];
 const vollesDatum = (tag) => new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }).format(alsDatum(tag));
 
-const ansichtStundenplaene = () => (zustand.plaene?.some((p) => p.id === zustand.planId) ? ansichtPlanBearbeiten() : ansichtPlanliste());
+const ansichtStundenplaene = () => (zustand.planId === 'faecher' ? ansichtFaecher() : zustand.plaene?.some((p) => p.id === zustand.planId) ? ansichtPlanBearbeiten() : ansichtPlanliste());
 function oeffneBearbeiten(id) { zustand.planId = id; zeige(); scrollTo(0, 0); }
 
 function ansichtPlanliste() {
@@ -171,14 +170,44 @@ function ansichtPlanliste() {
       const aktuell = plaene.filter((x) => x.memberId === p.memberId && x.validFrom <= heute)[0]; // absteigend sortiert
       return aktuell === p ? `Gilt seit ${vollesDatum(p.validFrom)}` : `Abgelöst, galt ab ${vollesDatum(p.validFrom)}`;
     };
-    ersetze(inhalt, !plaene ? h('p', { class: 'leise' }, 'Wird geladen …') : plaene.length
+    ersetze(inhalt, !plaene ? h('p', { class: 'leise' }, 'Wird geladen …') : [plaene.length
       ? h('ul', { class: 'zeilen' }, plaene.map((p) => { const [m] = personen([p.memberId]); return m && h('li', {}, h('button', { class: 'liste', type: 'button', id: `stundenplan-${p.id}`, onclick: () => oeffneBearbeiten(p.id) },
         kreis(m), h('span', { class: 'eintrag' }, h('b', {}, m.name), h('small', {}, stand(p))), symbol('rechts'))); }).filter(Boolean))
-      : h('p', { class: 'leise' }, 'Noch kein Stundenplan. Lege oben mit „Neu“ den ersten an.'));
+      : h('p', { class: 'leise' }, 'Noch kein Stundenplan. Lege oben mit „Neu“ den ersten an.'),
+    h('section', { class: 'gruppe' }, h('h2', {}, 'Für alle Pläne'), h('ul', { class: 'zeilen' }, h('li', {}, h('button', { class: 'liste', type: 'button', id: 'plan-faecher', onclick: () => oeffneBearbeiten('faecher') },
+      h('span', { class: 'eintrag' }, h('b', {}, 'Fächer'), h('small', {}, `${zustand.faecher.length} Vorschläge beim Eintragen`)), symbol('rechts')))))]);
   };
   zustand.neuZeichnen();
   lade('timetable');
   return [zurVerwaltung(), kopf('Stundenpläne', kopfKnopf('Neu', 'haupt', () => neuerPlanDialog()), 'h-plaene'), inhalt];
+}
+
+// ---------- Faecher ----------
+const gleichesFach = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
+function ansichtFaecher() {
+  const liste = h('ul', { class: 'zeilen' });
+  zustand.neuZeichnen = () => ersetze(liste, (zustand.faecher || []).map((name, i) => {
+    const n = zustand.plaene.filter((p) => p.lessons.some((l) => gleichesFach(l.subject, name))).length;
+    return h('li', {}, h('button', { class: 'liste', type: 'button', id: `fachname-${i}`, onclick: () => fachnameDialog(name, n) },
+      h('span', { class: 'eintrag' }, h('b', {}, name), n > 0 && h('small', {}, n === 1 ? 'In 1 Plan' : `In ${n} Plänen`)), symbol('rechts')));
+  }));
+  zustand.neuZeichnen();
+  return [h('button', { class: 'zurueck', type: 'button', onclick: () => oeffneBearbeiten(null) }, symbol('links'), 'Stundenpläne'), kopf('Fächer', kopfKnopf('Neu', 'haupt', () => fachnameDialog()), 'h-faecher'), liste];
+}
+function fachnameDialog(name, plaene) {
+  const d = dialog(name ? 'Fach bearbeiten' : 'Neues Fach', [
+    formular([feld('Name', { name: 'name', required: true, maxlength: 40, autocomplete: 'off', autofocus: !name, value: name || '' }, plaene > 0 && 'Der neue Name gilt auch in den Stundenplänen.')],
+      senden(name ? 'Speichern' : 'Fach anlegen'), async (f) => {
+        await api(name ? 'PUT' : 'POST', 'subjects', name ? { from: name, name: f.name } : f);
+        d.close();
+        await lade('timetable');
+      }),
+    name && h('button', { class: 'knopf gefahr breit', type: 'button', onclick: async () => {
+      if (!confirm(`„${name}“ aus der Liste löschen?${plaene > 0 ? ' In den Stundenplänen bleibt es stehen.' : ''}`)) return;
+      try { await api('DELETE', 'subjects', { name }); d.close(); melde('Gelöscht.'); } catch (err) { melde(err.message); }
+      await lade('timetable');
+    } }, 'Fach löschen'),
+  ].filter(Boolean));
 }
 
 function neuerPlanDialog() {
@@ -243,7 +272,7 @@ function datumDialog(plan) {
 
 function fachDialog(plan, tag, nr) {
   const l = plan.lessons.find((x) => x.day === tag && x.period === nr);
-  const bekannt = [...new Set([...zustand.plaene.flatMap((p) => p.lessons.map((x) => x.subject)), ...FAECHER])].sort((a, b) => a.localeCompare(b, 'de'));
+  const bekannt = [...new Set([...zustand.plaene.flatMap((p) => p.lessons.map((x) => x.subject)), ...zustand.faecher])].sort((a, b) => a.localeCompare(b, 'de'));
   const fach = feld('Fach', { name: 'subject', required: true, maxlength: 40, autocomplete: 'off', autofocus: !l, list: 'faecher', value: l?.subject || '' });
   const mehr = [feld('Raum', { name: 'room', maxlength: 20, autocomplete: 'off', value: l?.room || '' }), feld('Lehrkraft', { name: 'teacher', maxlength: 40, autocomplete: 'off', value: l?.teacher || '' }),
     feld('Mitbringen', { name: 'bring', maxlength: 60, autocomplete: 'off', placeholder: 'z. B. Sportbeutel', value: l?.bring || '' }, 'Steht am Vortag auf der „Heute“-Seite.')];

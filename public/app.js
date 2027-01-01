@@ -1,6 +1,6 @@
 'use strict';
 // Steht unter "Ich". Ein Test vergleicht sie mit package.json.
-const VERSION = '0.70.0';
+const VERSION = '0.71.0';
 
 // Gestaltung: docs/DESIGN.md. Die Farbwerte zu den Schluesseln stehen in app.css.
 const app = document.getElementById('app');
@@ -503,7 +503,7 @@ const QUELLEN = {
   timetable: async () => {
     const [von, bis] = schulZeitraum();
     zustand.school = await mitVorrat(async () => (await api('GET', `timetable?from=${von}&to=${bis}`)).school, () => vorratSchule(von, bis));
-    if (zustand.ansicht === 'verwaltung' && zustand.me.role === 'admin') zustand.plaene = (await api('GET', 'timetables')).timetables;
+    if (zustand.ansicht === 'verwaltung' && zustand.me.role === 'admin') ({ timetables: zustand.plaene, subjects: zustand.faecher } = await api('GET', 'timetables'));
   },
   safe: ladeSafe,
   backup: async () => { if (zustand.me.role === 'admin') zustand.backup = (await api('GET', 'backup')).backup; },

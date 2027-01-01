@@ -88,3 +88,28 @@ test('Plan speichern: Pruefungen, Ersetzen, Mitglied entfernen', (t) => {
   a.db.prepare('DELETE FROM members WHERE id = ?').run(LENA);
   assert.deepEqual(['timetables', 'timetable_periods', 'timetable_lessons'].map((x) => a.db.prepare(`SELECT count(*) AS n FROM ${x}`).get().n), [0, 0, 0]);
 });
+
+test('Faecherliste: anlegen, umbenennen samt Plaenen, loeschen ohne Plaene', (t) => {
+  const a = plaene(t);
+  const faecher = () => a.ruf('GET /api/timetables', MAMA).subjects;
+  const imPlan = () => a.ruf('GET /api/timetables', MAMA).timetables.flatMap((p) => p.lessons.map((l) => l.subject));
+  assert.ok(faecher().includes('GU (Gesamtunterricht)'));
+  const anzahl = faecher().length;
+  a.lege({ lessons: [f(1, 1, 'Mathe'), f(2, 1, 'mathe'), f(3, 1, 'Sport')] });
+  a.lege({ memberId: BEN, lessons: [f(1, 1, 'Mathe')] });
+  a.ruf('POST /api/subjects', MAMA, { name: '  Töpfern ' });
+  assert.ok(faecher().includes('Töpfern'));
+  assert.equal(faecher().length, anzahl + 1);
+  assert.deepEqual(faecher(), [...faecher()].sort((x, y) => x.localeCompare(y, 'de')));
+  for (const name of ['töpfern', 'MATHE']) assert.throws(() => a.ruf('POST /api/subjects', MAMA, { name }), { status: 409 });
+  for (const name of ['', '  ', 5, 'x'.repeat(41)]) assert.throws(() => a.ruf('POST /api/subjects', MAMA, { name }), { status: 400 });
+  a.ruf('PUT /api/subjects', MAMA, { from: 'Mathe', name: 'Mathematik' });
+  assert.deepEqual(imPlan().sort(), ['Mathematik', 'Mathematik', 'Mathematik', 'Sport']);
+  a.ruf('PUT /api/subjects', MAMA, { from: 'Mathematik', name: 'MATHEMATIK' }); // nur andere Schreibweise
+  assert.throws(() => a.ruf('PUT /api/subjects', MAMA, { from: 'Sport', name: 'Mathematik' }), { status: 409 });
+  assert.throws(() => a.ruf('PUT /api/subjects', MAMA, { from: 'Mathe', name: 'X' }), { status: 404 });
+  a.ruf('DELETE /api/subjects', MAMA, { name: 'Sport' });
+  assert.equal(faecher().includes('Sport'), false);
+  assert.ok(imPlan().includes('Sport'));
+  assert.throws(() => a.ruf('DELETE /api/subjects', MAMA, { name: 'Sport' }), { status: 404 });
+});

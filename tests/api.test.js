@@ -337,6 +337,7 @@ test('Stundenplan ueber die API: nur Verwalter bearbeiten, alle sehen', async ()
   assert.equal((await fremd('GET', '/api/timetable?from=2027-01-11&to=2027-01-11')).status, 401);
   assert.equal((await kind('POST', '/api/timetables', plan)).status, 403);
   assert.equal((await kind('GET', '/api/timetables')).status, 403);
+  for (const weg of ['POST', 'PUT', 'DELETE']) assert.equal((await kind(weg, '/api/subjects', { from: 'Mathe', name: 'X' })).status, 403);
   for (const p of ['/api/import/file', '/api/import/calendar']) assert.equal((await kind('POST', p, {})).status, 403);
   const { id } = await mama('POST', '/api/timetables', plan);
   assert.equal((await kind('PUT', `/api/timetables/${id}`, plan)).status, 403);

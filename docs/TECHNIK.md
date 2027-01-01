@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.70.0
+**Stand:** Version 0.71.0
 
 ## 1. Überblick
 
@@ -559,6 +559,7 @@ Bedingungen:
 
 - Jede Person kann mehrere Pläne haben. An einem Tag gilt der mit dem spätesten Beginn bis zu diesem Tag, frühere bleiben für die Vergangenheit erhalten.
 - Ein Plan hat 1 bis 12 Stunden mit Beginn und Ende und je Wochentag (Montag bis Freitag) höchstens ein Fach pro Stunde. Eine Doppelstunde sind zwei Einträge.
+- Fächer (seit 0.71.0): Die Liste macht nur Vorschläge, im Plan steht der Name als Text. Sie kommt mit `GET /api/timetables` als `subjects` und liegt nach der ersten Änderung in `meta` unter `faecher` (JSON, höchstens 100), vorher gilt `FAECHER` aus `server/stundenplan.js`. Umbenennen ändert auch alle Pläne, Löschen nur die Liste. Groß- und Kleinschreibung zählt beim Vergleich nicht.
 - Beim Bearbeiten schickt die App immer den ganzen Plan. Ändern zwei Personen gleichzeitig, gilt die zuletzt gespeicherte Fassung.
 - „Entfällt“ und „Vertretung“ stehen in `lesson_changes` und hängen an Person, Tag und Stunde, nicht am Plan. Sie werden nach 60 Tagen beim nächsten Eintrag gelöscht. Eine Nachricht lösen sie nicht aus. „Ganzer Tag entfällt“ trägt für jede Stunde des Tages einen Ausfall ein, auch für mehrere Personen auf einmal, und ersetzt dabei Vertretungen.
 - Feiertage und Ferien leeren den Plan immer, auch wenn jemand sie im Kalender ausgeblendet hat. Fehlen die Ferien, weil die Quelle nicht erreichbar war, erscheint in den Ferien Unterricht. Bewegliche Ferientage kennt der Stundenplan nicht.
@@ -1029,6 +1030,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `GET`, `POST /api/passkeys`, `DELETE /api/passkeys/:id` | angemeldet | Eigene Passkeys |
 | `POST /api/me/password` | angemeldet | Eigenes Passwort ändern |
 | `PUT /api/me/settings` | angemeldet | Geburtstagserinnerung, Feiertage und Ferien für sich ein- oder ausschalten |
+| `POST`, `PUT` und `DELETE /api/subjects` | `admin` | Fach anlegen (`name`), umbenennen (`from`, `name`), aus der Liste löschen (`name`) |
 | `GET` und `PUT /api/settings`, `POST /api/settings/vacations` | `admin` | Bundesland lesen und setzen, Ferien neu laden |
 | `GET /api/members` | angemeldet | Mitglieder lesen |
 | `POST /api/members`, `PUT` und `DELETE /api/members/:id` | `admin` | Mitglieder verwalten |
@@ -1120,6 +1122,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.71.0 | Fächer im Stundenplan in der Verwaltung pflegen („Stundenpläne“, „Fächer“), neu dabei „GU (Gesamtunterricht)“. Datenbank unverändert |
 | 0.70.0 | Vorhersage: Niederschlagsmenge je Stunde und Tag (`mm`, `sum`). Stündlicher Niederschlag gilt jetzt für die angezeigte Stunde, Open-Meteo meldet ihn für die Stunde davor, auch an Terminen. Warnungen im Fenster sind zugeklappt. Datenbank unverändert |
 | 0.69.0 | Amtliche Wetterwarnungen: Ausrufezeichen am Wetter auf „Heute“ und der Familientafel, Warntext im Fenster der Vorhersage. Datenbank unverändert |
 | 0.68.0 | Familientafel: Feuerwerk zum Jahreswechsel, 1. Januar 0:00 bis 1:00 Uhr nach der Uhr des Geräts, ohne Ton, antippen beendet es. Bei „Bewegung reduzieren“ nur der Text. Vorschau am 31. Dezember mit fünf Tipps auf die Uhr. Neue Datei `public/feuerwerk.js`. Datenbank unverändert |
