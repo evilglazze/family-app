@@ -510,8 +510,9 @@ dialog.wetterfenster { width: min(60rem, calc(100vw - 2rem)); max-width: none; }
 .t-kwschalter + .t-art { margin-left: .5rem; }
 .t-art .chip { flex: none; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
 /* Stundenplan */
-.t-planwahl { display: flex; flex-wrap: wrap; gap: .5rem; }
-.t-planwahl .chip { flex: none; gap: .5rem; font-weight: 600; font-size: calc(var(--t) * 1.0625); }
+.t-planwahl { flex: none; gap: .5rem; max-width: 100%; min-width: calc(var(--t) * 10); font-weight: 600; font-size: calc(var(--t) * 1.0625); }
+.t-planwahl > span:not(.person) { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-planwahl .symbol { flex: none; color: var(--text-muted); }
 /* Fuellt den Rest der Seite, damit Wischen auch in einer Woche ohne Unterricht geht. */
 .t-plan { flex: 1; font-size: var(--t); }
 .t-plan .woche { grid-template-columns: calc(var(--t) * 3.5) repeat(5, minmax(0, 1fr)); }
@@ -696,6 +697,8 @@ dialog.hilfe { scroll-padding: 0; }
 /* Menue unter einem Knopf der Kopfzeile */
 dialog.menue { position: fixed; inset: var(--oben) var(--rechts) auto auto; width: max-content; min-width: 13.5rem; max-width: calc(100% - 2rem); max-height: calc(100dvh - var(--oben) - .5rem); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: .75rem; background: var(--surface); }
 dialog.menue::backdrop { background: none; }
+dialog.t-planmenue { inset: var(--oben) auto auto var(--links); min-width: max(13.5rem, var(--breite)); }
+.t-planmenue button > span:not(.person) { min-width: 0; overflow-wrap: anywhere; }
 .menue ul { display: grid; padding: 0; list-style: none; }
 .menue li + li { border-top: 1px solid var(--line); }
 .menue button { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3rem; padding: .25rem 1rem; border: 0; background: none; color: var(--text); text-align: left; }

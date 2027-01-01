@@ -415,6 +415,19 @@ async function ladeTafelPlan() {
   }
   tafel.zeichne?.();
 }
+// Kein Auswahlfeld des Geraets: Die Tafel zeichnet jede Minute neu und wuerde es dabei zuklappen.
+function tafelPlanMenue(anker, kinder) {
+  const d = h('dialog', { class: 'menue t-planmenue', 'aria-label': 'Stundenplan von', onclick: (e) => { if (e.target === d) d.close(); }, onclose: () => d.remove() }, h('ul', {}, kinder.map((m) =>
+    h('li', {}, h('button', { type: 'button', id: `t-plan-${m.id}`, 'aria-pressed': String(m.id === tafel.planPerson), onclick: () => { d.close(); tafel.planPerson = m.id; tafel.zeichne(); } }, kreis(m), h('span', {}, m.name))))));
+  const feld = anker.getBoundingClientRect();
+  d.style.setProperty('--oben', `${Math.round(feld.bottom + 6)}px`);
+  d.style.setProperty('--links', `${Math.round(Math.max(8, Math.min(feld.left, document.documentElement.clientWidth - 232)))}px`);
+  d.style.setProperty('--breite', `${Math.round(feld.width)}px`);
+  merkeWechsel(1);
+  document.body.append(d);
+  d.showModal();
+  d.querySelector('[aria-pressed=true]').focus();
+}
 function tafelPlan(inhalt, heute) {
   const montag = tafel.plan;
   const diese = montagVon([6, 0].includes(alsDatum(heute).getDay()) ? plusTage(heute, 2) : heute);
@@ -424,8 +437,9 @@ function tafelPlan(inhalt, heute) {
   const mitPlan = personen(tafel.daten.school.members);
   if (!mitPlan.some((m) => m.id === tafel.planPerson)) tafel.planPerson = mitPlan[0]?.id;
   const wer = tafel.planPerson;
-  const wahl = mitPlan.length > 1 && h('div', { class: 't-planwahl', role: 'group', 'aria-label': 'Stundenplan von' }, mitPlan.map((m) =>
-    h('button', { class: 'chip', type: 'button', id: `t-plan-${m.id}`, 'aria-pressed': String(m.id === wer), onclick: () => { tafel.planPerson = m.id; tafel.zeichne(); } }, kreis(m), m.name)));
+  const gewaehlt = mitPlan.find((m) => m.id === wer);
+  const wahl = mitPlan.length > 1 && h('button', { class: 'chip t-planwahl', type: 'button', id: 't-planwahl', 'aria-haspopup': 'dialog', 'aria-label': `Stundenplan von ${gewaehlt.name}, anderes Kind wählen`, onclick: (e) => tafelPlanMenue(e.currentTarget, mitPlan) },
+    kreis(gewaehlt), h('span', {}, gewaehlt.name), symbol('runter'));
   const leiste = h('div', { class: 't-monatsleiste' }, pfeil('t-vor', 'Vorige Woche', 'links', -7), h('h2', { 'aria-live': 'polite' }, wochenName(montag, true)), pfeil('t-nach', 'Nächste Woche', 'rechts', 7),
     tafelHeute(montag !== diese, () => zeigeTafelPlan(heute)), wahl, tafelArt(heute));
   const s = tafel.schule?.from === montag ? tafel.schule : null;
