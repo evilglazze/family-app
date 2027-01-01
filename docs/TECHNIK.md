@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.74.1
+**Stand:** Version 0.74.2
 
 ## 1. Überblick
 
@@ -1123,6 +1123,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.74.2 | Hilfe und Einführung an Wischen, Fächer und den Stundenplan der Familientafel angepasst. Datenbank unverändert |
 | 0.74.1 | Familientafel: Das Feld mit dem Namen steht über dem Stundenplan auch bei nur einem Kind. Datenbank unverändert |
 | 0.74.0 | Stundenplan in der App: Wischen wechselt am Handy den Schultag, über Freitag und Montag hinaus die Woche (`schultagDaneben()`), ab 768 px die Woche. In den Kalenderansichten geht Chrome beim Wischen nicht mehr zur vorigen Seite zurück. Datenbank unverändert |
 | 0.73.0 | Familientafel: Das Kind für den Stundenplan wird über ein Feld mit Liste gewählt (`tafelPlanMenue()`), die Namen stehen nicht mehr nebeneinander. Datenbank unverändert |
