@@ -168,6 +168,28 @@ test('Ein geloester Einzeltermin bekommt seine eigene Kopie der Packliste', (t) 
   assert.equal(a.pack(MAMA, l).items.length, 1);
 });
 
+test('Neue Serie ab einem Termin: Die Packliste zieht um oder wird kopiert, wenn vorher noch etwas ansteht', (t) => {
+  const a = packen(t);
+  const { serie, l } = anSerie(a, { start: '2027-01-05', repeat: woche([2]) });
+  const [x] = a.teil(MAMA, l, 'Badehose', [LENA]);
+  a.ruf('PUT /api/packs/items/:id/done', LENA, { done: true }, x);
+  const teile = (id, occurrence) => a.aendere(MAMA, id, { title: 'Kurs', start: occurrence, startTime: '12:00', members: [LENA, MAMA], private: false, repeat: woche([2]), scope: 'following', occurrence }).id;
+  // Der 5. und der 12. stehen noch aus: Die alte Serie behaelt ihre Liste samt Haken
+  const zwei = teile(serie, '2027-01-19');
+  const an = (id) => a.ruf('GET /api/packs', MAMA).packs.filter((p) => p.event?.id === id).map((p) => [p.id === l, p.event.date, kurz(p)]);
+  assert.deepEqual([an(serie), an(zwei)], [[[true, '2027-01-05', [['Badehose', LENA, true]]]], [[false, '2027-01-19', [['Badehose', LENA, false]]]]]);
+  // Alles davor ist vorbei: dieselbe Liste, und der alte Haken gilt nicht wieder
+  t.mock.timers.setTime(zeitpunkt('2027-01-18', '09:00'));
+  const [kopie] = a.ruf('GET /api/packs', MAMA).packs.filter((p) => p.event?.id === zwei);
+  a.ruf('PUT /api/packs/items/:id/done', LENA, { done: true }, kopie.items[0].id);
+  assert.equal(an(zwei)[0][2][0][2], true);
+  t.mock.timers.setTime(zeitpunkt('2027-01-27', '09:00'));
+  const drei = teile(zwei, '2027-02-02');
+  assert.deepEqual([an(zwei), an(drei)], [[], [[false, '2027-02-02', [['Badehose', LENA, false]]]]]);
+  assert.equal(a.ruf('GET /api/packs', MAMA).packs.find((p) => p.event?.id === drei).id, kopie.id);
+  assert.equal(a.db.prepare('SELECT done_at FROM pack_items WHERE list_id = ?').get(kopie.id).done_at, null);
+});
+
 test('"Alles gepackt" hakt das Offene fuer alle ab und laesst sich genau so zuruecknehmen', async (t) => {
   const a = packen(t);
   const { l, stand } = anSerie(a, { start: '2027-01-05', repeat: woche([2]) });

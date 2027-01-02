@@ -5,7 +5,7 @@ const { tagNummer, letzteNummer, nummerVon, ausrichten } = require('./wiederholu
 const { geburtsdatum, alterAm, geburtstagText, geburtstageZwischen, JAHR_UNBEKANNT } = require('./geburtstage.js');
 const { feiertage } = require('./feiertage.js');
 const { regelVon, leseWiederholung, leseErinnerung } = require('./regeln.js');
-const { packKopie, verknuepfungKopie } = require('./packtag.js');
+const { packKopie, packUmzug, verknuepfungKopie } = require('./packtag.js');
 const { leseWorte, passt, naechsterTag, dauerVon } = require('./suche.js');
 const { terminDatei, dateiName } = require('./termindatei.js');
 
@@ -77,14 +77,25 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
     return t;
   }
 
-  // Bei Serien: welcher einzelne Termin gemeint ist.
-  function leseUmfang(t, d) {
+  function terminDavor(t, tag) {
+    const regel = regelVon(t);
+    for (let n = nummerVon(regel, tag) - 1; n >= 0; n--) {
+      const davor = tagNummer(regel, n);
+      if (!ausgefallen.get(t.id, davor)) return davor;
+    }
+    return null;
+  }
+
+  // Bei Serien: welcher einzelne Termin gemeint ist und was die Aenderung umfasst: "one", "following" oder "all".
+  function leseUmfang(t, d, erlaubt = ['one', 'following', 'all']) {
     // Ein Geburtstag gilt immer als Ganzes.
-    if (!t.repeat_unit || t.birth_year !== null) return { nurEiner: false, tag: t.start_date };
-    if (d.scope !== 'one' && d.scope !== 'all') throw new ApiFehler(400, 'Ungültige Daten.');
+    if (!t.repeat_unit || t.birth_year !== null) return { umfang: 'all', nurEiner: false, tag: t.start_date };
+    if (!erlaubt.includes(d.scope)) throw new ApiFehler(400, 'Ungültige Daten.');
     const tag = datum(d.occurrence);
     if (!tag || nummerVon(regelVon(t), tag) < 0 || ausgefallen.get(t.id, tag)) throw new ApiFehler(409, 'Der Termin wurde inzwischen geändert.');
-    return { nurEiner: d.scope === 'one', tag };
+    // Findet davor kein Termin statt, ist "diesen und alle folgenden" die ganze Serie.
+    const davor = d.scope === 'following' ? terminDavor(t, tag) : null;
+    return { umfang: d.scope === 'following' && !davor ? 'all' : d.scope, nurEiner: d.scope === 'one', tag, davor };
   }
 
   // Von Kindern Angelegtes bleibt fuer die Eltern sichtbar. Aeltere, noch geoeffnete Apps kennen "private" nicht.
@@ -334,7 +345,7 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
     'POST /api/events/:id/share': { lauf(ctx) {
       const t = hole(ctx, true);
       if (t.birth_year !== null) throw new ApiFehler(400, 'Geburtstage lassen sich nicht teilen.');
-      const { nurEiner, tag } = leseUmfang(t, ctx.daten);
+      const { nurEiner, tag } = leseUmfang(t, ctx.daten, ['one', 'all']);
       const ausnahmen = db.prepare('SELECT occurrence FROM event_exceptions WHERE event_id = ? ORDER BY occurrence').all(t.id).map((x) => x.occurrence);
       return { name: dateiName(t.title), ical: terminDatei(t, { regel: regelVon(t), ausnahmen, tag: nurEiner ? tag : null, notiz: jaNein(ctx.daten.note ?? false), instanz: push.publicKey }) };
     } },
@@ -349,8 +360,15 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
         melde(vorher, zuschauer(alt.id));
         return { id: alt.id };
       }
-      const { nurEiner, tag } = leseUmfang(alt, ctx.daten);
-      const neu = lese(ctx.daten, privat, { alt, nurEiner, tag });
+      const { umfang, nurEiner, tag, davor } = leseUmfang(alt, ctx.daten);
+      const teilen = umfang === 'following';
+      // Die neue Serie rechnet ab dem gewaehlten Tag, als haette die alte dort begonnen.
+      const abHier = teilen ? { ...alt, start_date: tag, due_date: tag, end_date: plusTage(tag, tageZwischen(alt.start_date, alt.end_date)) } : alt;
+      const neu = lese(ctx.daten, privat, { alt: abHier, nurEiner, tag });
+      // Eine Serie am 31. faellt im Februar auf den 28. Von dort aus liefe sie fuer immer am 28. weiter.
+      if (teilen && ['month', 'year'].includes(neu.felder.repeat_unit) && neu.felder.start_date === tag && tag.slice(8) !== alt.start_date.slice(8)) {
+        throw new ApiFehler(400, `Dieser Monat hat keinen ${Number(alt.start_date.slice(8))}. Öffne dafür den Termin davor oder danach.`);
+      }
       const vorher = betroffene(alt.id);
       const vorherZuschauer = zuschauer(alt.id);
       const f = neu.felder;
@@ -361,20 +379,26 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
       const dateien = anhaenge.pruefe(ctx.daten.files ?? anhaenge.vonTermin(alt.id).map((x) => x.id), ctx.sitzung.member, alt.id);
       let entfernt = [];
       const id = db.transaktion(() => {
-        if (!nurEiner) {
+        if (umfang === 'all') {
           entfernt = anhaenge.setze(alt.id, dateien);
           verschiebeAusnahmen(alt, f);
           return schreibe(alt.id, { ...f, remind_since: zeitGeaendert || f.remind !== alt.remind ? Date.now() : alt.remind_since }, neu.personen);
         }
-        // Ein einzelner Termin loest sich aus der Serie und ist danach eigenstaendig.
+        // Ein einzelner Termin loest sich aus der Serie und ist danach eigenstaendig. Bei "following" endet die alte
+        // Serie mit dem Termin davor, und ab hier beginnt eine neue.
         // Packlisten kommen als Kopie mit: alle, die genannten oder (aeltere, noch geoeffnete Apps) keine.
         const { copyPacks } = ctx.daten;
         const nur = Array.isArray(copyPacks) ? new Map(copyPacks.filter((p) => Number.isInteger(p?.id)).map((p) => [p.id, p.remind === true])) : undefined;
-        const kopierePackliste = copyPacks === false ? () => false : packKopie(db, alt, tag, ctx.sitzung.member.id, nur);
+        const kopierePackliste = copyPacks === false ? () => false
+          : teilen && plusTage(davor, tageZwischen(alt.start_date, alt.end_date)) < ortszeit(Date.now()).tag ? packUmzug(db, alt, tag, nur) : packKopie(db, alt, tag, ctx.sitzung.member.id, nur);
         const verknuepfe = verknuepfungKopie(db, alt.id);
-        db.prepare('INSERT INTO event_exceptions (event_id, occurrence) VALUES (?, ?)').run(alt.id, tag);
+        const ausnahmen = teilen && f.repeat_unit ? db.prepare('SELECT occurrence FROM event_exceptions WHERE event_id = ? AND occurrence > ?').all(alt.id, tag) : [];
+        if (teilen) db.prepare('UPDATE events SET repeat_until = ? WHERE id = ?').run(davor, alt.id);
+        else db.prepare('INSERT INTO event_exceptions (event_id, occurrence) VALUES (?, ?)').run(alt.id, tag);
         // Der geloeste Termin verweist auf dieselben Dateien, sie werden nicht kopiert.
         const neueId = schreibe(null, { ...f, remind_since: Date.now(), created_by: alt.created_by, import_id: alt.import_id }, neu.personen);
+        for (const { occurrence } of ausnahmen) db.prepare('INSERT INTO event_exceptions (event_id, occurrence) VALUES (?, ?)').run(neueId, occurrence);
+        if (ausnahmen.length) verschiebeAusnahmen({ ...abHier, id: neueId }, f);
         anhaenge.setze(neueId, dateien);
         if (kopierePackliste(neueId)) live.melde('packs');
         if (verknuepfe(neueId)) live.melde('shopping');
@@ -388,9 +412,10 @@ function terminRouten({ db, live, push, ferien, anhaenge }) {
 
     'DELETE /api/events/:id': { lauf(ctx) {
       const alt = hole(ctx);
-      const { nurEiner, tag } = leseUmfang(alt, ctx.daten);
+      const { umfang, nurEiner, tag, davor } = leseUmfang(alt, ctx.daten);
       const wer = zuschauer(alt.id);
       if (nurEiner) db.prepare('INSERT INTO event_exceptions (event_id, occurrence) VALUES (?, ?)').run(alt.id, tag);
+      else if (umfang === 'following') db.prepare('UPDATE events SET repeat_until = ? WHERE id = ?').run(davor, alt.id);
       else {
         const dateien = anhaenge.vonTermin(alt.id).map((x) => x.id);
         db.prepare('DELETE FROM events WHERE id = ?').run(alt.id);

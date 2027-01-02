@@ -237,7 +237,7 @@ function listenFeld(e, { titel, beiWahl = () => {} }) {
     ...einkaufAm(e).map((l) => { const remind = l.events.find((x) => x.id === e.id).remind; return { art: 'einkauf', id: l.id, name: l.name, remind, warRemind: remind, war: true }; })] : [];
   if (e && !e.repeat && !alte.length && e.end < alsTag(new Date())) return null;
   let zeilen = alte.map((z) => ({ ...z }));
-  let lage = { serie: Boolean(e?.repeat), nurEiner: false };
+  let lage = { serie: Boolean(e?.repeat), nurEiner: false, folgende: false };
   const liste = h('ul', { class: 'zeilen terminlisten' });
   const hinweis = h('small', { role: 'status' });
   const hat = (art, id) => zeilen.some((z) => z.art === art && z.id === id);
@@ -276,12 +276,12 @@ function listenFeld(e, { titel, beiWahl = () => {} }) {
     lage = { ...lage, ...neu };
     const weg = alte.some((z) => !hat(z.art, z.id));
     hinweis.textContent = [zeilen.some((z) => z.remind) && 'Erinnert wird um 18 Uhr, wenn noch etwas fehlt, und nur wer beim Termin eingetragen ist.',
-      lage.nurEiner ? (zeilen.some((z) => z.art === 'pack') && 'Packlisten bekommt dieser Termin als eigene Kopie.') : lage.serie && zeilen.length > 0 && 'Gilt für jeden Termin der Serie.',
-      weg && (lage.nurEiner ? 'Die anderen Termine behalten ihre Listen.' : 'Entfernte Listen bleiben unter „Listen“ erhalten.')].filter(Boolean).join(' ');
+      lage.nurEiner ? (zeilen.some((z) => z.art === 'pack') && 'Packlisten bekommt dieser Termin als eigene Kopie.') : lage.folgende ? zeilen.length > 0 && 'Gilt für diesen und alle folgenden Termine.' : lage.serie && zeilen.length > 0 && 'Gilt für jeden Termin der Serie.',
+      weg && (lage.nurEiner ? 'Die anderen Termine behalten ihre Listen.' : lage.folgende ? 'Frühere Termine behalten ihre Listen.' : 'Entfernte Listen bleiben unter „Listen“ erhalten.')].filter(Boolean).join(' ');
     hinweis.hidden = !hinweis.textContent;
   }
-  // Nach dem Speichern des Termins. Ein geloester Einzeltermin hat Kopien der genannten Packlisten schon bekommen (kopien()).
-  async function speichere(id, nurEiner) {
+  // Nach dem Speichern des Termins. Ein geloester Einzeltermin oder eine neue Serie hat die genannten Packlisten schon bekommen (kopien()).
+  async function speichere(id, geloest) {
     // Neue Listen heissen wie der Termin, eine zweite derselben Art wie ihre Vorlage, sonst mit Nummer.
     const namen = new Set();
     const neuerName = (art, sonst) => {
@@ -292,12 +292,12 @@ function listenFeld(e, { titel, beiWahl = () => {} }) {
       return name;
     };
     const angelegt = [];
-    if (!nurEiner) for (const z of alte) if (z.art === 'pack' && !hat('pack', z.id)) await api('PUT', `packs/${z.id}`, { name: z.name, event: null });
+    if (!geloest) for (const z of alte) if (z.art === 'pack' && !hat('pack', z.id)) await api('PUT', `packs/${z.id}`, { name: z.name, event: null });
     const add = [];
     for (const z of zeilen) {
       if (z.war && z.remind === z.warRemind) continue;
       if (z.art === 'pack') {
-        if (z.war) { if (!nurEiner) await api('PUT', `packs/${z.id}`, { name: z.name, remind: z.remind }); }
+        if (z.war) { if (!geloest) await api('PUT', `packs/${z.id}`, { name: z.name, remind: z.remind }); }
         else if (z.id) await api('PUT', `packs/${z.id}`, { name: z.name, event: { id }, remind: z.remind });
         else angelegt.push((await api('POST', 'packs', { name: neuerName('pack', z.vorlage ? z.name : 'Packliste'), template: false, from: z.vorlage || null, event: { id }, remind: z.remind })).id && 'pack');
       } else add.push({ id: z.id || (angelegt.push('einkauf'), (await api('POST', 'shopping/lists', { name: neuerName('einkauf', 'Einkaufsliste') })).id), remind: z.remind });

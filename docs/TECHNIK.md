@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.75.0
+**Stand:** Version 0.76.0
 
 ## 1. Überblick
 
@@ -482,6 +482,8 @@ Die Regel steht nur in `sicht()` in `server/termine.js`. Jede Ausgabe muss sie b
 - Die App lädt nur die angezeigten Wochen, die Liste höchstens 12 Monate. Der Server erlaubt 371 Tage je Abruf. Serien berechnet der Server dabei.
 - „Nur diesen Termin“ ändern: Der Tag kommt als Ausnahme in `event_exceptions`, und ein eigenständiger Termin entsteht. Spätere Änderungen an der Serie wirken darauf nicht mehr.
 - „Nur diesen Termin“ löschen: nur die Ausnahme.
+- „Diesen und alle folgenden“ ändern (seit 0.76.0): Die alte Serie endet mit dem letzten Termin davor (`repeat_until`), ab dem gewählten Tag entsteht eine neue. Spätere Ausnahmen kommen mit, damit gelöschte und einzeln geänderte Tage nicht doppelt erscheinen. Anhänge und Einkaufslisten gelten für beide. Packlisten ziehen um, wenn von der alten Serie nichts mehr aussteht, sonst bekommt die neue Kopien. Gibt es keinen früheren Termin, wirkt es wie „Alle Termine“. Monatliche Serien am 29. bis 31. lassen sich nicht in einem Monat teilen, der diesen Tag nicht hat.
+- „Diesen und alle folgenden“ löschen: Die Serie endet mit dem letzten Termin davor.
 - „Alle Termine“ ändern wirkt auf die ganze Serie, auch rückwirkend. Wird der Termin verschoben, wandert die Serie um denselben Abstand mit, bei wöchentlichen auch die Wochentage. Ausgelassene Tage wandern mit. Ändert sich der Rhythmus selbst, bleiben sie am alten Datum.
 
 ### Termin ansehen und ändern (seit 0.54.0)
@@ -1063,7 +1065,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 | `PUT /api/packs/items/:id/done` | angemeldet | Haken setzen oder entfernen |
 | `PUT /api/packs/:id/done` | angemeldet | `done: true` hakt alles Offene ab und liefert `ids`, `done: false` mit `ids` nimmt genau das zurück |
 | `POST /api/packs/items/:id/template` | Erwachsene | Eintrag in die Vorlage übernehmen |
-| `PUT` und `DELETE /api/events/:id` | laut Abschnitt 8 | Ändern, löschen. Bei Serien mit `scope` (`one`, `all`) und `occurrence` (Tag). `PUT` liefert die `id`, bei `one` die des gelösten Termins |
+| `PUT` und `DELETE /api/events/:id` | laut Abschnitt 8 | Ändern, löschen. Bei Serien mit `scope` (`one`, `following`, `all`) und `occurrence` (Tag). `PUT` liefert die `id`, bei `one` die des gelösten Termins, bei `following` die der neuen Serie |
 | `POST /api/files` | angemeldet | Anhang hochladen, Name im Kopf `X-Dateiname`. Antwort ist die Nummer für `files` am Termin |
 | `GET /api/files/:id` | wer den Termin oder Kontakt sieht, bei Zetteln alle | Anhang abrufen |
 | `GET /api/timetable?from=…&to=…` | angemeldet | Stunden je Person und Tag, fertig berechnet, höchstens 32 Tage |
@@ -1123,6 +1125,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.76.0 | Serien ändern und löschen mit „Diesen und alle folgenden“ (`scope: following`). Datenbank unverändert |
 | 0.75.0 | Monat am Handy: bis zu fünf Termine je Tag statt drei, die Höhe je Woche setzt `--zeilen` in `monatsBalken()`. „Heute“ steht in der Kopfzeile. Monat überall: Der Name der Ferien steht an der Schattierung (`ferienNamen()`), je Monat einmal. Datenbank unverändert |
 | 0.74.2 | Hilfe und Einführung an Wischen, Fächer und den Stundenplan der Familientafel angepasst. Datenbank unverändert |
 | 0.74.1 | Familientafel: Das Feld mit dem Namen steht über dem Stundenplan auch bei nur einem Kind. Datenbank unverändert |

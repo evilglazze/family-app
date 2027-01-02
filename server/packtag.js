@@ -65,6 +65,21 @@ function packKopie(db, termin, tag, personId, nur) {
   };
 }
 
+// Beginnt ab einem Termin eine neue Serie und ist von der alten nichts mehr offen, ziehen die Packlisten um.
+// Haken bleiben nur, wenn gerade fuer diesen Tag gepackt wird. Sonst gaelten alte Haken in der neuen Serie wieder.
+function packUmzug(db, termin, tag, nur) {
+  const stand = packTage(db).aktuell(termin);
+  const ab = stand?.tag === tag ? stand.seit : Number.MAX_SAFE_INTEGER;
+  const listen = db.prepare('SELECT id, remind FROM pack_lists WHERE event_id = ?').all(termin.id).filter((l) => !nur || nur.has(l.id));
+  return (neueId) => {
+    for (const l of listen) {
+      db.prepare('UPDATE pack_lists SET event_id = ?, remind = ?, remind_since = ? WHERE id = ?').run(neueId, nur ? Number(nur.get(l.id)) : l.remind, Date.now(), l.id);
+      db.prepare('UPDATE pack_items SET done_at = NULL WHERE list_id = ? AND done_at < ?').run(l.id, ab);
+    }
+    return listen.length > 0;
+  };
+}
+
 // Einkaufslisten bleiben dieselben, der geloeste Termin bekommt nur die Verknuepfungen.
 function verknuepfungKopie(db, terminId) {
   const listen = db.prepare('SELECT list_id, remind FROM event_lists WHERE event_id = ? ORDER BY id').all(terminId);
@@ -74,4 +89,4 @@ function verknuepfungKopie(db, terminId) {
   };
 }
 
-module.exports = { packTage, packKopie, verknuepfungKopie };
+module.exports = { packTage, packKopie, packUmzug, verknuepfungKopie };

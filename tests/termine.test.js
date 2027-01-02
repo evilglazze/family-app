@@ -155,6 +155,45 @@ test('Serie: nur dieser Termin oder alle', (t) => {
   assert.deepEqual([tage(), tage(MAMA)], [[], ['2027-01-13']]);
 });
 
+test('Serie: diesen und alle folgenden aendern', (t) => {
+  const a = aufbau(t);
+  const s = { ...DATEN, members: [MAMA, PAPA], endTime: '11:00', repeat: { unit: 'week', every: 1, days: [2] } };
+  const id = a.neu(MAMA, s);
+  const sicht = () => a.liste(MAMA, '2027-01-01', '2027-02-12').map((e) => `${e.start.slice(5)} ${e.startTime}${e.repeat ? '' : ' einzeln'}`);
+  a.loesche(MAMA, id, { scope: 'one', occurrence: '2027-02-02' });
+  a.aendere(MAMA, id, { ...s, repeat: null, scope: 'one', occurrence: '2027-01-26', start: '2027-01-26', startTime: '08:00' });
+  a.leere();
+  // Ab dem 19. eine andere Uhrzeit und ein anderer Wochentag. Geloeschtes und einzeln Geaendertes taucht nicht doppelt auf.
+  const { id: neu } = a.aendere(MAMA, id, { ...s, scope: 'following', occurrence: '2027-01-19', start: '2027-01-20', end: '2027-01-20', startTime: '12:00', endTime: '13:00' });
+  assert.notEqual(neu, id);
+  assert.deepEqual(sicht(), ['01-05 10:00', '01-12 10:00', '01-20 12:00', '01-26 08:00 einzeln', '02-10 12:00']);
+  assert.deepEqual(a.leere(), [[PAPA, 'Termin geändert: T', 'Mittwoch, 20. Januar, 12:00 · von Mama']]);
+  assert.deepEqual(a.liste(MAMA, '2027-01-01', '2027-01-06')[0].repeat.until, '2027-01-12');
+  // Ohne frueheren Termin ist es die ganze Serie, es entsteht keine zweite
+  assert.equal(a.aendere(MAMA, neu, { ...s, title: 'Neu', repeat: { unit: 'week', every: 1, days: [3] }, scope: 'following', occurrence: '2027-01-20', start: '2027-01-20' }).id, neu);
+  // Loeschen ab einem Tag laesst Frueheres stehen, am ersten Termin verschwindet alles
+  a.loesche(PAPA, neu, { scope: 'following', occurrence: '2027-02-10' });
+  assert.deepEqual(sicht(), ['01-05 10:00', '01-12 10:00', '01-20 10:00', '01-26 08:00 einzeln']);
+  a.loesche(PAPA, id, { scope: 'following', occurrence: '2027-01-05' });
+  assert.deepEqual(sicht(), ['01-20 10:00', '01-26 08:00 einzeln']);
+  assert.throws(() => a.loesche(OPA, neu, { scope: 'following', occurrence: '2027-01-20' }), { status: 404 });
+});
+
+test('Serie teilen: alle zwei Wochen bleibt im Takt, der 31. wandert nicht auf den 28.', (t) => {
+  const a = aufbau(t);
+  const z = { ...DATEN, members: [MAMA], repeat: { unit: 'week', every: 2, days: [2, 4] } };
+  const id = a.neu(MAMA, z);
+  const tage = (von, bis) => a.liste(MAMA, von, bis).map((e) => e.start.slice(5));
+  const vorher = tage('2027-01-01', '2027-03-01');
+  a.aendere(MAMA, id, { ...z, title: 'Anders', scope: 'following', occurrence: '2027-01-21', start: '2027-01-21' });
+  assert.deepEqual(tage('2027-01-01', '2027-03-01'), vorher);
+  const m = { ...DATEN, start: '2027-07-31', members: [MAMA], repeat: { unit: 'month', every: 1 } };
+  const monat = a.neu(MAMA, m);
+  assert.throws(() => a.aendere(MAMA, monat, { ...m, scope: 'following', occurrence: '2027-09-30', start: '2027-09-30' }), { status: 400, message: /keinen 31\./ });
+  a.aendere(MAMA, monat, { ...m, scope: 'following', occurrence: '2027-08-31', start: '2027-08-31' });
+  assert.deepEqual(a.liste(MAMA, '2027-07-31', '2027-12-31').filter((e) => e.repeat.unit === 'month').map((e) => e.start.slice(5)), ['07-31', '08-31', '09-30', '10-31', '11-30', '12-31']);
+});
+
 test('Mehrtaegige Termine erscheinen auch, wenn sie vorher begonnen haben', (t) => {
   const a = aufbau(t);
   a.neu(MAMA, { start: '2027-01-30', startTime: '', end: '2027-02-02' });

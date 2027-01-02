@@ -598,7 +598,7 @@ function terminDialog(e, vorgabe = {}) {
     await lade('events');
   } }, text);
   const umfangFeld = serieVorher && h('fieldset', {}, h('legend', {}, 'Änderung gilt für'),
-    h('div', { class: 'auswahl' }, waehle('radio', 'scope', [['one', 'Nur diesen Termin'], ['all', 'Alle Termine']], (x) => x === umfang, (x) => { umfang = x; stelleEin(); })));
+    h('div', { class: 'auswahl' }, waehle('radio', 'scope', [['one', 'Nur diesen Termin'], ['following', 'Diesen und alle folgenden'], ['all', 'Alle Termine']], (x) => x === umfang, (x) => { umfang = x; stelleEin(); })));
 
   const listen = listenFeld(e, { titel: () => (privat.an() ? '' : titel.querySelector('input').value.trim()), beiWahl: () => stelleEin() });
 
@@ -610,11 +610,11 @@ function terminDialog(e, vorgabe = {}) {
     end.min = start.value;
     abholName.hidden = abholer !== 'text';
     farbe.zeichne();
-    anhaenge.hinweis(!(serieVorher || wiederholung.serie()) ? '' : nurEiner ? 'Änderungen gelten nur für diesen Termin.' : 'Gilt für alle Termine der Serie.');
+    anhaenge.hinweis(!(serieVorher || wiederholung.serie()) ? '' : nurEiner ? 'Änderungen gelten nur für diesen Termin.' : umfang === 'following' ? 'Gilt für diesen und alle folgenden Termine.' : 'Gilt für alle Termine der Serie.');
     wiederholung.stelleEin(nurEiner);
     const alle = [...new Set([...gruppe, ...(Number(abholer) ? [Number(abholer)] : [])])];
     erinnerung.stelleEin({ tag: start.value, zeit: ganztag.checked ? '' : startTime.value, serie: nurEiner ? '' : wiederholung.serie(), gruppe: alle });
-    listen?.stelleEin({ serie: Boolean(wiederholung.serie()), nurEiner });
+    listen?.stelleEin({ serie: Boolean(wiederholung.serie()), nurEiner, folgende: serieVorher && umfang === 'following' });
     hinweis.textContent = zustand.me.role === 'child' && (!e || e.createdBy === zustand.me.id) ? 'Deine Eltern können deine Termine auch sehen.' : '';
     warnung.textContent = !gruppe.length ? 'Wähle aus, für wen der Termin ist.' : sichtWarnung(alle, privat.an(), 'Termin');
     mehr.erneuere();
@@ -664,15 +664,14 @@ function terminDialog(e, vorgabe = {}) {
       mehr.knopf, mehr.felder, erinnerungWarnung,
     ].filter(Boolean), senden('Speichern'), async (f) => {
       const files = await anhaenge.werte();
-      const nurEiner = serieVorher && umfang === 'one';
       const { id } = await api(e ? 'PUT' : 'POST', e ? `events/${e.id}` : 'events', {
         files, title: f.title, category: Number(f.category), start: f.start, startTime: ganztag.checked ? '' : f.startTime, end: f.end, endTime: ganztag.checked ? '' : f.endTime,
         members: gruppe, pickupMember: Number(abholer) || null, pickupText: abholer === 'text' ? f.pickupText : '', place: f.place, note: f.note, private: privat.an(), hideOnBoard: privat.ausgeblendet(), color: farbe.wert(),
-        repeat: wiederholung.werte(), ...erinnerung.werte(), ...(e && { scope: umfang, occurrence: e.start }), ...(nurEiner && listen && { copyPacks: listen.kopien() }),
+        repeat: wiederholung.werte(), ...erinnerung.werte(), ...(e && { scope: umfang, occurrence: e.start }), ...(serieVorher && umfang !== 'all' && listen && { copyPacks: listen.kopien() }),
       });
       // Der Termin ist gespeichert. Klappen die Listen nicht, darf der Dialog ihn nicht ein zweites Mal anlegen.
       let problem = '';
-      try { await listen?.speichere(id, nurEiner); } catch (err) { problem = `Der Termin ist gespeichert, die Listen nicht: ${err.message}`; }
+      try { await listen?.speichere(id, serieVorher && id !== e.id); } catch (err) { problem = `Der Termin ist gespeichert, die Listen nicht: ${err.message}`; }
       d.close();
       // Ein Filter soll den gerade gespeicherten Termin nicht verstecken.
       if (zustand.nurKategorie !== Number(f.category)) zustand.nurKategorie = null;
@@ -684,6 +683,7 @@ function terminDialog(e, vorgabe = {}) {
     e && !serieVorher && loeschen('Termin löschen', 'all', `„${e.title}“ löschen?`),
     serieVorher && h('div', {},
       loeschen('Nur diesen Termin löschen', 'one', `„${e.title}“ nur am ${langerTag(e.start)} löschen?`),
+      loeschen('Diesen und alle folgenden löschen', 'following', `„${e.title}“ ab ${langerTag(e.start)} löschen? Frühere Termine bleiben.`),
       loeschen('Alle Termine löschen', 'all', `„${e.title}“ mit allen Wiederholungen löschen, auch den vergangenen?`)),
   ].filter(Boolean), undefined, 'h-termin');
   d.addEventListener('close', anhaenge.raeumeAuf);
