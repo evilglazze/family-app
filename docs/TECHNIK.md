@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.76.0
+**Stand:** Version 0.77.0
 
 ## 1. Überblick
 
@@ -1125,6 +1125,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.77.0 | Monat am Computer und auf der Familientafel mit bis zu fünf Terminen je Tag. Auf der Tafel bekommen volle Wochen mehr Höhe, bei Platzmangel rücken die Zeilen enger (Klasse `dicht`), danach wird gescrollt. Datenbank unverändert |
 | 0.76.0 | Serien ändern und löschen mit „Diesen und alle folgenden“ (`scope: following`). Datenbank unverändert |
 | 0.75.0 | Monat am Handy: bis zu fünf Termine je Tag statt drei, die Höhe je Woche setzt `--zeilen` in `monatsBalken()`. „Heute“ steht in der Kopfzeile. Monat überall: Der Name der Ferien steht an der Schattierung (`ferienNamen()`), je Monat einmal. Datenbank unverändert |
 | 0.74.2 | Hilfe und Einführung an Wischen, Fächer und den Stundenplan der Familientafel angepasst. Datenbank unverändert |

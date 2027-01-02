@@ -236,7 +236,7 @@ function monatsPfeile() {
 
 // Am Desktop stehen die Termine im Tag. Die Zelle fasst drei Zeilen, der Rest wird gezaehlt.
 function tagesTermine(am, tag) {
-  const passen = am.length > 3 ? 2 : 3;
+  const passen = am.length > 5 ? 4 : 5;
   return h('span', { class: 'imtag' }, am.slice(0, passen).map((e) => {
     const farbe = farbeVon(e);
     return h('span', { class: `kurztermin${farbe ? '' : ' neutral'}`, 'data-farbe': farbe }, tag === e.start && e.startTime && h('span', { class: 'uhr' }, `${e.startTime} `), e.title);
@@ -280,9 +280,8 @@ function ferienNamen(raster, ferienVon) {
 
 // Auf dem Handy liegen die Termine als Balken ueber den Tagen, mehrtaegige laufen durch. Je Tag passen fuenf Zeilen,
 // sind es mehr, steht in der letzten die Zahl der uebrigen. Jede Woche ist so hoch, wie ihr vollster Tag es braucht. Angetippt wird immer der Tag darunter.
-// Die Familientafel nutzt dasselbe mit eigenen Daten und so vielen Zeilen, wie auf den Bildschirm passen. Dort waechst
-// keine Woche ("passen"): Sind unten keine zwei Tage nebeneinander frei, steht der Name der Ferien neben der Tageszahl. Er verdraengt nie einen Termin.
-function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand.events.filter(passt), spuren = 5, mitUhr = false, ferienVon = ferienAm, passen = Infinity } = {}) {
+// Die Familientafel nutzt dasselbe mit eigenen Daten. Dort ist die Hoehe knapp ("eng"): Sind unten keine zwei Tage nebeneinander frei, steht der Name der Ferien neben der Tageszahl. Er verdraengt nie einen Termin.
+function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand.events.filter(passt), spuren = 5, mitUhr = false, ferienVon = ferienAm, eng = false } = {}) {
   const raster = monatsRaster(monat);
   const balken = [];
   const namen = ferienNamen(raster, ferienVon);
@@ -300,6 +299,7 @@ function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand
       if (t.spur < 0) t.spur = belegt.push(Array(7).fill(false)) - 1;
       belegt[t.spur].fill(true, t.von, t.bis + 1);
     }
+    const passen = eng ? Math.max(Math.min(belegt.length, spuren), 1) : Infinity;
     const zuViel = tage.map((_, i) => belegt.slice(spuren).some((s) => s[i]));
     const sichtbar = (t, i) => t.spur < spuren - 1 || (t.spur === spuren - 1 && !zuViel[i]);
     for (const t of termine) {
@@ -315,7 +315,7 @@ function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand
       if (voll) balken.push(legeAuf(spuren - 1, h('span', { class: 'balken mehrzahl', 'aria-hidden': 'true' }, `+${termine.filter((t) => t.von <= i && t.bis >= i && !sichtbar(t, i)).length}`), w, i + versatz));
     });
     // Ruhige Wochen bleiben niedrig, damit die Tagesliste nicht unnoetig weit unten steht.
-    for (const z of zellen.slice(w * 7, w * 7 + 7).flat()) z.style.setProperty('--zeilen', Math.min(belegt.length, spuren) + (hier.length ? 1 : 0));
+    for (const z of zellen.slice(w * 7, w * 7 + 7).flat()) z.style.setProperty('--zeilen', Math.min(belegt.length, spuren) + (hier.length && !eng ? 1 : 0));
     for (const f of hier) {
       // Ein einzelner Ferientag ist zu schmal fuer den Namen, er darf dann in den Nachbartag ragen.
       const rechts = f.n === 1 && f.von > 0;

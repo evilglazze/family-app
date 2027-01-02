@@ -122,7 +122,7 @@ test('Monat am Handy: bis zu fuenf Termine je Tag, ruhige Wochen bleiben niedrig
   // Auf der Tafel verdraengt der Name keinen Termin.
   const tafel = (n, start = '2027-01-06', end = start) => {
     const tage = Array.from({ length: 35 }, (_, i) => Object.assign(element(), { dazu: [], classList: { contains: (k) => k === 'feiertag' && i === 7 }, append(x) { this.dazu.push(x.text); } }));
-    const teile = monatsBalken(0, tage, { monat: '2027-01', events: am(start, n).map((e) => ({ ...e, end })), spuren: 2, passen: 2, ferienVon: ferien('Ferien', '2027-01-04', '2027-01-08') });
+    const teile = monatsBalken(0, tage, { monat: '2027-01', events: am(start, n).map((e) => ({ ...e, end })), eng: true, ferienVon: ferien('Ferien', '2027-01-04', '2027-01-08') });
     return kopie([teile.map((b) => b.text), tage.flatMap((z, i) => z.dazu.map((x) => [i, x]))]);
   };
   assert.deepEqual(tafel(1), [['T0', 'Ferien'], []], 'unten ist frei');

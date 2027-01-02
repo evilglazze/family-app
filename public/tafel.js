@@ -377,9 +377,15 @@ function tafelMonat(inhalt, heute) {
   const raster = h('div', { class: `t-monat${wochen ? ' mitkw' : ''}`, 'aria-busy': String(!k) }, wochen && h('span', { class: 'wochentag', 'aria-hidden': 'true' }, 'KW'), TAGE.map((t) => h('span', { class: 'wochentag', 'aria-hidden': 'true' }, t.slice(0, 2))), wochenzahlen, zellen);
   ersetze(inhalt, leiste, raster);
   mitWischen(raster, (n) => { const ziel = monatPlus(tafel.monat, n); if (ziel < monatPlus(dieser, -MONATE_ZURUECK) || ziel > monatPlus(dieser, MONATE_VOR)) return false; zeigeTafelMonat(ziel); return true; }, () => inhalt.querySelector('.t-monat'));
-  // Erst jetzt steht fest, wie hoch ein Tag ist: oben die Zahl, darunter Zeilen von 22 Pixeln.
-  const passen = Math.floor((zellen[0].clientHeight - 31) / 22);
-  if (k) raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, spuren: Math.max(passen, 2), mitUhr: true, ferienVon: (tag) => tafelFrei(tag)[1], passen }));
+  if (!k) return;
+  raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, mitUhr: true, ferienVon: (tag) => tafelFrei(tag)[1], eng: true }));
+  // Volle Wochen bekommen den Platz der ruhigen. Passt auch die vollste in eine gleich hohe Zeile, bleiben alle gleich.
+  // Reicht es fuer alle zusammen nicht, ruecken die Zeilen enger. Erst danach laesst sich die Seite schieben.
+  const hoehen = zellen.filter((_, i) => i % 7 === 0).map((z) => parseFloat(getComputedStyle(z).minHeight));
+  const unten = parseFloat(getComputedStyle(raster.closest('.tafel')).paddingBottom);
+  const platz = innerHeight - unten - 2 - (raster.getBoundingClientRect().top + scrollY) - raster.querySelector('.wochentag').offsetHeight;
+  raster.classList.toggle('gleich', Math.max(...hoehen) * hoehen.length <= platz);
+  raster.classList.toggle('dicht', hoehen.reduce((a, b) => a + b) > platz);
 }
 function tafelWoche(inhalt, heute, uhr) {
   const k = tafel.kalender?.month === tafel.monat ? tafel.kalender : null;
