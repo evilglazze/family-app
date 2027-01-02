@@ -114,6 +114,7 @@ function ansichtKalender() {
     ersetze(blaettern, breit && monat && (woche ? wochenPfeile() : monatsPfeile()));
     ersetze(art, breit && arten().map(([id, text, , an, aktion]) => knopf(id, text, an, aktion)));
     ersetze(knoepfe, breit ? [monat && heuteKnopf(), kopfKnopf('Neu', 'haupt', () => terminDialog())] : [
+      monat && !woche && zustand.tag !== alsTag(new Date()) && heuteKnopf(' pille'),
       rund('kalender-art', `Darstellung: ${artName}`, artBild, (e) => artMenue(e.currentTarget, arten(), hilfeZiel()), { 'aria-haspopup': 'dialog' }),
       !zustand.alsPlan && rund('filter-auf', nur.length ? `Filter, nur ${nur.join(', ')}` : 'Filter', 'filter', () => { filterOffen = !filterOffen; zustand.neuZeichnen(); }, { class: `ichknopf${nur.length ? ' an' : ''}`, 'aria-expanded': String(filterOffen) }),
       rund('termin-neu', 'Neuer Termin', 'plus', () => terminDialog(), { class: 'ichknopf plus' })]);
@@ -148,7 +149,7 @@ function wochenAnsicht(bereit, art) {
     uhr: `${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`, zeilen: breit ? 2.4 : 2.7, gross: breit };
   const bild = art === 'tage' ? wochenListe(angaben) : wochenRaster(angaben);
   mitWischen(bild, blaettereWoche, () => app.querySelector('.wochenliste, .wraster'));
-  return [!breit && h('div', { class: 'tageskopf' }, h('p', { class: 'kwzeile' }, `Kalenderwoche ${kalenderwoche(tage[0])}`), !tage.includes(heute) && heuteKnopf(' text')), !bereit && laedt(), (bereit || art !== 'tage') && bild];
+  return [!breit && h('div', { class: 'tageskopf' }, h('p', { class: 'kwzeile' }, `Kalenderwoche ${kalenderwoche(tage[0])}`), !tage.includes(heute) && heuteKnopf(' pille')), !bereit && laedt(), (bereit || art !== 'tage') && bild];
 }
 
 const heuteKnopf = (art = '') => h('button', { class: `knopf${art}`, type: 'button', id: 'zu-heute', onclick: () => zeigeTag(alsTag(new Date())) }, 'Heute');
@@ -174,7 +175,9 @@ const tagTitel = (tag) => {
 };
 const laedt = (was = 'Termine werden') => h('p', { class: 'leise' }, offline.an ? 'Dieser Zeitraum ist offline nicht verfügbar.' : `${was} geladen …`);
 
-const monatsName = () => new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(alsDatum(`${zustand.monat}-01`));
+// Am Handy steht „Heute“ in derselben Zeile, deshalb dort kurz: „Jan. 2027“.
+const schmalerKopf = matchMedia('(max-width: 479px)');
+const monatsName = () => new Intl.DateTimeFormat('de-DE', { month: schmalerKopf.matches ? 'short' : 'long', year: 'numeric' }).format(alsDatum(`${zustand.monat}-01`));
 const monatsKnopf = (name) => h('button', { class: 'monatsknopf', type: 'button', id: 'monat-waehlen', 'aria-haspopup': 'dialog', 'aria-label': `${name}, anderen Monat wählen`, onclick: monatDialog }, name, symbol('runter'));
 // Der heutige Monat springt auf heute, jeder andere auf seinen Ersten.
 function zeigeMonat(monat) {
@@ -262,14 +265,30 @@ function legeAuf(spur, el, ...platz) {
   return setze(el, ...platz);
 }
 
-// Auf dem Handy liegen die Termine als Balken ueber den Tagen, mehrtaegige laufen durch. Je Tag passen drei Zeilen,
-// sind es mehr, steht in der dritten die Zahl der uebrigen. Angetippt wird immer der Tag darunter.
-// Die Familientafel nutzt dasselbe mit eigenen Daten und so vielen Zeilen, wie auf den Bildschirm passen.
-function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand.events.filter(passt), spuren = 3, mitUhr = false } = {}) {
+// Der Name der Ferien steht je Monat einmal an der Schattierung: in der ersten Woche mit mindestens drei Ferientagen, sonst in der laengsten.
+function ferienNamen(raster, ferienVon) {
+  const namen = new Map();
+  for (let w = 0; w * 7 < raster.length; w++) {
+    for (const { ferien, von, bis } of ferienBloecke(raster.slice(w * 7, w * 7 + 7), (tag) => [null, ferienVon(tag)])) {
+      const n = bis - von + 1;
+      const bisher = namen.get(ferien.name);
+      if (!bisher || (bisher.n < 3 && n > bisher.n)) namen.set(ferien.name, { name: ferien.name, w, von, n });
+    }
+  }
+  return [...namen.values()];
+}
+
+// Auf dem Handy liegen die Termine als Balken ueber den Tagen, mehrtaegige laufen durch. Je Tag passen fuenf Zeilen,
+// sind es mehr, steht in der letzten die Zahl der uebrigen. Jede Woche ist so hoch, wie ihr vollster Tag es braucht. Angetippt wird immer der Tag darunter.
+// Die Familientafel nutzt dasselbe mit eigenen Daten und so vielen Zeilen, wie auf den Bildschirm passen. Dort waechst
+// keine Woche ("passen"): Sind unten keine zwei Tage nebeneinander frei, steht der Name der Ferien neben der Tageszahl. Er verdraengt nie einen Termin.
+function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand.events.filter(passt), spuren = 5, mitUhr = false, ferienVon = ferienAm, passen = Infinity } = {}) {
   const raster = monatsRaster(monat);
   const balken = [];
+  const namen = ferienNamen(raster, ferienVon);
   for (let w = 0; w * 7 < raster.length; w++) {
     const tage = raster.slice(w * 7, w * 7 + 7);
+    const hier = namen.filter((f) => f.w === w);
     const ganztags = (e) => e.start !== e.end || !e.startTime;
     const termine = events.filter((e) => e.start <= tage[6] && e.end >= tage[0])
       .map((e) => ({ e, von: Math.max(tage.indexOf(e.start), 0), bis: e.end > tage[6] ? 6 : tage.indexOf(e.end) }))
@@ -295,8 +314,25 @@ function monatsBalken(versatz, zellen, { monat = zustand.monat, events = zustand
     zuViel.forEach((voll, i) => {
       if (voll) balken.push(legeAuf(spuren - 1, h('span', { class: 'balken mehrzahl', 'aria-hidden': 'true' }, `+${termine.filter((t) => t.von <= i && t.bis >= i && !sichtbar(t, i)).length}`), w, i + versatz));
     });
-    // Auf niedrigen Bildschirmen bleiben ruhige Wochen kleiner, damit die Tagesliste nicht unnoetig weit unten steht.
-    if (belegt.length >= spuren) for (const z of zellen.slice(w * 7, w * 7 + 7).flat()) z.classList.add('hoch');
+    // Ruhige Wochen bleiben niedrig, damit die Tagesliste nicht unnoetig weit unten steht.
+    for (const z of zellen.slice(w * 7, w * 7 + 7).flat()) z.style.setProperty('--zeilen', Math.min(belegt.length, spuren) + (hier.length ? 1 : 0));
+    for (const f of hier) {
+      // Ein einzelner Ferientag ist zu schmal fuer den Namen, er darf dann in den Nachbartag ragen.
+      const rechts = f.n === 1 && f.von > 0;
+      const [erster, letzter] = rechts ? [f.von - 1, f.von] : [f.von, Math.max(f.von + f.n - 1, f.von + 1)];
+      const untenFrei = (i) => i <= letzter && !belegt.slice(Math.max(passen - 1, 0)).some((s) => s[i]);
+      let ab = erster;
+      while (ab < letzter && !(untenFrei(ab) && untenFrei(ab + 1))) ab++;
+      if (ab === letzter) {
+        // Den Platz neben der Zahl braucht an Feiertagen deren Name.
+        const woche = zellen.slice(w * 7 + f.von, w * 7 + f.von + f.n);
+        (woche.find((z) => !z.classList.contains('feiertag')) || woche[0]).append(h('small', { class: 'ferientext', 'aria-hidden': 'true' }, f.name));
+        continue;
+      }
+      let bis = ab + 1;
+      while (untenFrei(bis + 1)) bis++;
+      balken.push(setze(h('span', { class: `ferienname${rechts ? ' rechts' : ''}`, 'aria-hidden': 'true' }, f.name), w, ab + versatz, bis - ab + 1));
+    }
   }
   return balken;
 }
@@ -311,15 +347,19 @@ function monatsAnsicht(bereit) {
   const heute = alsTag(new Date());
   const breit = desktop.matches;
   const wochen = mitWochen();
-  const tage = monatsRaster(zustand.monat).map((tag, i) => {
+  const raster = monatsRaster(zustand.monat);
+  const namen = breit && bereit ? ferienNamen(raster, ferienAm) : [];
+  const tage = raster.map((tag, i) => {
+    const name = namen.find((f) => f.w === Math.floor(i / 7) && i % 7 >= f.von && i % 7 < f.von + f.n);
     const am = bereit ? termineAm(tag) : [];
     const [feiertag, ferien] = [bereit && feiertagAm(tag), bereit && ferienAm(tag)];
-    const zelle = h('button', { type: 'button', id: `tag-${tag}`, class: `tag${monatVon(tag) !== zustand.monat ? ' fremd' : ''}${tag === heute ? ' heute' : ''}${feiertag ? ' feiertag' : ''}${ferien ? ' ferien' : ''}`,
+    const zelle = h('button', { type: 'button', id: `tag-${tag}`, class: `tag${monatVon(tag) !== zustand.monat ? ' fremd' : ''}${tag === heute ? ' heute' : ''}${feiertag ? ' feiertag' : ''}${ferien ? ' ferien' : ''}${name ? ' mitname' : ''}`,
       'aria-pressed': String(tag === zustand.tag), 'aria-label': `${langerTag(tag)}, ${am.length === 0 ? 'keine Termine' : am.length === 1 ? '1 Termin' : `${am.length} Termine`}${feiertag ? `, ${feiertag.name}` : ''}${ferien ? `, ${ferien.name}` : ''}`,
       onclick: () => { klickTag(tag); if (!breit) zeigeTagesliste(); } },
     h('span', { class: 'zahl' }, String(Number(tag.slice(8)))),
     breit && feiertag && h('span', { class: 'feiertagsname' }, feiertag.name),
-    breit && tagesTermine(am, tag));
+    breit && tagesTermine(am, tag),
+    name && i % 7 === name.von && h('span', { class: 'ferienname', 'aria-hidden': 'true', 'data-tage': String(name.n) }, name.name));
     if (!breit) setze(zelle, Math.floor(i / 7), i % 7 + (wochen ? 1 : 0));
     return wochen && i % 7 === 0 ? [breit ? wochenZahl(tag) : setze(wochenZahl(tag), i / 7, 0), zelle] : zelle;
   });
@@ -327,7 +367,7 @@ function monatsAnsicht(bereit) {
   const am = termineAm(zustand.tag);
   const teile = [
     h('div', { class: `karte kalender${wochen ? ' mitkw' : ''}` }, h('div', { class: 'monat' }, wochen && h('span', { class: 'wochentag', 'aria-hidden': 'true' }, 'KW'), TAGE.map((t) => h('span', { class: 'wochentag', 'aria-hidden': 'true' }, t.slice(0, 2))), tage, balken)),
-    h('section', { class: 'gruppe', id: 'tagesliste' }, h('div', { class: 'tageskopf' }, h('h2', {}, tagTitel(zustand.tag)), !breit && zustand.tag !== heute && heuteKnopf(' text')), bereit && tagesInfo(feiertagAm(zustand.tag), ferienAm(zustand.tag), zustand.tag),
+    h('section', { class: 'gruppe', id: 'tagesliste' }, h('div', { class: 'tageskopf' }, h('h2', {}, tagTitel(zustand.tag))), bereit && tagesInfo(feiertagAm(zustand.tag), ferienAm(zustand.tag), zustand.tag),
       !bereit ? laedt() : am.length ? am.map((e) => terminKarte(e, zustand.tag)) : h('p', { class: 'leise' }, 'Keine Termine an diesem Tag.')),
   ];
   mitWischen(teile[0]); // auch breit, dort sind es Tablets

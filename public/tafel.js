@@ -378,7 +378,8 @@ function tafelMonat(inhalt, heute) {
   ersetze(inhalt, leiste, raster);
   mitWischen(raster, (n) => { const ziel = monatPlus(tafel.monat, n); if (ziel < monatPlus(dieser, -MONATE_ZURUECK) || ziel > monatPlus(dieser, MONATE_VOR)) return false; zeigeTafelMonat(ziel); return true; }, () => inhalt.querySelector('.t-monat'));
   // Erst jetzt steht fest, wie hoch ein Tag ist: oben die Zahl, darunter Zeilen von 22 Pixeln.
-  if (k) raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, spuren: Math.max(Math.floor((zellen[0].clientHeight - 31) / 22), 2), mitUhr: true }));
+  const passen = Math.floor((zellen[0].clientHeight - 31) / 22);
+  if (k) raster.append(...monatsBalken(versatz, zellen, { monat, events: k.events, spuren: Math.max(passen, 2), mitUhr: true, ferienVon: (tag) => tafelFrei(tag)[1], passen }));
 }
 function tafelWoche(inhalt, heute, uhr) {
   const k = tafel.kalender?.month === tafel.monat ? tafel.kalender : null;

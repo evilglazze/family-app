@@ -2,7 +2,7 @@
 
 Beschreibt Abläufe und Bedingungen der Family App. Wird mit jedem Paket fortgeschrieben und liegt jedem ZIP bei. Installation und Betrieb stehen in `BETRIEB.md`.
 
-**Stand:** Version 0.74.2
+**Stand:** Version 0.75.0
 
 ## 1. Überblick
 
@@ -591,7 +591,7 @@ Bedingungen:
 - Farbwahl ist überall dieselbe Liste (`farbFeld` in `public/app.js`): am Termin, bei Mitgliedern, bei der Ersteinrichtung und für gemeinsame Termine. Sie nennt überall, welchem Mitglied eine Farbe gehört, am Termin auch die Farbe der gemeinsamen Termine.
 - „Automatisch“ speichert keine Farbe, sondern richtet sich bei jeder Anzeige nach der Person. Ändert jemand deren Farbe in der Verwaltung, wechseln ihre Termine sofort mit, auch vergangene und auf der Familientafel. Selbst gewählte Farben bleiben.
 - Alle Termine von vor 0.28.0 und importierte stehen auf „Automatisch“.
-- Handy-Monat: Termine liegen als Balken im Raster der Tage, mehrtägige laufen je Woche durch. Je Tag passen drei Zeilen, sonst steht in der dritten die Zahl der übrigen. Angetippt wird immer der Tag, danach rückt die Tagesliste in den sichtbaren Bereich. Ab 700 px Bildschirmhöhe sind alle Wochen gleich hoch (seit 0.64.0), darunter sind Wochen mit weniger Terminen niedriger. Der Monat am Computer ist unverändert, nur mit den neuen Farben.
+- Handy-Monat: Termine liegen als Balken im Raster der Tage, mehrtägige laufen je Woche durch. Je Tag passen fünf Zeilen, sonst steht in der letzten die Zahl der übrigen. Jede Woche ist so hoch, wie ihr vollster Tag es braucht (`--zeilen`, mindestens zwei, auf hohen Bildschirmen drei). Angetippt wird immer der Tag, danach rückt die Tagesliste in den sichtbaren Bereich. Ab 700 px Bildschirmhöhe sind alle Wochen gleich hoch (seit 0.64.0), darunter sind Wochen mit weniger Terminen niedriger. Der Monat am Computer ist unverändert, nur mit den neuen Farben.
 - Tastatur am Handy (0.58.1): Sie verkleinert die Seite nicht. `messeTastatur()` in `app.js` liest über `visualViewport`, wie viel sie unten verdeckt, und legt es als `--tastatur` ab. Dialoge heben sich darum an und werden entsprechend niedriger. Unter 100 px zählt nichts, ebenso beim Vergrößern mit zwei Fingern.
 - Die Kopfzeile des Kalenders (`.kalenderfest`) bleibt von 340 bis 1099 px Breite beim Blättern stehen, außer bei weniger als 600 px Höhe oder wenn oben ein Hinweis steht.
 - Hinter der Statusleiste liegt ein fester Streifen in Hintergrundfarbe (`body::before`), so hoch wie `safe-area-inset-top`.
@@ -1123,6 +1123,7 @@ Alle Antworten sind JSON, Fehler haben die Form `{ "error": "Text" }`. Schreiben
 
 | Version | Inhalt |
 |---|---|
+| 0.75.0 | Monat am Handy: bis zu fünf Termine je Tag statt drei, die Höhe je Woche setzt `--zeilen` in `monatsBalken()`. „Heute“ steht in der Kopfzeile. Monat überall: Der Name der Ferien steht an der Schattierung (`ferienNamen()`), je Monat einmal. Datenbank unverändert |
 | 0.74.2 | Hilfe und Einführung an Wischen, Fächer und den Stundenplan der Familientafel angepasst. Datenbank unverändert |
 | 0.74.1 | Familientafel: Das Feld mit dem Namen steht über dem Stundenplan auch bei nur einem Kind. Datenbank unverändert |
 | 0.74.0 | Stundenplan in der App: Wischen wechselt am Handy den Schultag, über Freitag und Montag hinaus die Woche (`schultagDaneben()`), ab 768 px die Woche. In den Kalenderansichten geht Chrome beim Wischen nicht mehr zur vorigen Seite zurück. Datenbank unverändert |

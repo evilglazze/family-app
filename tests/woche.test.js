@@ -96,3 +96,36 @@ test('Stundenplan: Wischen am Handy ueberspringt das Wochenende', () => {
   assert.equal(W.schultagDaneben('2027-01-01', 1), '2027-01-04', 'Jahreswechsel');
   assert.equal(W.schultagDaneben('2027-03-29', -1), '2027-03-26', 'Zeitumstellung');
 });
+
+test('Monat am Handy: bis zu fuenf Termine je Tag, ruhige Wochen bleiben niedrig', () => {
+  const kal = lies('kalender.js');
+  const stueck = (name) => kal.match(new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm'))[0];
+  const element = () => { const werte = {}; return { werte, style: { setProperty: (n, w) => { werte[n] = w; } } }; };
+  const h = (_, a, ...kinder) => Object.assign(element(), { klasse: a.class, text: kinder.filter(Boolean).join('') });
+  const { monatsBalken, ferienNamen, monatsRaster } = vm.runInNewContext([zeile('regeln.js', 'const alsTag ='), zeile('regeln.js', 'const plusTage ='), zeile('kalender.js', 'const alsDatum ='), stueck('monatsRaster'), stueck('setze'), stueck('legeAuf'), stueck('ferienNamen'), lies('woche.js').match(/^function ferienBloecke[\s\S]*?^}/m)[0], stueck('monatsBalken'), '({ monatsBalken, ferienNamen, monatsRaster })'].join('\n'), { Date, Map, h, farbeVon: () => 'rose', ferienAm: () => null });
+  const am = (tag, n) => Array.from({ length: n }, (_, i) => ({ title: `T${i}`, start: tag, end: tag, startTime: `1${i}:00` }));
+  const zellen = Array.from({ length: 35 }, element);
+  const balken = monatsBalken(0, zellen, { monat: '2027-01', events: [...am('2027-01-06', 5), ...am('2027-01-13', 6), ...am('2027-01-20', 1)] });
+  const inZeile = (r) => kopie(balken.filter((b) => b.style.gridRow === r).map((b) => b.text));
+  assert.deepEqual(inZeile(3), ['T0', 'T1', 'T2', 'T3', 'T4'], 'fuenf passen ganz');
+  assert.deepEqual(inZeile(4), ['T0', 'T1', 'T2', 'T3', '+2'], 'ab sechs steht die Zahl der uebrigen');
+  assert.deepEqual([0, 7, 14, 21, 28].map((i) => zellen[i].werte['--zeilen']), [0, 5, 5, 1, 0]);
+
+  // Der Name der Ferien steht in jedem Monat, den sie beruehren, genau einmal.
+  const ferien = (name, start, end) => (tag) => (tag >= start && tag <= end ? { name, start, end } : null);
+  const namen = (monat, f) => kopie(ferienNamen(monatsRaster(monat), f));
+  const winter = ferien('Weihnachtsferien', '2026-12-23', '2027-01-08');
+  assert.deepEqual(namen('2026-12', winter), [{ name: 'Weihnachtsferien', w: 3, von: 2, n: 5 }]);
+  assert.deepEqual(namen('2027-01', winter), [{ name: 'Weihnachtsferien', w: 0, von: 0, n: 7 }]);
+  assert.deepEqual(namen('2027-02', winter), []);
+  assert.deepEqual(namen('2027-05', ferien('Pfingstferien', '2027-05-16', '2027-05-21')), [{ name: 'Pfingstferien', w: 3, von: 0, n: 5 }], 'nicht am einzelnen Sonntag');
+  // Auf der Tafel verdraengt der Name keinen Termin.
+  const tafel = (n, start = '2027-01-06', end = start) => {
+    const tage = Array.from({ length: 35 }, (_, i) => Object.assign(element(), { dazu: [], classList: { contains: (k) => k === 'feiertag' && i === 7 }, append(x) { this.dazu.push(x.text); } }));
+    const teile = monatsBalken(0, tage, { monat: '2027-01', events: am(start, n).map((e) => ({ ...e, end })), spuren: 2, passen: 2, ferienVon: ferien('Ferien', '2027-01-04', '2027-01-08') });
+    return kopie([teile.map((b) => b.text), tage.flatMap((z, i) => z.dazu.map((x) => [i, x]))]);
+  };
+  assert.deepEqual(tafel(1), [['T0', 'Ferien'], []], 'unten ist frei');
+  assert.deepEqual(tafel(2), [['T0', 'T1', 'Ferien'], []], 'unter Montag und Dienstag ist noch frei');
+  assert.deepEqual(tafel(2, '2027-01-05', '2027-01-07'), [['T0', 'T1'], [[8, 'Ferien']]], 'sonst neben der Zahl, nicht am Feiertag');
+});

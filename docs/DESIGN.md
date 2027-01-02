@@ -142,8 +142,8 @@ Höhe 48 px, im Seitenkopf 44 px, über die volle Breite 52 px. Beschriftung ist
 
 - Woche beginnt am Montag. Tageszelle mindestens 48 px hoch.
 - Gewählter Tag: Kreis in `--primary`. Heute, wenn nicht gewählt: Ring in `--primary`.
-- Termine als Balken mit Titel (16 px hoch, Schrift 11 px), höchstens drei Zeilen. Darüber hinaus „+3“ in der dritten. Mehrtägige laufen durch.
-- Ferien hinterlegt mit `--ferien`, Feiertage in `--error` und in der Tagesliste mit Namen.
+- Termine als Balken mit Titel (16 px hoch, Schrift 11 px), am Handy höchstens fünf Zeilen (seit 0.75.0, vorher drei). Darüber hinaus „+3“ in der letzten. Jede Woche ist so hoch, wie ihr vollster Tag es braucht, ruhige bleiben bei zwei oder drei Zeilen. Mehrtägige laufen durch.
+- Ferien hinterlegt mit `--ferien`, ihr Name steht je Monat einmal am unteren Rand der Schattierung (seit 0.75.0). Auf der Familientafel rückt er neben die Tageszahl, wenn er sonst einen Termin verdrängen würde. Feiertage in `--error` und in der Tagesliste mit Namen.
 - Unter dem Raster steht immer die Liste des gewählten Tages.
 
 ### Stundenplan
@@ -293,7 +293,7 @@ Beim Einbau festgelegt:
 - Vorhersage (0.62.0): Fenster bis 60rem. Oben Symbol (56 px) und Temperatur (48 px), darunter Kacheln für Gefühlt, Wind, Niederschlag, Sonne. Stunden 3.5rem breit mit Temperaturkurve, Niederschlag ab 50 % in `--primary`. Tage mit Spannenbalken, der gewählte in `--primary-soft`. Ab 700 px zwei Spalten. Die Wetterkarte auf „Heute“ trägt rechts einen Pfeil.
 - Familientafel (0.62.0): Knöpfe im Umschalter immer 600, damit die Breite gleich bleibt.
 - Einkaufslisten an Aufgaben (0.63.0): Eigene Zeile (44 px) unter der Aufgabe, eingerückt bis unter den Titel, ohne Trennlinie dazwischen. Symbol in `--primary`, darunter der Stand („Noch 3 Artikel“). Nur bei offenen Aufgaben.
-- Kalenderkopf am Handy (0.64.0): Eine Zeile. Links der Monat (22 px, unter 380 px Breite 19 px) mit Pfeil nach unten, rechts drei runde Knöpfe (44 px): Darstellung, Filter, Plus in `--primary`. Aktiver Filter in `--primary-soft`. Das Menü darunter hat Zeilen von 48 px mit Symbol und Wort, die gewählte in `--primary-soft`. Das „?“ der Seite steht als „Hilfe“ im Menü.
+- Kalenderkopf am Handy (0.64.0): Eine Zeile. Links der Monat (22 px, unter 380 px Breite 19 px) mit Pfeil nach unten, rechts drei runde Knöpfe (44 px): Darstellung, Filter, Plus in `--primary`. Davor „Heute“ in `--primary-soft`, sobald ein anderer Tag gewählt ist (0.75.0, vorher unter dem Monat). Unter 480 px steht der Monat kurz („Jan. 2027“). Aktiver Filter in `--primary-soft`. Das Menü darunter hat Zeilen von 48 px mit Symbol und Wort, die gewählte in `--primary-soft`. Das „?“ der Seite steht als „Hilfe“ im Menü.
 - Familientafel (0.65.0): Aufgaben in Spalten von mindestens 12.5 × `--t`. Kopf in der Personenfarbe mit Name und „1 von 2“. Zwischentitel in `--text-muted`, „Überfällig“ in `--error`, heute Erledigtes durchgestrichen mit Haken in `--ok`. Keine Kreise zum Abhaken, weil das dort nicht geht.
 - Knöpfe, die nur zeitweise erscheinen („Heute“), behalten ihren Platz. Beim Blättern darf sich darunter nichts verschieben.
 - Eine Schattierung steht nie ohne Erklärung: In der Woche trägt der erste Ferientag den Namen der Ferien.
